@@ -8,16 +8,16 @@ MCP `end_turn()` 接受可选的[通用 preset](mcp.md#输出预设)，默认 de
 
 ## 执行与停止边界
 
-工具提交原生 `EndPlayerTurnAction`，从提交前开始记录，到以下边界之一返回。由游戏结算，到达需要玩家输入或下一可行动边界时返回。
+工具提交原生 `EndPlayerTurnAction`，从提交前开始记录，按下表报告停止原因。
 
 | `transition.stop_reason` | 含义 |
 | --- | --- |
 | `player_ready` | 已恢复玩家可行动且队列为空，已识别的牌堆飞行、生物退场和有限 UI 过渡结束且观察稳定；`end_turn` 还要求后续玩家回合开始通知已发出，出牌、药水和选牌可在同一回合继续 |
 | `choice_required` | 原生动作等待本地玩家选择，且已识别其界面；尚未接通操作的类型也会停止，范围见选牌接口 |
-| `combat_won` | 原生事件确认本场战斗胜利；不是整局通关 |
-| `combat_lost` | 原生事件确认本场战斗失败；不以暂时零血代替结果 |
-| `run_won` | 已显示且就绪的原生胜利结算，见[终章结算](run-ending.md)；不表示击败建筑师，非结束回合结果 |
-| `run_lost` | 战斗外流程确认整局失败；已显示结算时使用原生结算胜负，见[事件接口](events.md)及[终章结算](run-ending.md)；非结束回合结果 |
+| `combat_won` | 原生事件确认本场战斗胜利 |
+| `combat_lost` | 原生事件确认本场战斗失败 |
+| `run_won` | 战斗外流程进入就绪的[胜利结算](run-ending.md) |
+| `run_lost` | 战斗外流程确认整局失败，结算页可用时以原生结算为准。见[事件](events.md)与[终章结算](run-ending.md) |
 | `action_completed` | 战斗外动作已到达可继续的交互边界，例如事件下一页、奖励或地图；非结束回合结果 |
 | `selection_resolved` | 非战斗选择已完成，且没有归入已支持的房间边界；须重新读取当前状态 |
 | `manual_input_required` | 原生专属界面或弹窗尚未支持，停止自动操作 |
@@ -29,7 +29,9 @@ MCP `end_turn()` 接受可选的[通用 preset](mcp.md#输出预设)，默认 de
 
 ## 返回结构
 
-文件协议保留完整基础观察并增加 `transition`；MCP 返回[精简动作回执](mcp.md#动作返回格式)，事件序列不删项。default 仅省略 card_played.autoplay:false，full 保留该 false；自动出牌的 true 与事件 null 保留。下一回合的手牌、资源和敌人意图按需观察。以下仅为 `transition` 字段的示意：
+文件协议返回完整基础观察和 `transition`。MCP 返回[精简动作回执](mcp.md#动作返回格式)，保留完整事件序列。default 省略 `card_played.autoplay:false`，full 保留该字段。两者都保留事件中的空值。下一回合的手牌、资源和敌人意图用观察工具查看。
+
+以下示例展示 `transition` 字段。
 
 ```json
 {
@@ -50,7 +52,7 @@ MCP `end_turn()` 接受可选的[通用 preset](mcp.md#输出预设)，默认 de
 }
 ```
 
-`complete` 表示已到达正常停止边界且事件缓冲未截断；支持的记录类别见下方事件表。`timeout`、`interrupted` 或超过 512 条记录时为 `false`。非 `player_ready` 或不完整的结果不向模型宣告可以再次结束回合。底层成功响应只表示本次调用已返回，仍须检查停止原因；传输先超时或游戏异常时适用原有未知结果错误语义。
+`complete:true` 表示到达正常停止边界且事件缓冲未截断。`timeout`、`interrupted` 或事件超过 512 条时返回 `false`。继续操作前检查 `stop_reason` 和[动作许可](mcp.md#取得与续接动作许可)。
 
 胜负及不完整回执仍保留当前快照中合法、无需许可的查看工具，游戏动作许可继续独立撤销；支持的可见选择还可列出对应选牌操作。调用成功的详情或页面工具可以刷新后续许可，不能仅因终态列有查看工具便认为结束回合或其他游戏动作已获授权。
 

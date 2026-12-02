@@ -4,20 +4,19 @@
 
 ## 阅读入口
 
-- 从[开发与接口文档索引](docs/development/README.md)定位任务相关指南；修改代码前，阅读[代码结构、变更入口与验证方式](docs/development/architecture.md)。
+- 按[开发与接口文档索引](docs/development/README.md)选择专题。修改代码前读[代码结构与验证](docs/development/architecture.md)。
 - 编写或修改文档前，阅读并遵循[文档规范](docs/documentation.md)和[项目文档专项约定](docs/README.md)。
-- Codex 环境另读 [Codex 环境约定](docs/ai/codex.md)，使用子代理时按其中链接阅读模型选择约定；Cursor 环境另读 [Cursor 模型选择](docs/ai/cursor-model-selection.md)。
 
 ## 开发流程
 
-1. 核实需求中的假设，查阅相关源码、现行文档与目标版本的上游资料。向用户解释时补足必要的项目与游戏机制背景，围绕用户目标提出有依据的改进建议。
-2. 涉及构建或游戏验证时，按[构建指南](docs/development/roundtrip.md#前提与构建)准备依赖、配置路径并加载 `.env`。正常游戏安装见[加载与更新指南](docs/development/live-game.md)，验证使用[独立实例](docs/development/roundtrip.md#启动与验证)或[图形测试套件](docs/development/gui-testing.md)。
-3. 保持变更小而可验证，检查职责混杂与逻辑重复；发现重构需求时，向用户说明依据和建议范围。
-4. 按变更选择[无需游戏的检查](docs/development/architecture.md#无需游戏的验证)与[游戏内验证](docs/development/architecture.md#游戏内验证)，同步受影响的持续维护文档。涉及游戏 API 或生命周期的变更须验证游戏内加载与相关行为。
+1. 对照当前代码、文档与目标版本的上游资料核实需求。
+2. 构建或验证前，按[构建指南](docs/development/roundtrip.md#前提与构建)准备依赖并配置本机路径。正常游玩按[安装指南](docs/development/live-game.md)，游戏验证使用[独立实例](docs/development/roundtrip.md#启动与验证)或 [Linux 图形套件](docs/development/gui-testing.md)。
+3. 保持变更小而可验证，检查职责边界和重复逻辑。发现重构需求时说明依据和范围。
+4. 选择[无需游戏的检查](docs/development/architecture.md#无需游戏的验证)和适用的[游戏内验证](docs/development/architecture.md#游戏内验证)。改动游戏 API 或生命周期时，验证游戏内加载及受影响的行为。同步相关持续维护文档。
 
 ## 实现约束
 
-- 调用游戏、Godot、BaseLib 或 RitsuLib API 前，核对目标版本的程序集、随附文档或上游源码；不得凭名称猜测接口，不将一代游戏接口套用于二代。
+- 调用游戏、Godot、BaseLib 或 RitsuLib API 前，在目标版本的程序集、随附文档或上游源码中核对入口和行为。
 - 游戏状态读取、动作执行与 LLM 调用保持职责分离。涉及 Godot 对象和游戏流程的操作须遵循游戏线程与生命周期要求；不得因外部请求阻塞游戏线程。
 - 执行动作优先复用游戏现有的动作流程，不以直接改写状态替代正常游玩；核对动作合法性及状态是否仍然有效。
 - 游戏观察遵循 [可见信息边界](docs/observation.md)，基础观察以当前静态画面为准，未展开的手牌效果由后续专门查看调用提供。
@@ -27,5 +26,5 @@
 
 ## 交付与提交
 
-- 说明变更内容、验证结果和未验证范围；编译通过不能替代游戏内加载及行为验证。
+- 说明变更内容、验证结果和未验证范围。
 - 完成独立变更并验证后，自行提交并合入 `main`，清理已合并的临时分支；提交范围限于本次任务，遵循 Conventional Commits，描述使用英文。

@@ -22,61 +22,33 @@ flowchart LR
 
 动作请求还携带 MCP 会话保存的观察令牌，防止依据过期观察执行操作；该令牌不交给 LLM。协议字段与重复请求语义见[文件接口](roundtrip.md#原型接口)，动作等待边界见[动作观察说明](end-turn.md#动作完成与画面稳定)。
 
-连接检查分两步：MCP 初始化及工具发现确认 Python 服务可用；新请求成功读取观察确认游戏内 Mod 能够响应。当前通过文件请求检测连通性，未实现进程扫描或独立心跳。Python 默认等待 40 秒；超时后检查游戏进程、Mod、通信目录和日志，见[正常游戏读取](live-game.md#读取敌人)。动作超时按[未知结果](#调用和错误语义)处理。
+MCP 初始化和工具发现确认服务可用。`get_observation` 成功返回当前画面时，游戏内 Mod 已响应。连接失败时见[安装排错](live-game.md#更新与排错)。
 
 ## 工具范围
 
-默认公开下列玩法工具，可按[启动配置](screenshots.md#启动配置)增加 `capture_screenshot`。单个连接的目录固定，不按场景增删；调用时检查合法性。`available_actions` 列出当前可用的查看与操作工具名，不含参数；省略观察、截图和测试入口。完整语义与精简预设见[观察输出预设](observation.md#mcp-输出预设)。
+客户端在连接时读取工具目录。使用 `get_observation({"preset":"actions_only"})` 可查看当前画面允许调用的工具，具体参数及候选见各专题。[可用工具字段](observation.md#玩法字段)
 
-当前详情调用不返回 `available_actions`，可用 `get_observation({"preset":"actions_only"})` 获取。各工具的适用场景和参数见下表链接的专题。
+| 任务 | 工具 | 参数与结果 |
+| --- | --- | --- |
+| 读取当前画面 | `get_observation` | [观察预设与字段](observation.md#mcp-输出预设) |
+| 查看手牌、查目标及出牌 | `inspect_hand`、`inspect_targets`、`play_card`、`play_cards` | [手牌](hand-inspection.md)、[目标与出牌](card-play.md) |
+| 查看、使用及丢弃药水 | `inspect_potions`、`use_potion`、`discard_potion` | [药水详情](potion-inspection.md)、[药水动作](potion-actions.md) |
+| 查看战斗对象、遗物与界面帮助 | `inspect_combatants`、`inspect_relics`、`inspect_ui` | [战斗对象](combatant-inspection.md)、[遗物](relic-inspection.md)、[界面帮助](ui-inspection.md) |
+| 结束本回合 | `end_turn` | [停止原因与期间事件](end-turn.md) |
+| 处理卡牌选择 | `inspect_selection`、`select_card`、`selection_option`、`set_selection_view` | [候选、预览、选择与确认](card-selection.md) |
+| 查看牌组与战斗牌堆 | `inspect_deck`、`inspect_pile`、`close_card_view` | [牌组](deck-inspection.md)、[战斗牌堆](pile-inspection.md) |
+| 查看地图并选路 | `inspect_map`、`travel_to_node`、`close_map` | [地图查看与旅行](map-inspection.md) |
+| 领取奖励与前进 | `inspect_rewards`、`claim_reward`、`proceed` | [奖励](rewards.md)、[前进与跳过](#前进与跳过) |
+| 使用休息处 | `inspect_rest_site`、`choose_rest_option` | [休息处](rest-site.md) |
+| 打开宝箱并领取 | `inspect_treasure`、`loot_treasure` | [宝箱](treasure.md) |
+| 查看库存并购物 | `open_shop`、`inspect_shop`、`buy_item`、`close_shop` | [商店](shop.md) |
+| 阅读先古之民并选择馈赠 | `inspect_ancient`、`choose_ancient_option`、`advance_dialogue` | [先古之民](ancients.md) |
+| 阅读并处理事件 | `inspect_event`、`choose_event_option`、`respond_to_confirmation` | [事件与确认弹窗](events.md) |
+| 进行占卜 | `inspect_event`、`set_divination_tool`、`divine` | [占卜棋盘与操作](divination.md) |
+| 推进建筑师对话及结算 | `advance_dialogue`、`inspect_run_result`、`run_result_option` | [终章与结算](run-ending.md) |
+| 保存当前画面 | `capture_screenshot`（可选） | [截图配置与接口](screenshots.md) |
 
-| 工具 | 用途 |
-| --- | --- |
-| `inspect_run_result()` | [终章结算](run-ending.md)当前页、发现与徽章悬停说明、解锁物品详情 |
-| `run_result_option(option_id)` | 点击当前结算按钮或待揭示解锁条目，逐页操作至主菜单 |
-| `respond_to_confirmation(option)` | 明确确认或取消[当前 Trial 事件确认框](events.md#事件确认弹窗)，确认会结束本局 |
-| `set_divination_tool(tool)` | [占卜](divination.md)切换大小工具，不消耗次数；可直接调用，返回actions_only |
-| `divine(x,y)` | 点击仍覆盖的占卜格子；棋盘及图像按需观察 |
-| `inspect_event(preset?, include_image?)` | [当前通用事件](events.md)正文、选项与悬停解释；summary 为静态摘要；占卜默认文字，include_image:true 按需附图 |
-| `choose_event_option(option_id)` | 点击一个启用的事件选项，保留原生后续流程与致死警告 |
-| `inspect_ancient(preset?, option_ids?)` | [当前先古之民](ancients.md)的对话、馈赠与悬停解释；支持静态summary及选项ID筛选 |
-| `choose_ancient_option(option_id)` | 点击一个已显示且启用的先古选项 |
-| `advance_dialogue()` | 推进先古之民或建筑师的一句原生对话，不选择遗物 |
-| `open_shop()` / `close_shop()` | 点击[商店](shop.md)的商人或返回按钮，实际展开/收回商品页 |
-| `inspect_shop(preset?, item_ids?, kinds?)` | [完整／静态商品及购买顶栏](shop.md#打开观察与详情)，按ID与分类筛选 |
-| `buy_item(item_id)` | 购买一个当前商品；补货使用新 ID，删牌复用选牌工具 |
-| `inspect_rewards(preset?, reward_ids?)` | [当前奖励、静态 summary 和按稳定奖励 ID 筛选](rewards.md) |
-| `claim_reward(reward_id)` | 逐项点击奖励，后续选牌复用现有选择工具 |
-| `proceed()` | [当前原生跳过／前进](#前进与跳过)，保留奖励、房间、换幕与终章各自后续流程 |
-| `loot_treasure(open_only?)` | [宝箱房开箱并领取](treasure.md)，可先开后决定；不自动前进 |
-| `inspect_treasure(preset?)` | 当前可见宝箱遗物及悬停说明 |
-| `inspect_rest_site(preset?, option_ids?)` | [火堆完整说明／静态summary及按原生ID筛选](rest-site.md) |
-| `choose_rest_option(option_id)` | 点击一个启用的休息处选项，后续选牌单独处理 |
-| `get_observation(preset?)` | 默认 `default`；`full` 保留空值；`summary` 精简战斗、卡牌与顶栏；full/default/summary 的事件和占卜主体均使用专门详情的静态摘要；`actions_only` 仅返回上下文与工具名；`top_bar` 再附顶栏和遗物数量，各预设均刷新动作令牌 |
-| `inspect_hand({preset?, card_ids?})` | [手牌完整详情或摘要及当前能量／星星，可按 ID 筛选卡牌](hand-inspection.md) |
-| `inspect_targets(card_id 或 potion_slot)` | 查询[手牌](card-play.md)或[药水](potion-actions.md)可用性、是否须指定目标及范围，不进入瞄准或抽随机数 |
-| `play_card(card_id, target_id?)` | [提交一次原生手动出牌](card-play.md)，后续选牌单独操作 |
-| `play_cards(cards)` | [按顺序连续入队](card-play.md#连续出牌)，逐张结果及选择续接见 card_plays |
-| `inspect_ui(preset?, sources?)` | [可见顶栏与战斗通用悬停帮助](ui-inspection.md)，summary 省略正文，sources 精确筛选来源 |
-| `inspect_potions(preset?, slot_indices?)` | [药水完整／静态摘要及原槽位筛选](potion-inspection.md)，筛选同时裁剪关联提示并返回位置映射 |
-| `use_potion(potion_slot, target_id?)` | [使用药水](potion-actions.md)，遇到后续选择立即返回 |
-| `discard_potion(potion_slot)` | [原生丢弃及选牌期间的排队](potion-actions.md#丢弃结果与排队)，顶层 potion_discard 报告本次结果 |
-| `inspect_combatants(preset?, sources?)` | [战斗对象、意图、球与悬浮剑；summary 为静态信息，sources 筛选对象](combatant-inspection.md) |
-| `inspect_relics(preset?, relic_indices?)` | [遗物完整／摘要与下标筛选](relic-inspection.md#mcp-参数)，默认保留正文、可见计数与共享解释 |
-| `inspect_deck(...)` | [打开或复用全牌组页面](deck-inspection.md)，支持预设、card_ids 筛选、升级预览和排序 |
-| `inspect_pile(...)` | [打开或复用战斗牌堆](pile-inspection.md)，必填 `pile`，支持 full/default/summary 与输出 card_ids 筛选 |
-| `close_card_view()` | 关闭顶层牌组/牌堆查看页，保留下层地图，返回 actions_only 上下文并刷新许可 |
-| `inspect_map(preset?, max_steps?)` | [打开或复用当前幕地图](map-inspection.md)，可返回全图、前瞻子图、按类型分类的节点 ID 或实际可选节点详情 |
-| `travel_to_node(node_id)` | [按当前候选选路](map-inspection.md#地图选路)，离开房间并放弃未领取奖励；飞鞋由原生流程处理 |
-| `close_map()` | 通过可用原生返回入口关闭地图，返回 actions_only 内容，不穿透卡牌页 |
-| `inspect_selection(preset?, card_ids?, view_upgrades?)` | [整个可浏览候选及详情](card-selection.md#mcp-输出预设)，默认完整，摘要与 ID 筛选统一作用于候选、包内与预览卡牌，可显式切换原生升级复选框 |
-| `select_card(card_id)` | 点击一张候选，保留原生多选和确认流程 |
-| `selection_option(option_id)` | 点击选择页面列出的启用按钮 |
-| `set_selection_view(view)` | 点击原生眼睛，切换选牌与战场查看 |
-| `capture_screenshot(filename?)` | 可选：[保存当前游戏视口 PNG](screenshots.md)，返回文件路径与尺寸，默认不注册 |
-| `end_turn()` | 结束一次玩家回合，返回期间事件、停止原因及当前交互状态，见 [结束回合](end-turn.md) |
-
-除截图外，全部工具均接受可选的 `preset`；上表未重复列出通用参数，特有参数见各接口说明。截图只记录当前画面，不生成新许可；成功和可确认的本地保存拒绝可按[截图许可条件](screenshots.md#画面与动作边界)保留旧许可。基础观察、纯详情和原生页面的边界见 [可见信息约定](../observation.md)；地图选路使用 `travel_to_node`。动态工具发现的候选与版本约束见 [专项核查](../research/2026-10-29-mcp-tool-availability.md)，尚未实现。
+玩法工具接受 `preset`，由各专题定义可用值。见[输出预设](#输出预设)。
 
 ## 安装与游戏前提
 
@@ -126,7 +98,7 @@ codex mcp add sts2 -- "$root\.tmp\mcp-venv\Scripts\python.exe" "$root\scripts\mc
 codex mcp list
 ```
 
-重新启动或重新加载客户端的 MCP 连接后，确认 `sts2` 提供上方[工具范围](#工具范围)中的完整目录；此前手动禁用的连接需先重新启用，更新脚本不会自动启用。CLI 可用 `/mcp` 查看连接；具体入口和配置方式以 [Codex 官方说明](https://learn.chatgpt.com/docs/extend/mcp?surface=cli) 为准，历史核对环境见[首次接入记录](../research/2026-10-29-mcp-plan.md)。
+重新加载 MCP 连接并启用 `sts2`，在 Codex CLI 用 `/mcp` 查看连接，然后调用 `get_observation` 检查游戏响应。见 [Codex MCP 配置](https://learn.chatgpt.com/docs/extend/mcp?surface=cli)。
 
 对应的 TOML 配置示例为：
 
@@ -240,8 +212,6 @@ MCP 会话保存最近一次有效观察的状态令牌，并将其用于动作�
 | `timeout/game_error` | 先观察实际结果，禁止自动重试动作 |
 | `transport_error` | 检查游戏、Mod、IPC 路径、权限与响应格式，再观察 |
 
-用户实测反馈的后续对照范围见[待办](TODO.md#当前工具审阅结束后处理)，已完成的专项验证见[工具核验记录](../research/2026-11-02-mcp-tool-review.md)。
-
 ## MCP 结果封装
 
 成功结果的 `structuredContent` 是玩法对象，`content` 同时提供相同对象的紧凑 JSON 文本。占卜的 `inspect_event({"include_image":true})` 另附独立 PNG 内容块；JSON 保留文字棋盘，图片与[截图存档](screenshots.md)分别配置。正文的换行和空格保留，终端与证据文件使用两空格缩进。
@@ -281,7 +251,7 @@ MCP 会话保存最近一次有效观察的状态令牌，并将其用于动作�
 
 每个 IPC 目录只允许一个实际控制游戏的 MCP 连接。初始化和工具发现不占锁；首次游戏请求获取 `.mcp-controller.lock` 系统锁，持有到服务进程退出。其他连接返回 `controller_busy`，不向游戏发请求；原连接断开后可在同一连接重新尝试。不要通过删除锁文件抢占控制权。
 
-连接内部请求串行执行。文件锁约束本项目 MCP server；玩家与直接文件客户端的输入由 Mod 在主线程通过状态令牌与合法性复核处理。当前不支持多个 agent 同时控制同一对局。历史启动锁修复见 [记录](../research/2026-10-29-mcp-startup-lock.md)。
+单个连接内的请求串行执行。玩家和文件客户端可以改变游戏状态，Mod 在主线程复核后续 MCP 请求的令牌与合法性。
 
 ### 服务退出
 
@@ -291,26 +261,22 @@ stdin EOF、stdout 管道断开或控制台中断会取消会话和文件响应�
 
 ## 验证与范围
 
-无需游戏的自动检查见 [代码结构与验证](architecture.md#无需游戏的验证)。独立游戏验证须先按 [往返指南](roundtrip.md) 启动新的测试实例，再在主菜单执行：
+自动检查覆盖 stdio、控制锁、错误恢复和输出校验。见[无需游戏的验证](architecture.md#无需游戏的验证)。
+
+验证游戏内的动作链时，先按[往返指南](roundtrip.md#前提与构建)构建和准备隔离运行时，再在仓库根目录的两个终端分别执行。
 
 ```sh
-.tmp/mcp-venv/bin/python -m tests.game.verifiers.verify_mcp --report .tmp/roundtrip/mcp-evidence.json
+python3 scripts/run_roundtrip.py --windowed --play-scenario armaments_free --potion-scenario skill
 ```
 
-该脚本只允许仓库的独立 IPC 目录，会创建临时战斗并推进回合以检查正常动作、连续执行及过期观察，不能用于正式存档。
+主菜单出现后，用已安装 MCP 依赖的 Python 运行验证器。每次指定新的报告路径。
 
-完整动作链验证先启动新的图形测试实例 `python3 scripts/run_roundtrip.py --windowed --play-scenario armaments_free --potion-scenario skill`，再运行 `.tmp/mcp-venv/bin/python -m tests.game.verifiers.verify_action_observations --report .tmp/action-chain/run.json`。它会连续出牌、使用/丢弃药水、完成选择并切换查看页面，报告目录须全新；结果与范围见[动作观察复用记录](../research/2026-10-30-action-observations.md)。
+```sh
+.tmp/mcp-venv/bin/python -m tests.game.verifiers.verify_action_observations --report .tmp/action-chain/run.json
+```
 
-详情及页面的真实 stdio 验证分别使用 `verify_mcp_hand.py`、`verify_mcp_ui.py`、`verify_mcp_potions.py`、`verify_mcp_combatants.py`、`verify_mcp_relics.py`、`verify_mcp_deck.py`、`verify_mcp_piles.py`、`verify_mcp_map.py`；参数见各脚本 `--help` 和上表对应指南。页面检查会真实打开、切换及关闭页面。
+Windows 使用 `python` 启动游戏，将验证命令的解释器换成 `.\.tmp\mcp-venv\Scripts\python.exe`。脚本从独立实例的主菜单创建战斗，检查连续操作、选牌、截图、回合推进及旧令牌拒绝。成功输出 `PASS`，将回执写入指定报告。
 
-战斗对象专项验证已同步当前结构及工具清单，预设与筛选的完整 GUI 覆盖见[战斗对象验证](combatant-inspection.md#文件入口与验证)。
+各专题维护对应验证入口。Linux 可通过[图形测试套件](gui-testing.md)复用窗口运行多局。
 
-已有独立游戏与正式游戏的只读采样，及真实 Codex 模型结束一次回合的验证。历史环境、样本和未覆盖项见 [首次 MCP 往返](../research/2026-10-29-mcp-plan.md)、[牌组](../research/2026-10-29-mcp-deck-inspection.md)、[牌堆](../research/2026-10-29-pile-inspection.md) 和 [地图](../research/2026-10-29-mcp-map-inspection.md) 等阶段性记录。
-
-历史外部层兼容重构的检查、样本回放与当时未重新执行的游戏内验证范围见[项目审阅](../research/2026-10-29-project-review.md)。当前只提供 stdio，未实现 HTTP 服务；客户端及场景的实际覆盖以对应验证记录为准。
-
-工具说明、参数提示与官方实践的核查见[提示词收尾审阅](../research/2026-11-08-tool-prompts-final-review.md)，原始分层调整见[早期审阅](../research/2026-11-01-mcp-tool-prompts.md)。维护入口和说明分层见[代码结构的变更入口](architecture.md#变更入口)。
-
-统一预设的语义审查、实现与验证范围见[空值语义记录](../research/2026-11-02-default-preset-null-audit.md)。
-
-工具场景、参数与摘要字段的逐项核验清单及工作流程见[工具核验记录](../research/2026-11-02-mcp-tool-review.md)。
+工具目录与参数由 [ToolSpec 登记](../../src/sts2_mcp/tool_registry.py)生成。更新工具说明和接口时见[变更入口](architecture.md#变更入口)。

@@ -24,11 +24,15 @@ python3 scripts/roundtrip_client.py --ipc-dir .tmp/live/ipc get_state --raw
 
 ## 页面主体的展示状态
 
-事件、先古之民、建筑师、结算、奖励、火堆、商店、宝箱和占卜主体的status统一表达当前页展示进度：visible表示当前展示完成，not_ready表示仍在分阶段展示、当前文字／数值／列表可能不完整，covered表示被覆盖。`get_observation` 和对应详情共用判断；`not_ready` 结果带 `notes.presentation` 及来源列表，提醒可用动作也可能尚未齐全，应待页面稳定后重新读取。actions_only、top_bar 及使用同一精简投影的关闭回执保留此提示。
+事件、先古之民、建筑师、结算、奖励、休息处、商店、宝箱和占卜的主体使用同一组展示状态。
 
-该状态与screen.status的可见／覆盖含义分开，也与操作合法性分开。展示完成但按钮禁用时仍为visible；enabled和available_actions继续依据原生操作条件。尚未翻开的占卜格子、未打开的宝箱或未来解锁不代表当前展示未完成。占卜phase、商店view及宝箱chest保留各自业务阶段。
+- `visible` 表示当前面板展示完成。
+- `not_ready` 表示界面仍在更新，文字、数值、列表或可用动作可能不完整。查看 `notes.presentation` 中的来源，待页面稳定后重新读取。基础观察的所有预设及精简关闭回执保留该提示。
+- `covered` 表示主体被覆盖。
 
-原生PresentationState统一生成主体状态，各页面DisplayComplete核对当前展示信号，Ready保留原生队列、交互与按钮守卫。计分及宝箱集合的有限入场／退场补间由PresentationMotion按弱引用采样，读取不阻塞游戏线程。
+`screen.status` 描述场景是否可见，`enabled` 和 `available_actions` 反映操作条件。展示完成的关闭宝箱仍可处于 `visible`，其开启阶段由 `chest` 表达。占卜用 `phase`、商店用 `view` 表达各自阶段。
+
+各页面用 `DisplayComplete` 核对展示进度，由 [PresentationState](../../src/Sts2Agent/Observation/PresentationState.cs) 生成主体状态。按钮与交互条件由各页面的 `Ready` 核对。
 
 ## 场景上下文
 
@@ -80,7 +84,7 @@ full/default/summary 共用各场景的静态主体；summary 再精简其中的
 
 | 场景或页面 | 基础观察与详情分工 |
 | --- | --- |
-| [选牌](card-selection.md#观察与信息范围) | 返回整个可浏览候选及已展开比较；保留提示、数量限制、全部已选 ID、按钮、升级模式、附魔操作说明和随机标记。summary 省略空的包／列表预览，保留 cards、selected_ids、options 空数组 |
+| [选牌](card-selection.md#观察与信息范围) | `selection` 提供选择状态、可浏览候选与已展开比较，保留提示、数量限制、已选 ID、按钮、升级模式、附魔说明和随机标记。summary 保留 `cards`、`selected_ids` 和 `options` 空数组，省略空的卡包和预览列表 |
 | [奖励](rewards.md#观察与详情) | 静态奖励行、标题和按钮；悬停帮助由 inspect_rewards 提供 |
 | [休息处](rest-site.md#观察与详情) | 选项名称、启用状态及按钮；顶层和选项 description 由 inspect_rest_site 提供 |
 | [宝箱](treasure.md#观察与详情) | 箱子状态、已显示遗物名称与按钮；可见主体在 default/summary 中也保留 relic:null |
@@ -93,7 +97,7 @@ full/default/summary 共用各场景的静态主体；summary 再精简其中的
 | [占卜](divination.md) | 文字棋盘、可见碎片、次数、工具及当前完整对白；教学和可选 PNG 由 inspect_event 提供 |
 | [牌组](deck-inspection.md#生命周期及验证) | 已打开且就绪页面的完整 deck、升级模式及排序；ID 与原生顺序保持 |
 | [战斗牌堆](pile-inspection.md#已打开牌堆的基础观察) | 已打开且就绪页面的 pile、cards、message；summary 省略底部固定 message |
-| [地图](map-inspection.md#地图选路) | 整幕 nodes_by_type 分类、当前节点及原生候选；notes.map 提示用 inspect_map 查看连接及节点详情 |
+| [地图](map-inspection.md#地图选路) | 整幕 `nodes_by_type` 分类、当前节点和原生候选。有可选节点时列出 `travel_to_node`。连接及节点详情用 `inspect_map` 查看 |
 
 actions_only/top_bar 按上表的最小范围返回。基础观察独立读取当前 UI；详情调用的 `card_ids`、`max_steps` 等输出筛选只作用于该次详情结果。关闭、覆盖或未就绪的浏览页按各自契约返回，避免沿用缓存内容。
 
@@ -241,25 +245,5 @@ python3 -m tests.game.verifiers.verify_roundtrip --ipc-dir .tmp/roundtrip/ipc --
 ```
 
 独立测试入口创建铁甲战士临时战斗并关闭该测试存档的教学。截图和布局、临时 UI 扰动检查仅由测试标志启用；正常游戏不启用测试环境变量。基础采样的历史验证见 [实施说明](../research/2026-10-29-player-observation-plan.md)，更早的图形验证见 [历史记录](../research/2026-10-29-visible-combat-validation.md)。
-
-## 选择状态
-
-基础观察通过可空 `selection` 字段识别选牌、查看战场和覆盖状态。格式、工具与简短提示见 [选牌与查看战场](card-selection.md)。选择遮挡战场时不补出隐藏战斗数据；显式眼睛切换后复用正常可见性规则。底层 `selection_generation` 不含玩法信息，但参与动作令牌。
-
-休息处基础观察的 `rest_site`、遮挡和选项规则见[休息处接口](rest-site.md)。锻造使用 `deck_upgrade` 选牌及实际显示的 `upgrade_previews`。
-
-宝箱房基础观察的 `treasure`、开箱状态和遗物可见性见[宝箱房接口](treasure.md)。未开箱不透露隐藏内容，遗物效果须显式查看。
-
-商店基础观察的 `shop`、商品摘要、补货 ID 和药水可用提示见[商店接口](shop.md)。未打开或被覆盖时不读取商品，完整效果需显式查看。
-
-先古之民基础观察的full/default/summary共用inspect_ancient.summary的静态主体：保留已显示的对话、馈赠正文及true致死警告，省略悬停解释和false警告；其余结构和可见边界见[先古之民](ancients.md)。
-
-## 占卜棋盘
-
-[占卜接口](divination.md)通过 divination 返回当前阶段、可见次数、工具、对白、cell_rows 文字棋盘及 visible_fragments。#/. 表示覆盖／空白，s/S 区分局部图案与完整揭开；当前已揭开的方向线索由部位名称提供。三种基础观察预设共用事件详情摘要，省略固定教学；PNG 仅由 inspect_event.include_image 显式请求。底层事件与被覆盖棋盘内容继续隐藏，不读取雾下身份或未来随机奖励。
-
-地图展开且就绪时，`map` 返回整幕类型分组及原生候选；可选时列出 `travel_to_node`。连接与节点详情由 `inspect_map` 提供，见[地图接口](map-inspection.md#地图选路)。
-
-各场景工具可用性与早期预设验证见[核查记录](../research/2026-10-31-observation-presets-validation.md)；当前各场景 summary 的设计与实施证据见[逐项核验记录](../research/2026-11-02-get-observation-review.md)。
 
 原生采样由 GameObservation.Capture 统一管理同步与代次，ObservationSnapshot 同时持有 JSON、令牌及原生身份；详情共用该快照的上下文。公开格式不因此增加私有元数据，见[MCP 成功上下文](mcp.md#成功结果的场景上下文)。占卜的图片需求由响应选项控制，不参与逻辑令牌计算，见[占卜接口](divination.md#工具与图像)。

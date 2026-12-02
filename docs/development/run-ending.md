@@ -101,4 +101,6 @@ inspect_run_result.summary同样省略页面提示的description、药水／遗�
 
 结算动作验证使用[verify_result_option.py](../../tests/game/verifiers/verify_result_option.py)，隔离套件为[gui_suite_result_option.json](../../tests/game/data/gui_suite_result_option.json)；[gui_suite_run_ending.json](../../tests/game/data/gui_suite_run_ending.json)覆盖第三幕入口和建筑师前进。
 
-完整胜负及解锁使用 `run_roundtrip.py --ending-scenario` 启动独立进程与用户目录，再运行 [verify_run_ending.py](../../tests/game/verifiers/verify_run_ending.py)；通过 `STS2_AGENT_VERIFY_IPC_DIR` 指定该实例的 IPC 目录。终局夹具会改写测试进度，因此不加入复用进程套件。验证覆盖原生解锁、稳定 ID 重读、章节翻页、返回主菜单及人工退出时间线。胜利回执按[许可规则](#动作结果与许可)刷新后再继续。读取预设另由[verify_result_inspection.py](../../tests/game/verifiers/verify_result_inspection.py)核验。完整终局验证的证据见[v0.111.0 迁移记录](../research/2026-11-10-v0.111-migration-investigation.md)。
+Linux 的完整胜负及解锁验证使用独立实例。给 `run_roundtrip.py` 传入 `--windowed` 和 `--ending-scenario`，场景使用 `victory_unlock`、`death` 或 `event_death`。启动器在测试工作目录下创建 `ending-userdata-*`，初始内容为测试设置，终局夹具向该目录写入独立进度。
+
+使用仓库的 MCP 虚拟环境运行 [verify_run_ending.py](../../tests/game/verifiers/verify_run_ending.py)，传入同一场景的 `--scenario` 及新的 `--report`。如启动时指定了 `--work-dir`，通过 `STS2_AGENT_VERIFY_IPC_DIR` 指向对应的 `ipc` 目录。验证覆盖原生解锁、重复读取、章节翻页、返回主菜单及人工退出时间线。读取预设另由 [verify_result_inspection.py](../../tests/game/verifiers/verify_result_inspection.py)核验。完整终局的运行证据见[v0.111.0 迁移记录](../research/2026-11-10-v0.111-migration-investigation.md)。

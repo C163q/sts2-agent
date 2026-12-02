@@ -1,18 +1,16 @@
 # sts2_agent
 
-通过《杀戮尖塔 2》（Slay the Spire 2）的 Mod，向大语言模型提供游戏观察与合法动作接口，逐步实现自主游玩。
+通过《杀戮尖塔 2》（Slay the Spire 2）的 Mod，向大语言模型（LLM）提供游戏观察与合法动作接口，用于自主游玩。
 
-项目以尽可能还原人类玩家的操作过程与 UI 反馈为目标，优先保证 LLM 获得的信息与玩家能从 UI 中获得的信息一致，而非追求最高的游戏操控效率。工具设计与信息取舍遵循这一原则，具体规则见[可见信息边界](docs/observation.md)。
+工具沿用玩家的操作流程，提供玩家能从界面获得的信息。具体规则见[可见信息边界](docs/observation.md)。
 
 ## 工作方式
 
 支持 Linux 和 Windows x64 单人游戏，游戏、MCP 服务和 agent 客户端在本机运行。
 
-- **游戏内 Mod**：安装本项目 Mod 及其依赖 RitsuLib，读取可见信息并执行游戏操作。
-- **MCP 服务**：运行项目提供的 Python 服务，通过本地通信目录与 Mod 交换请求和结果，向客户端提供游戏工具。
-- **agent 客户端**：使用支持 stdio MCP 的客户端连接服务，由模型根据观察选择下一步操作。
-
-游戏侧与 MCP 服务须配置为同一个通信目录，安装步骤见下文。
+- **游戏内 Mod** 读取可见信息并执行游戏操作，依赖 RitsuLib。
+- **MCP 服务** 通过本地通信目录与 Mod 交换请求和结果，并用模型上下文协议（MCP）向客户端提供游戏工具。
+- **Agent 客户端** 通过标准输入输出（stdio）连接 MCP 服务，由模型根据观察选择下一步操作。
 
 ## 当前能力
 
@@ -32,8 +30,6 @@
 
 ## 当前版本与前提
 
-当前组件版本与兼容基线如下；多人及声音尚未验证。
-
 | 项目 | 当前版本或要求 |
 | --- | --- |
 | 游戏 | Linux 或 Windows x64 `v0.111.1`，Steam 正式分支，构建 `cc1f9462` |
@@ -47,13 +43,9 @@
 
 ## 安装与使用
 
-1. 按[构建指南](docs/development/roundtrip.md#前提与构建)准备依赖、配置本机路径并构建 Mod。
-2. 退出游戏，按[安装说明](docs/development/live-game.md#安装文件)复制产物，启用 Mod 和依赖并重启。
-3. 按[启动配置](docs/development/live-game.md#steam-启动配置)设置 `STS2_AGENT_IPC_DIR`。
-4. 按[MCP 接入](docs/development/mcp.md#安装与游戏前提)安装依赖并配置客户端，`--ipc-dir` 须与游戏侧一致。
-5. 启动游戏并进入单人对局，让 agent 读取当前观察，再根据可用动作逐步游玩。
-
-以成功读取当前游戏观察作为连通检查。工具调用与错误恢复见[MCP 调用规则](docs/development/mcp.md#调用和错误语义)，更新与排错见[正常游戏指南](docs/development/live-game.md#更新与排错)。
+1. 构建并安装 Mod，设置游戏的通信目录，然后启动游戏启用 Mod 和依赖。见[安装与启动指南](docs/development/live-game.md)。
+2. 安装 MCP 服务的 Python 依赖并配置客户端，让 `--ipc-dir` 指向游戏的通信目录。见[MCP 接入指南](docs/development/mcp.md#安装与游戏前提)。
+3. 让 agent 调用 `get_observation`，确认能读取当前画面后开始单人对局。
 
 ## 更多文档
 

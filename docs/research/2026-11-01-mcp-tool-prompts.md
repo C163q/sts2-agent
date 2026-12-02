@@ -68,4 +68,4 @@
 
 实现依据为当前环境的 `/usr/lib/python3.14/asyncio/selector_events.py` 中 `_write_to_self`，以及虚拟环境中 `mcp/server/stdio.py` 的 `stdio_server` 和 `anyio/_backends/_asyncio.py` 的 `WorkerThread.run`。这些检查未启动游戏，也未访问正式 IPC；没有证据表明提示词、JSON 内容或 Mod 引发该超时。无须修改工具提示词、改用 unittest 或增大游戏请求超时来处理此环境限制。
 
-证据保留在 `.tmp/2026-11-01-mcp-stdio/`，包括两种运行方式的沙箱/宿主日志、最小 socket 对照，以及 `handshake-debug-*.log` 的线程栈与调试日志。后续遇到相同症状按 [Codex 环境约定](../ai/codex.md#沙箱权限与命令拆分)先取证，再申请宿主环境验证。
+证据保留在 `.tmp/2026-11-01-mcp-stdio/`，包括沙箱与宿主日志、最小 socket 对照，以及 `handshake-debug-*.log` 的线程栈与调试日志。

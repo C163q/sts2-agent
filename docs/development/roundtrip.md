@@ -6,7 +6,7 @@
 
 - 自行安装 Linux 或 Windows x64 版《杀戮尖塔 2》。游戏路径通过 `Sts2Dir` 和 `--game-dir` 传入，构建从安装目录识别对应平台的程序集。
 - 按 [global.json](../../global.json) 安装 .NET 10 SDK，并在 .NET 安装根目录的 `packs/` 下提供 .NET 9 目标框架引用包（`Microsoft.NETCore.App.Ref` 9.0.x）。Mod 编译为 `net9.0`，由游戏自带的 .NET 9 运行时加载。
-- 安装 Python 3；本文原有文件客户端和验证脚本只使用标准库，MCP 服务的额外依赖见接入指南。
+- 安装[兼容版本](../../README.md#当前版本与前提)中的 Python。文件客户端和本文的验证脚本使用标准库，MCP 服务还需安装[接入依赖](mcp.md#安装与游戏前提)。
 - `RitsuLibDir` 指向兼容 RitsuLib 的完整目录，可直接使用 Steam 创意工坊安装。目录须直接包含 `RitsuLib.References.props`、`mod_manifest.json`、根 DLL、`assets.zip`、`shared/` 和匹配的 `compat/` 子目录。
 - 构建引用上述本地库与游戏自带程序集，不下载 NuGet 包；[NuGet.Config](../../src/Sts2Agent/NuGet.Config)不启用远程源。
 
@@ -33,7 +33,7 @@ $env:Sts2Dir = 'C:\Program Files (x86)\Steam\steamapps\common\Slay the Spire 2'
 $env:RitsuLibDir = 'C:\Program Files (x86)\Steam\steamapps\workshop\content\2868840\3747602295'
 ```
 
-### 构建与测试准备
+### 构建
 
 在 Linux 仓库根目录构建 Mod。
 
@@ -47,7 +47,11 @@ env DOTNET_CLI_HOME=/tmp/sts2-agent-dotnet NUGET_PACKAGES=/tmp/sts2-agent-nuget 
 dotnet build src/Sts2Agent/Sts2Agent.csproj
 ```
 
-正常游戏安装继续按[加载指南](live-game.md#安装文件)操作。需要独立测试实例时，再执行：
+正常游玩继续按[安装指南](live-game.md#安装文件)操作。
+
+### 准备隔离运行时
+
+Linux 在已加载 `.env` 的终端执行准备脚本。
 
 ```sh
 python3 scripts/prepare_roundtrip.py --game-dir "${Sts2Dir:?请先配置并加载 .env}" --ritsu-lib-dir "${RitsuLibDir:?请先配置并加载 .env}"
@@ -93,8 +97,6 @@ python3 scripts/roundtrip_client.py --ipc-dir .tmp/roundtrip/ipc get_state
 python3 -m tests.python.test_prepare_roundtrip
 ```
 
-原型中 `start_test_combat` 和 `end_turn` 都需要 `--expected-state`，其值为最近一次 `--raw` 观察返回的 `state.snapshot_id`；调用形式可参考客户端的 `--help`。动作返回的是执行结束后的状态，而不是仅提交队列时的状态。
-
 ## 原型接口
 
 `STS2_AGENT_IPC_DIR` 指定文件通信目录；未设置时，Mod 仅报告加载成功，不启用工具接口。准备脚本与启动脚本面向独立验证实例，启动脚本会设置该变量并启用 `STS2_AGENT_TEST_MODE=1`。
@@ -104,7 +106,7 @@ python3 -m tests.python.test_prepare_roundtrip
 | 范围 | 文件接口 |
 | --- | --- |
 | 基础观察 | 使用 `get_state`，对应 MCP 的 `get_observation` |
-| 游戏动作 | 调用方自行保存最新 `state.snapshot_id`，以 `expected_state` 提交；MCP 会话内部管理令牌 |
+| 游戏动作 | 使用 `--raw` 读取最新 `state.snapshot_id`，以 `--expected-state` 提交。文件请求字段为 `expected_state`，MCP 会话自行管理令牌 |
 | 详情及浏览页面 | 无须 `expected_state`，仍检查当前场景、遮挡、参数及原生合法性 |
 | 输出预设及筛选 | 不接受 MCP 的 `preset`、`card_ids`、`relic_indices` 或地图 `max_steps`；底层文件响应保留完整空值。CLI 的 --preset、--card-ids、--sources、--slot-indices 支持范围见各工具指南，均在 Python 层投影 |
 | 原生参数 | 牌堆 pile、牌组排序／升级模式，以及 `inspect_selection.view_upgrades` 按各工具定义传入 arguments；牌组／牌堆 CLI 的 --preset 只在 Python 投影，不传入 Mod |
@@ -125,17 +127,13 @@ python3 -m tests.python.test_prepare_roundtrip
 新协议详情携带同次快照的 `schema_version/snapshot_id/scene/screen`；前两项为私有控制信息，公开上下文见[MCP 约定](mcp.md#成功结果的场景上下文)。
 
 - 文件读写和等待在后台进行，状态读取与动作提交在 Godot 主线程进行；当前串行处理请求。
-- `snapshot_id` 根据当前导出的观察内容、进程会话、战斗代次、工具界面操作代次、选择实例代次、药水实例代次及模态弹窗实例代次生成。动作在主线程核对令牌和合法性后提交，选牌若跨帧滚动还会在点击前核对候选、已选和数量规则；通过工具查看并关闭牌组后旧令牌不会恢复，须重新观察。占卜的动态图像及临时对白不纳入令牌，次数、工具、格子和可操作状态仍纳入；见[占卜接口](divination.md)。这不是对所有游戏内部状态或两次请求之间全部人工 UI 操作历史的完整版本标识。
+- `snapshot_id` 根据当前观察、进程会话及战斗、界面操作、选择（`selection_generation`）、药水和模态弹窗的代次生成。动作在主线程核对令牌和合法性后提交；选牌跨帧滚动时，还会在点击前核对候选、已选和数量规则。退出牌组页后使用新观察的令牌。占卜用次数、工具、格子和可操作状态核对令牌，图像及临时对白独立变化。见[占卜接口](divination.md)。
 - 相同请求 ID 且缓存响应仍在时返回原结果。重复请求不分配新 ID；删除响应缓存后不再保证同一 ID 不会再次执行。
 - `stale_state` 表示缺少或不匹配的状态令牌，`illegal_action` 表示当前不可执行，`invalid_request` 表示请求格式有误，`expired_request` 表示执行前已过期，`game_error` 表示游戏调用异常。
 - `timeout` 或客户端超时后，动作是否已执行可能不确定。应先重新观察，不能自动换一个 ID 重试动作。创建测试场景过程中发生错误也可能已经部分推进游戏。
 
 ## 验证边界
 
-底层动作流程已在独立实例中实测；无头启动存在 FMOD 音频初始化、音频资源及虚拟渲染器警告，不覆盖声音。图形观察的验证范围另见战斗观察说明，应按日志记录这些环境限制。
+无头实例用于检查文件协议和动作流程，可能出现 FMOD 音频或渲染器警告。使用 `--windowed` 核对画面和截图。多人、断线恢复和异常退出恢复尚未验证。通信目录用于可信本地进程。
 
-基础观察、游戏动作和浏览工具的当前范围见[MCP 接口目录](mcp.md#工具范围)，字段与显示条件由各专题维护。多人、断线恢复和异常退出恢复尚未覆盖。通信目录供可信本地程序访问，当前实现仅用于本地通信。
-
-API 核对依据与实测结果见 [验证记录](../research/2026-10-28-roundtrip-validation.md)。
-
-终章专用验证使用 `--ending-scenario victory_unlock`、`death` 或 `event_death`，配合 `tests/game/verifiers/verify_run_ending.py`；每次启动单独创建 `.tmp/roundtrip/ending-userdata-*`，只复制测试设置，不继承其他测试存档。此模式创建可保存的隔离对局以验证原生结算、历史与解锁；测试标志和构造操作不作为公开 MCP 工具。 胜利回执允许保留只读工具，脚本验证没有玩法动作和连续玩法许可，再继续检查结算、解锁及返回菜单；完整回归见[前进修复记录](../research/2026-11-06-proceed-recovery-implementation.md)。
+涉及胜负、结算及解锁时，按[终章验证](run-ending.md#验证入口)启动专用隔离实例。
