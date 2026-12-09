@@ -64,4 +64,4 @@ cp mcp-config.json.example mcp-config.json
 - **无需游戏的单测**：`.tmp/mcp-venv/bin/python -m unittest discover -s tests -t . -p test_screenshots.py`。
 - **游戏内验证**：
   - 图形套件：`.tmp/mcp-venv/bin/python scripts/gui_suite.py --suite tests/game/data/gui_suite_screenshots.json --output .tmp/screenshot-check/gui`
-  - 独立 headless / menu 验证：从新实例主菜单开始，headless 用 `run_roundtrip.py --work-dir <独立目录>` 启动，`menu` 场景须额外加 `--windowed`；再通过 `STS2_AGENT_VERIFY_IPC_DIR="<独立目录>/ipc"` 运行 `tests/game/verifiers/verify_screenshots.py --scenario headless|menu --report <新报告路径>`。
+  - 独立 headless / menu 验证：从新实例主菜单开始，headless 用 `python3 scripts/run_roundtrip.py --work-dir <独立目录>` 启动，`menu` 场景须额外加 `--windowed`；再通过 `STS2_AGENT_VERIFY_IPC_DIR="<独立目录>/ipc" .tmp/mcp-venv/bin/python -m tests.game.verifiers.verify_screenshots --scenario headless|menu --report <新报告路径>` 运行。

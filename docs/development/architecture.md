@@ -17,7 +17,7 @@ flowchart LR
 1. **参数校验与拆分**：[GameTools](../../src/sts2_mcp/game_tools.py) 接收 MCP 参数，[request_arguments.py](../../src/sts2_mcp/request_arguments.py) 依据 [tool_registry.py](../../src/sts2_mcp/tool_registry.py) 的登记信息，校验公共与领域参数，并拆出三样东西：发给 Mod 的原生参数、Python 侧的输出参数（`preset`、筛选条件），以及执行类别（只读、页面切换、动作、截图）。
 2. **串行会话与令牌管理**：[GameSession](../../src/sts2_mcp/game_session.py) 保证单连接串行发请求、持有该 IPC 目录的独占控制锁（[controller_lease.py](../../src/sts2_mcp/controller_lease.py)），并为动作自动附上最近一次有效观察的 `snapshot_id`。底层文件读写交给 [roundtrip_client.py](../../src/sts2_mcp/roundtrip_client.py) 在工作线程中等待。
 3. **游戏主线程执行**：Mod 后台 [FileMailbox](../../src/Sts2Agent/Infrastructure/FileMailbox.cs) 轮询请求并排入主线程队列；[RequestDispatcher](../../src/Sts2Agent/Adapter/RequestDispatcher.cs) 分派给 [GameAdapter](../../src/Sts2Agent/Adapter/GameAdapter.cs)，在游戏线程复核当前页面、快照令牌和合法性，再沿游戏原生流程读取或执行。
-4. **响应校验与输出精简**：[response_pipeline.py](../../src/sts2_mcp/output/response_pipeline.py) 先完整校验原生响应的字段和类型，再由 [public_output.py](../../src/sts2_mcp/output/public_output.py) 合并共享悬停提示和 `notes`，最后按 `preset` 与筛选条件裁剪。**必须完整校验并生成最终结果后，才会刷新下一次动作的操作许可。**
+4. **响应校验与输出精简**：[response_pipeline.py](../../src/sts2_mcp/output/response_pipeline.py) 先完整校验原生响应的字段和类型，再由 [public_output.py](../../src/sts2_mcp/output/public_output.py) 合并共享悬停提示和 `notes`，最后按 `preset` 与筛选条件裁剪（MCP 动作进一步精简为回执；非 `--raw` 文件客户端在原生响应含完整观察时保留完整状态）。**必须完整校验并生成最终结果后，才会刷新下一次动作的操作许可。**
 
 ## 目录职责
 

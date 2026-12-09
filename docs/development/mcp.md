@@ -204,7 +204,7 @@ tool_timeout_sec = 60
 ## 控制锁与服务退出
 
 - **独占控制锁**：同一个 IPC 目录同一时刻只允许一个 MCP 连接控制游戏。服务在首次访问游戏时对目录内的 `.mcp-controller.lock` 加系统文件锁，直到进程退出才释放；仅做握手和工具发现不占锁。请勿手动删除锁文件。
-- **优雅退出**：收到 stdin EOF、stdout 管道断开、Linux `SIGINT`/`SIGTERM` 或 Windows Ctrl+C / Ctrl+Break 时，服务会取消正在等待的文件请求、释放控制锁并以状态码 0 退出（实现见 [mcp_server.py](../../src/sts2_mcp/mcp_server.py) 与 [stdio_transport.py](../../src/sts2_mcp/stdio_transport.py)）。已经发给游戏的请求可能仍会继续完成，重连后请先观察当前状态。
+- **优雅退出**：收到 stdin EOF、stdout 管道断开、Linux `SIGINT`/`SIGTERM` 或 Windows Ctrl+C / Ctrl+Break 时，服务会取消正在等待的文件请求、释放控制锁并以状态码 0 退出（实现见 [mcp_server.py](../../src/sts2_mcp/mcp_server.py) 与 [stdio_transport.py](../../src/sts2_mcp/stdio_transport.py)，回归测试见 [test_mcp_shutdown.py](../../tests/python/test_mcp_shutdown.py)）。已经发给游戏的请求可能仍会继续完成，重连后请先观察当前状态。
 
 ## 验证与范围
 

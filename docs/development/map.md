@@ -57,7 +57,7 @@
 - **`travel_to_node({"node_id": "map:1:2:3"})`**：
   - 只能选择当前已展开地图中位于 `selectable_nodes` 的节点。`inspect_map` 成功后可直接调用，无需额外 `get_observation`。
   - 旅行会真正离开当前房间并**放弃未领取的奖励**。如果目标节点滚在屏幕外，Mod 会先滚动露出再点击（注意：一旦开始滚动就视为已产生交互，滚动后失败须重新观察）。
-  - 返回[精简动作回执](mcp.md#动作返回格式)：进入普通房间返回 `action_completed`，进入战斗返回 `player_ready`，入场触发选牌返回 `choice_required`。
+  - 返回[精简动作回执](mcp.md#动作返回格式)：进入普通房间返回 `action_completed`；进入战斗通常返回 `player_ready`，若首回合效果触发选牌或直接分出胜负，也可能停在 `choice_required`、`combat_won` 或 `combat_lost`。
 - **Boss 与跨幕**：在奖励页调 `proceed()` 时，双 Boss 战的第一场后会打开只可选第二 Boss 的地图；每幕最终 Boss 后自动过渡到下一幕地图（等待跨幕动画就绪后返回 `action_completed`，再通过 `get_observation` 或 `inspect_map` 读取新幕候选）；第三幕最终 Boss 后进入[终章建筑师对话](run-ending.md)。
 - **图层关系与 `close_map`**：
   - 在牌组/牌堆之上调用 `inspect_map` 会先关掉卡牌页再露出地图；
@@ -69,4 +69,4 @@
 - **代码**：[MapInspection.cs](../../src/Sts2Agent/Observation/MapInspection.cs)、[MapView.cs](../../src/Sts2Agent/Observation/MapView.cs)、[GameAdapter.Map.cs](../../src/Sts2Agent/Adapter/GameAdapter.Map.cs)、[GameAdapter.Navigation.cs](../../src/Sts2Agent/Adapter/GameAdapter.Navigation.cs)、[map_details.py](../../src/sts2_mcp/output/map_details.py)。
 - **游戏内验证**：
   - 图形套件：[gui_suite_v0_111_navigation.json](../../tests/game/data/gui_suite_v0_111_navigation.json)、[gui_suite_map_summary.json](../../tests/game/data/gui_suite_map_summary.json)、[gui_suite_travel_review.json](../../tests/game/data/gui_suite_travel_review.json)、[gui_suite_close_map_review.json](../../tests/game/data/gui_suite_close_map_review.json)。
-  - 只读/开关校验：在已就绪且可关闭地图的单人战斗中运行 `verify_mcp_map.py --ipc-dir .tmp/live/ipc --output-dir <新目录>`；完整隔离测试用默认工作目录启动 `--check-map` 配 `verify_map.py --exercise-cases`（`--exercise-cases` 仅接受默认 `.tmp/roundtrip/ipc`）。
+  - 只读/开关校验：在已就绪且可关闭地图的单人战斗中运行 `.tmp/mcp-venv/bin/python -m tests.game.verifiers.verify_mcp_map --ipc-dir .tmp/live/ipc --output-dir <新目录>`；完整隔离测试用默认工作目录启动 `python3 scripts/run_roundtrip.py --windowed --check-map`，再运行 `python3 -m tests.game.verifiers.verify_map --ipc-dir .tmp/roundtrip/ipc --output-dir <新目录> --exercise-cases`（`--exercise-cases` 仅接受默认 `.tmp/roundtrip/ipc`）。

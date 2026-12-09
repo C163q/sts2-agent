@@ -29,7 +29,7 @@
 - **返回**：`scene`、`screen`、`energy`、`max_energy`、`stars`、`draw_count`、`discard_count`、`exhaust_count`、`hand[]`、`hover_tips[]`（`summary` 省略 `hover_tips`、`notes.card_values`，并将能量合并为 `"3/3"`）。
 - **缺失错误**：不在当前可见手牌中的 ID 合并为 `errors: [{"code": "cards_not_in_hand", "card_ids": [...]}]`（不区分不存在、已离手或不可见）。
 - **提示**：有手牌时 `full`/`default` 附带 `notes.card_values`，提醒牌面数字是未瞄准具体敌人前的当前预览。
-- **代码与验证**：[HandInspection.cs](../../src/Sts2Agent/Observation/HandInspection.cs)、[hand_details.py](../../src/sts2_mcp/output/hand_details.py)；只读校验可用 `verify_hand.py`，隔离检查用 `--check-hand`。
+- **代码与验证**：[HandInspection.cs](../../src/Sts2Agent/Observation/HandInspection.cs)、[hand_details.py](../../src/sts2_mcp/output/hand_details.py)；只读校验运行 `python3 -m tests.game.verifiers.verify_hand --ipc-dir .tmp/live/ipc --output .tmp/live/hand.json --report .tmp/live/hand-check.json`，隔离自检加 `--check-hand`。
 
 ---
 
@@ -85,7 +85,7 @@
 
 - **参数**：`preset`（`default`/`full`/`summary`，其中 `summary` 省略 `description`，只留 `title` 与 `sources`，适合先查有哪些可看来源）、`sources`（精确来源路径数组，如 `["top_bar.hp", "player.energy"]`）。
 - **返回**：`scene`、`screen`、`hover_tips[]`（每项含 `title`、`description`、`sources`）。未匹配路径合并到 `errors: [{"code": "ui_sources_unavailable", "sources": [...]}]`。
-- **代码与验证**：[UiInspection.cs](../../src/Sts2Agent/Observation/UiInspection.cs)、[ui_details.py](../../src/sts2_mcp/output/ui_details.py)；套件 [gui_suite_ui_context.json](../../tests/game/data/gui_suite_ui_context.json)，单测 `verify_ui.py`。
+- **代码与验证**：[UiInspection.cs](../../src/Sts2Agent/Observation/UiInspection.cs)、[ui_details.py](../../src/sts2_mcp/output/ui_details.py)；套件 [gui_suite_ui_context.json](../../tests/game/data/gui_suite_ui_context.json)，只读校验运行 `python3 -m tests.game.verifiers.verify_ui --ipc-dir .tmp/live/ipc --output .tmp/live/ui.json --report .tmp/live/ui-check.json`。
 
 ---
 
@@ -115,7 +115,7 @@
   - `hover_tips[]`：`full`/`default` 的去重附带解释，通过未筛选 `relic_indices` 关联。
 - **缺失项**：越界下标记入 `errors: [{"code": "relic_indices_out_of_range", "relic_indices": [...]}]`（仍属成功读取）。
 - **注意**：普通置灰（`grayed_out: true`）的遗物通常仍可正常悬停阅读说明。
-- **代码与验证**：[RelicInspection.cs](../../src/Sts2Agent/Observation/RelicInspection.cs)、[relic_details.py](../../src/sts2_mcp/output/relic_details.py)；套件 [gui_suite_relic_inspection.json](../../tests/game/data/gui_suite_relic_inspection.json)，单测 `verify_relics.py`。
+- **代码与验证**：[RelicInspection.cs](../../src/Sts2Agent/Observation/RelicInspection.cs)、[relic_details.py](../../src/sts2_mcp/output/relic_details.py)；套件 [gui_suite_relic_inspection.json](../../tests/game/data/gui_suite_relic_inspection.json)，只读校验运行 `python3 -m tests.game.verifiers.verify_relics --ipc-dir .tmp/live/ipc --output .tmp/live/relics.json --report .tmp/live/relics-check.json`。
 
 ---
 
@@ -140,7 +140,7 @@
 - **三种成功 `status`**：
   - `opened`：成功打开原生页面，`screen.view` 为 `draw_pile` / `discard_pile` / `exhaust_pile`，`cards[]` 为完整列表（`message` 为页底帮助，在 `summary` 中省略）；
   - `empty`：点击了可见的空抽牌/空弃牌入口，游戏弹出角色气泡但未打开页面，`cards: []`，`message` 为气泡文本；
-  - `unavailable`：入口不可见或禁用（例如正常空消耗堆入口隐藏），未点击，`cards: null`，`reason` 为 `entry_not_visible` / `entry_disabled`。
+  - `unavailable`：入口不可见或禁用（例如正常空消耗堆入口隐藏），未点击，`reason` 为 `entry_not_visible` / `entry_disabled`（`full` 返回 `cards: null`，`default`/`summary` 省略 `cards`，且不对 `card_ids` 做缺失检查）。
 - **顺序保证**：抽牌堆严格按游戏页面的展示排序（稀有度/名称）返回，**绝不暴露真实抽牌顺序**。
 
 ### 关闭卡牌页（`close_card_view`）

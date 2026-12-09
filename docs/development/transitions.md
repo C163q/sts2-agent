@@ -33,7 +33,7 @@
 | `action_completed` | 战斗外动作已到达下一个可交互界面（如事件下一页、奖励、地图、休息处等） |
 | `selection_resolved` | 非战斗选牌已完成，但未落入上述某个已知房间边界；需重新观察当前状态 |
 | `combat_won` / `combat_lost` | 原生事件已确认本场战斗胜利或失败（战斗胜利会等战后奖励页或离房流程就绪） |
-| `run_won` / `run_lost` | 进入就绪的整局胜利或失败结算页（以游戏原生横幅为准） |
+| `run_won` / `run_lost` | 战斗外确认整局胜利或失败（结算页就绪时以游戏原生胜负横幅为准；失败也可能在结算页显现前由原生失败通知触发 `run_lost`） |
 | `manual_input_required` | 遇到未支持的原生弹窗或专属界面，停止自动操作，等待人工介入 |
 | `action_canceled` | 原生动作被取消并恢复可行动，仍保留期间事件，需重新观察 |
 | `timeout` | 提交后 **25 秒**内未到达上述任一边界；游戏可能仍在结算，禁止自动重发 |
@@ -64,7 +64,7 @@
 | `card_added` | 公开展示的新生成牌或永久入组牌：`card {id, name}`、`pile`（`deck`/`hand`/`draw`/`discard`/`exhaust`/`play` 或去向不明时的 `null`） |
 | `card_moved` | 已有牌跨战斗牌堆的可见移动：`card {id, name}`、`from_pile`、`to_pile`（不与抽牌/弃置/消耗/出牌重复，也不暴露堆内位置） |
 | `card_removed` / `card_upgraded` / `card_downgraded` / `card_enchantment_changed` | 永久牌组中的删牌、升级、降级或附魔变动：`card {id, name}`、`pile: "deck"` |
-| `card_stats_changed` / `card_energy_cost_changed` | 永久牌组中基础数值或基础费用直接修改：`card {id, name}`、`pile: "deck"`（同次动作同类修改合并为一次） |
+| `card_stats_changed` / `card_energy_cost_changed` | 永久牌组中基础数值或基础费用直接修改：`card {id, name}`、`pile: "deck"`（同次动作中同一张牌的同类修改合并为一次） |
 | `relic_obtained` / `relic_removed` / `relic_melted` | 遗物获得、失去或蜡质遗物熔化：`relic {name}`（熔化不会触发移除事件） |
 | `relic_counter_changed` | 已显示遗物的计数标签变化：`relic {name}`、`before`、`after`（无计数标签的一侧为 `null`） |
 | `orb_channeled` / `orb_evoked` / `orb_removed` | 充能球入栏、激发、离栏：`target`、`orb {name}`、`slot_index`（从右到左 0 起，随队列变化） |

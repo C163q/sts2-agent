@@ -47,7 +47,7 @@
 
 - `visible`：页面已展示完成（具体按钮是否可点仍以 `enabled` 和 `available_actions` 为准）；
 - `not_ready`：页面仍在播入场动画或渐显文字，内容与可用动作可能还不全。此时会附带 `notes.presentation` 指出更新中的区域，稍后重新读取即可；
-- `covered`：主体被其他页面遮挡，其下的详细内容置为 `null`。
+- `covered`：主体被其他页面遮挡，其下内容通常置为 `null`（结算页被覆盖时仍保留 `phase` 和空列表）。
 
 ## 主要玩法字段
 

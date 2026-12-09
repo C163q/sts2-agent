@@ -25,7 +25,7 @@
   - **佩尔之牙（`PaelsTooth`）**：领取时走多选删牌；战后返还并升级的随机卡牌由原生钩子决定；
   - **放电异虾（`ElectricShrymp`）**：走 `deck_enchant` 选牌与预览，注能牌在首回合自动打出。
 
-**代码与验证**：[AncientInspection.cs](../../src/Sts2Agent/Observation/AncientInspection.cs)、[GameAdapter.Ancient.cs](../../src/Sts2Agent/Adapter/GameAdapter.Ancient.cs)、[ancient_details.py](../../src/sts2_mcp/output/ancient_details.py)；独立场景 `--windowed --ancient-scenario shrymp` 配 `verify_ancients.py`，套件见 [gui_suite_ancient_inspection.json](../../tests/game/data/gui_suite_ancient_inspection.json) 与 [gui_suite_ancient_choice_recovery.json](../../tests/game/data/gui_suite_ancient_choice_recovery.json)。
+**代码与验证**：[AncientInspection.cs](../../src/Sts2Agent/Observation/AncientInspection.cs)、[GameAdapter.Ancient.cs](../../src/Sts2Agent/Adapter/GameAdapter.Ancient.cs)、[ancient_details.py](../../src/sts2_mcp/output/ancient_details.py)；独立场景启动 `python3 scripts/run_roundtrip.py --windowed --ancient-scenario shrymp` 后运行 `.tmp/mcp-venv/bin/python -m tests.game.verifiers.verify_ancients --scenario shrymp --report .tmp/ancient-check/shrymp.json`，套件见 [gui_suite_ancient_inspection.json](../../tests/game/data/gui_suite_ancient_inspection.json) 与 [gui_suite_ancient_choice_recovery.json](../../tests/game/data/gui_suite_ancient_choice_recovery.json)。
 
 ---
 
@@ -44,7 +44,7 @@
 - 基础观察的 `event` 与 `inspect_event(preset="summary")` 相同，提供 `status`、`name`、`options[] {id, title, description, enabled, lethal_warning?}` 和 `proceed`，省略事件页面叙事 `description`、`hover_tips` 和 `lethal_warning: false`。需要阅读剧情正文或选项悬停提示时调用 `inspect_event()`。
 - **普通选项 vs `proceed`**：事件中写着“继续”“离开”“战斗”的普通选项仍通过 `choose_event_option` 点击；只有事件全部结束后生成的底部前进按钮才用 `proceed()`。
 - **危险项警告**：`lethal_warning` 直接反映游戏原生红框提示，单人模式下允许选择危险选项，工具不代做决定。
-- **后续流程**：事件触发选牌、奖励、战斗或整局死亡时，分别停在 `choice_required`、`action_completed`、`player_ready` 或 `run_lost`；战斗后 `proceed` 会沿原生流程回到父事件继续结算（例如 Battleworn Dummy）。未适配的专属小游戏或陌生弹窗会返回 `manual_input_required`。
+- **后续流程**：事件触发选牌、奖励、战斗或整局死亡时，分别停在 `choice_required`、`action_completed`、`player_ready`（首回合直接触发选牌或胜负时也可停在 `choice_required`、`combat_won` 或 `combat_lost`）或 `run_lost`。事件战斗后调用 `proceed` 的去向由游戏原生流程决定（例如 Battleworn Dummy 会回到父事件继续结算，普通事件战则正常打开地图）。未适配的专属小游戏或陌生弹窗会返回 `manual_input_required`。
 
 ### 事件确认弹窗
 
@@ -72,7 +72,7 @@ Trial 事件第二次拒绝会弹出原生“放弃本局”确认框，此时 `
 - 调用 `respond_to_confirmation({"option": "confirm"})` 点击 Yes，执行原生放弃流程并返回 `run_lost`（之后按[终章与一局结算](run-ending.md)继续）。
 - 该工具仅处理当前单人 Trial 事件打开的确认框；其他未知弹窗仍返回 `manual_input_required`。
 
-**代码与验证**：[EventInspection.cs](../../src/Sts2Agent/Observation/EventInspection.cs)、[GameAdapter.Event.cs](../../src/Sts2Agent/Adapter/GameAdapter.Event.cs)、[GameAdapter.Confirmation.cs](../../src/Sts2Agent/Adapter/GameAdapter.Confirmation.cs)、[event_details.py](../../src/sts2_mcp/output/event_details.py)；独立场景 `--windowed --event-scenario tea` 配 `verify_events.py`，确认框套件见 [gui_suite_confirmation_recovery.json](../../tests/game/data/gui_suite_confirmation_recovery.json)。
+**代码与验证**：[EventInspection.cs](../../src/Sts2Agent/Observation/EventInspection.cs)、[GameAdapter.Event.cs](../../src/Sts2Agent/Adapter/GameAdapter.Event.cs)、[GameAdapter.Confirmation.cs](../../src/Sts2Agent/Adapter/GameAdapter.Confirmation.cs)、[event_details.py](../../src/sts2_mcp/output/event_details.py)；独立场景启动 `python3 scripts/run_roundtrip.py --windowed --event-scenario tea` 后运行 `.tmp/mcp-venv/bin/python -m tests.game.verifiers.verify_events --scenario tea --report .tmp/event-check/tea.json`，确认框套件见 [gui_suite_confirmation_recovery.json](../../tests/game/data/gui_suite_confirmation_recovery.json)。
 
 ---
 

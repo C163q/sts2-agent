@@ -59,7 +59,7 @@
 - **整体前置校验**：`cards` 为非空数组（可只含 1 张），所有 `card_id` 必须是调用开始时已识别的手牌且不能重复；参数格式、初始引用或目标参数缺失/多余会在提交前整批拒绝。
 - **按提交当时的费用检查**：游戏在每张牌入队时立刻检查当前能量与费用，不会预演前一张牌的回能或减费效果。例如 3 费时把 `Bullet Time` 和多张 1 费牌塞进同一批，`Bullet Time` 先扣光能量，后面的牌会在减费生效前被拒为 `not_submitted`。**依赖回能、减费或抽牌的连招，应先单独打出前置牌，等回执回来再出后续。**
 - **逐项继续与零提交成功**：通过前置校验进入逐张提交后，如果某一张当前条件不符，会将其记为 `not_submitted` 并**继续尝试后面的牌**；即使整批最终一张都没入队，合法请求仍返回成功回执（因此调用方必须检查 `card_plays.results`）。
-- **遇到边界立即停止新增提交**：出现选牌、胜负、回合变化或页面覆盖时，剩余未入队的牌记为 `not_submitted`；已入队的牌遵循游戏原生行为（手牌选择通常会取消队列中后续的出牌，发现/弃牌堆选择通常暂停并在选完后继续）。不会自动回滚、补发或换目标。
+- **遇到边界立即停止新增提交**：出现选牌、胜负、回合变化或页面覆盖时，剩余未入队的牌记为 `not_submitted`；已入队的牌遵循游戏原生行为（手牌选择通常会取消队列中后续的出牌，即使候选极少时被原生自动完成并直接返回 `player_ready` 也是如此；发现/弃牌堆选择通常暂停并在选完后继续）。不会自动回滚、补发或换目标。
 
 ### 逐张结果（`card_plays`）
 
@@ -108,7 +108,7 @@
 | `discarded` | 本次已实际丢弃，`transition.events` 中同步包含 `potion_discarded` |
 | `queued` | 在占用队列的选牌界面中已提交原生丢弃，但需等选牌结束后才真正执行；此时仍停在 `choice_required`，可继续选牌，且该槽位不会重复提交。实际丢弃事件会出现在后续完成选牌的动作回执中 |
 | `not_discarded` | 原生取消且药水仍在原槽位；不延续许可，需重新观察 |
-| `unknown` | 无法确认是否已移除；不延续许可，需重新观察，禁止自动重发 |
+| `unknown` | 无法确认是否由本次请求移除（例如被其他效果抢先移除时，`transition.events` 中仍有实际移除事件，但本次回执仍记为 `unknown`）；不延续许可，需重新观察，禁止自动重发 |
 
 （注意：在休息处锻造等不占用动作队列的选牌界面中丢弃药水，可能会立刻执行并返回 `discarded`。）
 
@@ -121,4 +121,7 @@
 - **命令行客户端**：`roundtrip_client.py` 支持 `inspect_targets --card-id/--potion-slot`、`play_card`、`play_cards --cards '[...]'`、`end_turn`、`use_potion`、`discard_potion`（动作均需 `--expected-state <令牌>`）。
 - **游戏内验证**：
   - 图形套件：[gui_suite_v0_111_combat.json](../../tests/game/data/gui_suite_v0_111_combat.json)、[gui_suite_play_cards.json](../../tests/game/data/gui_suite_play_cards.json)、[gui_suite_potion_recovery.json](../../tests/game/data/gui_suite_potion_recovery.json)、[gui_suite_potion_discard_queue.json](../../tests/game/data/gui_suite_potion_discard_queue.json)
-  - 隔离单测：启动 `--play-scenario basic` 配 `verify_card_play` / `verify_action_settling`；启动 `--potion-scenario basic` 配 `verify_potion_actions`。
+  - 隔离单测（从仓库根目录用 `-m` 运行，每次换新的 `--report` 路径）：
+    - 出牌：`run_roundtrip.py --play-scenario basic` 配 `.tmp/mcp-venv/bin/python -m tests.game.verifiers.verify_card_play --scenario basic --report .tmp/roundtrip/play-basic.json`
+    - 动作稳定：`run_roundtrip.py --windowed --play-scenario basic` 配 `.tmp/mcp-venv/bin/python -m tests.game.verifiers.verify_action_settling --report .tmp/settling-check/run.json`
+    - 药水：`run_roundtrip.py --potion-scenario basic` 配 `.tmp/mcp-venv/bin/python -m tests.game.verifiers.verify_potion_actions --scenario basic --report .tmp/roundtrip/potion-basic.json`

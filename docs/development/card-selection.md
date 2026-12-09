@@ -76,4 +76,4 @@
 - **命令行客户端**：`select_card --card-id N --expected-state <令牌>`、`selection_option --option-id confirm --expected-state <令牌>`、`set_selection_view --view battlefield`、`inspect_selection --view-upgrades/--no-view-upgrades`。
 - **游戏内验证**：
   - 图形套件：[gui_suite_selection_upgrades.json](../../tests/game/data/gui_suite_selection_upgrades.json)、[gui_suite_selection_review.json](../../tests/game/data/gui_suite_selection_review.json)、[gui_suite_selection_view_review.json](../../tests/game/data/gui_suite_selection_view_review.json)。
-  - 手牌升级独立验证：启动 `--windowed --play-scenario armaments` 后运行 `tests/game/verifiers/verify_hand_upgrade.py`。
+  - 手牌升级独立验证：启动 `python3 scripts/run_roundtrip.py --windowed --play-scenario armaments`，再运行 `.tmp/mcp-venv/bin/python -m tests.game.verifiers.verify_hand_upgrade --report .tmp/upgrade-check/run.json`（报告目录须全新）。

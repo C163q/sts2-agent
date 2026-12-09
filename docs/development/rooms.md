@@ -16,7 +16,7 @@
 
 ### 奖励字段与领取结果
 
-- 基础观察的 `rewards` 与 `inspect_rewards(preset="summary")` 相同，提供 `status`、`title`、`items[]` 和 `proceed {text, enabled, skips_remaining}`；每条 `item` 包含稳定整数 `id`、`type`（`gold` / `potion` / `relic` / `card` / `special_card` / `card_removal` / `unsupported`）、`text`、`enabled` 以及互斥奖励共用的 `linked_group`。
+- 基础观察的 `rewards` 只提供静态字段（不含悬停帮助；`default`/`summary` 下与 `inspect_rewards(preset="summary")` 一致，`full` 保留空值），包含 `status`、`title`、`items[]` 和 `proceed {text, enabled, skips_remaining}`；每条 `item` 包含稳定整数 `id`、`type`（`gold` / `potion` / `relic` / `card` / `special_card` / `card_removal` / `unsupported`）、`text`、`enabled` 以及互斥奖励共用的 `linked_group`。
 - `claim_reward` 回执额外包含 `reward_result: {reward_id, status, reason?}`：
   - `claimed`：已成功领取；
   - `not_claimed`：未领取且奖励行保留（最常见为药水栏已满 `reason: "potion_belt_full"`，此时可先 `discard_potion` 或合法 `use_potion` 腾出槽位后再领）；
@@ -46,7 +46,7 @@
 - 锻造与烹饪复用[选牌工具](card-selection.md)：在预览页可用 `confirm` 提交或 `cancel_preview` 退回候选页；要放弃整个选择回到火堆（不消耗本次机会），需先 `cancel_preview` 再在候选页点击启用的 `cancel`。
 - 持有 **Miniature Tent** 时，完成一次选择后游戏会移除已选项并重建剩余按钮，可继续观察或 `inspect_rest_site` 再选其他项。
 
-**代码与验证**：[RestSiteInspection.cs](../../src/Sts2Agent/Observation/RestSiteInspection.cs)、[GameAdapter.RestSite.cs](../../src/Sts2Agent/Adapter/GameAdapter.RestSite.cs)、[rest_site_details.py](../../src/sts2_mcp/output/rest_site_details.py)；独立场景 `--windowed --rest-scenario smith` 配 `verify_rest_site.py`，套件见 [gui_suite_rest_site_inspection_review.json](../../tests/game/data/gui_suite_rest_site_inspection_review.json)。
+**代码与验证**：[RestSiteInspection.cs](../../src/Sts2Agent/Observation/RestSiteInspection.cs)、[GameAdapter.RestSite.cs](../../src/Sts2Agent/Adapter/GameAdapter.RestSite.cs)、[rest_site_details.py](../../src/sts2_mcp/output/rest_site_details.py)；独立场景启动 `python3 scripts/run_roundtrip.py --windowed --rest-scenario smith` 后运行 `.tmp/mcp-venv/bin/python -m tests.game.verifiers.verify_rest_site --scenario smith --report .tmp/rest-check/smith.json`，套件见 [gui_suite_rest_site_inspection_review.json](../../tests/game/data/gui_suite_rest_site_inspection_review.json)。
 
 ---
 
@@ -98,4 +98,4 @@
 - **领主阳伞**：游戏会自动展开商品页并免费尝试买完初始商品，最后进入不可取消的免费删牌；自动购买期间拒绝商店动作，遇到选牌或奖励会停在输入边界。
 - **恶臭药水（`Foul Potion`）**：只能在商品页关闭、露出商人时使用。此时顶栏药水槽会显示 `usable_here: true`（弹跳动画时带 `bouncing: true`），调用 `use_potion({"potion_slot": N, "target_id": "merchant"})` 即可（对假商人会直接进入战斗）。
 
-**代码与验证**：[ShopInspection.cs](../../src/Sts2Agent/Observation/ShopInspection.cs)、[GameAdapter.Shop.cs](../../src/Sts2Agent/Adapter/GameAdapter.Shop.cs)、[GameAdapter.Purchase.cs](../../src/Sts2Agent/Adapter/GameAdapter.Purchase.cs)、[shop_details.py](../../src/sts2_mcp/output/shop_details.py)；独立场景 `--windowed --shop-scenario basic` 配 `verify_shop.py`，套件见 [gui_suite_shop_inspection_review.json](../../tests/game/data/gui_suite_shop_inspection_review.json)、[gui_suite_buy_item_review.json](../../tests/game/data/gui_suite_buy_item_review.json)、[gui_suite_open_shop_review.json](../../tests/game/data/gui_suite_open_shop_review.json) 与 [gui_suite_close_shop_review.json](../../tests/game/data/gui_suite_close_shop_review.json)。
+**代码与验证**：[ShopInspection.cs](../../src/Sts2Agent/Observation/ShopInspection.cs)、[GameAdapter.Shop.cs](../../src/Sts2Agent/Adapter/GameAdapter.Shop.cs)、[GameAdapter.Purchase.cs](../../src/Sts2Agent/Adapter/GameAdapter.Purchase.cs)、[shop_details.py](../../src/sts2_mcp/output/shop_details.py)；独立场景启动 `python3 scripts/run_roundtrip.py --windowed --shop-scenario basic` 后运行 `.tmp/mcp-venv/bin/python -m tests.game.verifiers.verify_shop --scenario basic --report .tmp/shop-check/basic.json`，套件见 [gui_suite_shop_inspection_review.json](../../tests/game/data/gui_suite_shop_inspection_review.json)、[gui_suite_buy_item_review.json](../../tests/game/data/gui_suite_buy_item_review.json)、[gui_suite_open_shop_review.json](../../tests/game/data/gui_suite_open_shop_review.json) 与 [gui_suite_close_shop_review.json](../../tests/game/data/gui_suite_close_shop_review.json)。
