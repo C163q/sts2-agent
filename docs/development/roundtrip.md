@@ -110,7 +110,7 @@ Mod 与外部进程通过本地目录（`STS2_AGENT_IPC_DIR`）交换 JSON 文�
 
 - **请求**：写入 `requests/<id>.json`（`<id>` 为 32 位小写无连字符 UUID）。客户端必须先写 `.tmp` 再原子重命名为 `.json`，避免 Mod 读到半截文件。
   - 常见字段：`id`、`operation`、`expected_state`（需要状态校验的动作）、`arguments`（操作参数）、`response_options`（内部响应选项，目前支持 `{"include_divination_image": bool}`）。
-- **响应**：Mod 原子写入 `responses/<id>.json`。
+- **响应**：Mod 原子写入 `responses/<id>.json`。Windows 上响应文件被短暂占用时，客户端会在当前请求的等待期限内短时重读同一个文件。
   - 成功：`{"id": "...", "ok": true, "state": {...}, "execution": {...}}`。
   - 失败：`{"id": "...", "ok": false, "error": {"code": "...", "message": "...", ...}, "execution": {...}}`。
 - **请求去重**：相同 `id` 且缓存响应仍在时直接返回原响应，不会二次执行；一旦删除响应文件，就不再保证去重。

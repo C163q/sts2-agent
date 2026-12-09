@@ -44,13 +44,26 @@ class Client:
         os.replace(temporary, target)
         deadline = time.monotonic() + self.timeout
         response = responses / target.name
+        retry_until = None
         while time.monotonic() < deadline:
             self.check_cancelled()
             if response.exists():
-                result = json.loads(response.read_text(encoding="utf-8"))
-                if result["id"] != request_id:
-                    raise RuntimeError("Response id mismatch.")
-                return result
+                try:
+                    contents = response.read_text(encoding="utf-8")
+                except PermissionError:
+                    if os.name != "nt":
+                        raise
+                    # A newly published response may still be briefly locked on Windows.
+                    now = time.monotonic()
+                    if retry_until is None:
+                        retry_until = now + 0.5
+                    if now >= retry_until:
+                        raise
+                else:
+                    result = json.loads(contents)
+                    if result["id"] != request_id:
+                        raise RuntimeError("Response id mismatch.")
+                    return result
             time.sleep(0.025)
         raise TimeoutError(f"No response to {operation}; execution outcome unknown, do not retry automatically.")
 
