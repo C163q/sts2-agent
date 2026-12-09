@@ -3,6 +3,7 @@
 /mcp-config.json
 /.sts2-agent/
 /docs/local.md
+/docs/archive/
 **/bin/
 **/obj/
 __pycache__/
