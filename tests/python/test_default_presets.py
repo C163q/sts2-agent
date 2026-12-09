@@ -19,6 +19,7 @@ from tests.python.test_action_observations import Client
 
 REQUIRED_ARGUMENTS = {
     'run_result_option': {'option_id': 'continue'},
+    'pause_menu_option': {'option_id': 'resume'},
     'travel_to_node': {'node_id': 'map:1:0:0'},
     'respond_to_confirmation': {'option': 'cancel'},
     'set_divination_tool': {'tool': 'big'}, 'divine': {'x': 0, 'y': 0},
@@ -105,7 +106,7 @@ class DefaultProjectionTests(unittest.TestCase):
 
     def test_all_gameplay_schemas_and_target_branches_offer_default_full(self):
         tools = tool_definitions(screenshots_enabled=True)
-        self.assertEqual(len(tools), 45)
+        self.assertEqual(len(tools), 47)
         for tool in tools:
             with self.subTest(tool=tool.name):
                 props = tool.inputSchema['properties']
@@ -266,7 +267,7 @@ class DefaultToolTests(unittest.IsolatedAsyncioTestCase):
 
 
 class DefaultStdioTests(unittest.IsolatedAsyncioTestCase):
-    async def test_all_43_tools_dispatch_presets_over_real_stdio(self):
+    async def test_all_tools_dispatch_presets_over_real_stdio(self):
         from pathlib import Path
         root = Path(__file__).resolve().parents[2]
         program = ('import anyio; from tests.python.test_default_presets import BoundaryProbe; '
@@ -276,7 +277,7 @@ class DefaultStdioTests(unittest.IsolatedAsyncioTestCase):
             async with ClientSession(read, write) as session:
                 await session.initialize()
                 definitions = (await session.list_tools()).tools
-                self.assertEqual(len(definitions), 44)
+                self.assertEqual(len(definitions), 46)
                 for definition in definitions:
                     args = REQUIRED_ARGUMENTS.get(definition.name, {})
                     for preset in (None, 'default', 'full'):

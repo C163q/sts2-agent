@@ -299,6 +299,7 @@
     "boss3",
     "double"
   ],
+  "pause": ["saved"],
   "ending": [
     "victory",
     "victory_unlock",

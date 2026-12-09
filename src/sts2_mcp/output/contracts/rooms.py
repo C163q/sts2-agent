@@ -34,5 +34,5 @@ DIVINATION_TEXT_GRID = {'columns': int, 'rows': int, 'cell_rows': [str],
 ANCIENT = {'status': str, 'name': TEXT, 'epithet': TEXT, 'description': TEXT, 'dialogue': nullable([{'speaker': str, 'text': str}]),
            'options': nullable([ANCIENT_OPTION]), 'continue': nullable({'text': TEXT, 'enabled': bool}),
            'proceed': nullable({'text': str, 'enabled': bool})}
-CONFIRMATION = {'status': str, 'type': str, 'title': str, 'description': str,
+CONFIRMATION = {'status': str, 'type': str, 'title': str, 'description': str, 'source': str,
                 'options': [{'id': str, 'text': str, 'enabled': bool}]}

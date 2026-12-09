@@ -23,6 +23,7 @@ SUPPORTED_VERIFIERS = {
     'verify_necrobinder_feedback.py',
     'verify_relic_settling.py',
     'verify_hp_preview.py',
+    'verify_pause_menu.py',
     'verify_screenshots.py',
     'verify_result_option.py',
     'verify_result_inspection.py',
@@ -144,6 +145,7 @@ def load_cases(path):
             if not isinstance(args, list) or not all(isinstance(arg, str) for arg in args):
                 raise ValueError('Verifier arguments must be strings.')
             scenario_options = {
+                'verify_pause_menu.py': ('abandon', 'map'),
                 'verify_selection.py': ('optional_hand_zero', 'optional_hand_one'),
                 'verify_end_turn.py': ('normal', 'wither', 'wither_death', 'enemy_death', 'tyranny', 'well_laid_plans', 'boulder', 'doom', 'stampede', 'revive', 'blocked', 'hellraiser', 'exhaust_block', 'hidden_hp'),
                 'verify_v111_combat.py': ('outbreak', 'well_laid_plans', 'expertise', 'toasty_mittens'),

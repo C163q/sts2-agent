@@ -1,4 +1,5 @@
 using System.Text.Json;
+using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
 using MegaCrit.Sts2.Core.Runs;
 
@@ -19,6 +20,7 @@ internal sealed partial class GameAdapter
         if (EventConfirmation.ActionUnavailableReason(popup) is { } unavailable)
             return FileMailbox.RejectedBeforeSubmission(request.Id, "illegal_action", unavailable);
         bool confirming = value.GetString() == "confirm";
+        var pause = EventConfirmation.FromPauseMenu(popup!) ? PauseMenuView.Current : null;
         var contents = EventConfirmation.Contents(popup!);
         var button = confirming ? contents.YesButton : contents.NoButton;
         if (EventConfirmation.ButtonUnavailableReason(popup!, button) is { } unavailableButton)
@@ -29,9 +31,16 @@ internal sealed partial class GameAdapter
         var (after, reason) = await ActionObservation(() => {
             if (!ReferenceEquals(run, RunManager.Instance.DebugOnlyGetState())) return "interrupted";
             if (EventConfirmation.AbandonPending || EventConfirmation.BackdropAnimating) return null;
+            if (pause != null && !confirming)
+            {
+                if (!ReferenceEquals(PauseMenuView.Current, pause)) return "interrupted";
+                if (NModalContainer.Instance?.OpenModal is { } context)
+                    return ReferenceEquals(context, popup) ? null : "manual_input_required";
+                return PauseMenuView.Ready(pause) ? "action_completed" : null;
+            }
             if (confirming && !EventTaskTracker.RunLost) return null;
             return NonCombatBoundary();
-        });
+        }, waitForMotion: pause == null || confirming);
         return TransitionSuccess(request, after, reason);
     }
 }

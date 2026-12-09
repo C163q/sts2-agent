@@ -129,6 +129,7 @@ def end_turn_details(state):
         result["available_actions"] = [action for action in result["available_actions"]
             if action in (INSPECTIONS | VIEWS) & TOOLS_WITHOUT_PERMISSION or transition["complete"]
             and not uncertain and transition["stop_reason"] == "choice_required"
-            and (result.get("selection") or {}).get("status") == "visible"
-            and action in {"select_card", "selection_option", "discard_potion"}]
+            and ((result.get("selection") or {}).get("status") == "visible"
+                 and action in {"select_card", "selection_option", "discard_potion"}
+                 or result.get("confirmation") is not None and action == "respond_to_confirmation")]
     return result

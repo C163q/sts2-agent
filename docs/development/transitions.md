@@ -29,8 +29,8 @@
 | `stop_reason` | 含义 |
 | --- | --- |
 | `player_ready` | 战斗中已恢复玩家可行动，队列清空且画面与有限动画稳定（`end_turn` 还要求下一玩家回合已开始） |
-| `choice_required` | 流程暂停在需要玩家操作的选牌界面；调用方须检查 `selection.type` 与 `status`：受支持类型用[选牌工具](card-selection.md)继续，`unsupported` 需人工处理（专项读取也会拒绝，且不延续许可） |
-| `action_completed` | 战斗外动作已到达下一个可交互界面（如事件下一页、奖励、地图、休息处等） |
+| `choice_required` | 流程暂停在待操作的[选牌界面](card-selection.md)或[放弃确认框](run-ending.md#暂停菜单)。按当前选项继续，`unsupported` 的选牌界面需人工处理 |
+| `action_completed` | 动作已到达下一个可交互界面（如事件下一页、奖励、暂停菜单或主菜单） |
 | `selection_resolved` | 非战斗选牌已完成，但未落入上述某个已知房间边界；需重新观察当前状态 |
 | `combat_won` / `combat_lost` | 原生事件已确认本场战斗胜利或失败（战斗胜利会等战后奖励页或离房流程就绪） |
 | `run_won` / `run_lost` | 战斗外确认整局胜利或失败（结算页就绪时以游戏原生胜负横幅为准；失败也可能在结算页显现前由原生失败通知触发 `run_lost`） |

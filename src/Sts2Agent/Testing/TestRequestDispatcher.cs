@@ -531,6 +531,7 @@ internal sealed partial class GameAdapter
             // Fixture setup is explicitly gated and is not a gameplay tool.
             SaveManager.Instance.SetFtuesEnabled(false);
             NGame game = NGame.Instance!;
+            bool saveTestRun = testSettings.Get("STS2_AGENT_TEST_PAUSE_SCENARIO") == "saved";
             await game.StartNewSingleplayerRun(testSettings.Get("STS2_AGENT_TEST_PLAY_SCENARIO") switch
                 {
                     "companions_osty" or "companions_first" or "companions_soul" => ModelDb.Character<Necrobinder>(),
@@ -538,9 +539,15 @@ internal sealed partial class GameAdapter
                     "orbs" or "orb_chain" => ModelDb.Character<Defect>(),
                     _ => ModelDb.Character<Ironclad>()
                 },
-                testSettings.Get("STS2_AGENT_TEST_ENDING_SCENARIO") != null,
+                saveTestRun || testSettings.Get("STS2_AGENT_TEST_ENDING_SCENARIO") != null,
                 ModelDb.ActsByIndex.Select(acts => acts[0]).ToArray(),
                 Array.Empty<ModifierModel>(), "STS2AGENTROUNDTRIP", GameMode.Standard);
+            if (saveTestRun)
+            {
+                if (!SaveManager.Instance.HasRunSave) await SaveManager.Instance.SaveRun(null);
+                if (!SaveManager.Instance.HasRunSave) throw new InvalidOperationException("Test run checkpoint is missing.");
+                return Success(request, await SettledObservation());
+            }
             string? turnScenario = testSettings.Get("STS2_AGENT_TEST_TURN_SCENARIO");
             string? selectionScenario = testSettings.Get("STS2_AGENT_TEST_SELECTION_SCENARIO");
             string? playScenario = testSettings.Get("STS2_AGENT_TEST_PLAY_SCENARIO");

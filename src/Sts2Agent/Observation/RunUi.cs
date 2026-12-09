@@ -93,7 +93,7 @@ internal static class RunUi
         is MegaCrit.Sts2.Core.Nodes.Screens.GameOverScreen.NGameOverScreen screen
         && RunResultInspection.Exposed(new(screen, "outcome"));
 
-    public static bool TopBarReadable() => VisibleUi.OnScreen(NRun.Instance?.GlobalUi.TopBar)
+    public static bool TopBarReadable() => !PauseMenuView.IsOpen && VisibleUi.OnScreen(NRun.Instance?.GlobalUi.TopBar)
         && (CombatObservation.Status() == "visible" || CardSelection.Current is { Status: "visible" }
             // Browsers cover the room while leaving the top bar exposed.
             || CardView.Current != null

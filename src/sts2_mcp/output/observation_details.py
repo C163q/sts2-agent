@@ -47,7 +47,7 @@ def observation_details(state):
         from sts2_mcp.output.map_details import map_observation
         result['map'] = map_observation(state['map'], scene_context(state),
             require_graph=state.get('schema_version', 0) >= 41)
-        map_tools = {'travel_to_node', 'inspect_map', 'close_map', 'inspect_deck', 'inspect_relics', 'inspect_potions', 'inspect_ui'}
+        map_tools = {'travel_to_node', 'inspect_map', 'close_map', 'inspect_deck', 'inspect_relics', 'inspect_potions', 'inspect_ui', 'open_pause_menu'}
         if result['scene'] != 'combat':
             map_tools |= {'inspect_targets', 'use_potion', 'discard_potion'}
         if (result['screen'] != {'status': 'covered', 'view': 'map'}
@@ -112,16 +112,22 @@ def observation_details(state):
     if result.get('confirmation') is not None:
         from sts2_mcp.output.confirmation_details import confirmation_details
         result['confirmation'] = confirmation_details(result['confirmation'])
-        if (result['scene'] != 'event' or result['screen'] != {'status': 'visible', 'view': 'confirmation'}
-                or (result.get('event') or {}).get('status') != 'covered'
+        from sts2_mcp.output.pause_menu import COVERED_FIELDS
+        from_pause = result['confirmation'].get('source') == 'pause_menu'
+        invalid_origin = (result['scene'] in {'main_menu', 'run_result'} if from_pause
+                          else result['scene'] != 'event' or (result.get('event') or {}).get('status') != 'covered')
+        covered_pages = ('selection', 'rewards', 'rest_site', 'treasure', 'shop', 'ancient', 'divination', 'event')
+        if (invalid_origin or result['screen'] != {'status': 'visible', 'view': 'confirmation'}
                 or any(action != 'respond_to_confirmation' for action in result['available_actions'])
-                or any(result.get(key) is not None for key in ('turn', 'player', 'enemies', 'top_bar', 'buttons',
-                                                              'selection', 'rewards', 'rest_site', 'treasure', 'shop', 'ancient', 'divination'))
+                or any(result.get(key) is not None for key in COVERED_FIELDS)
+                or any((result.get(key) or {}).get('status') not in (None, 'covered') for key in covered_pages)
                 or result['available_actions'] and not any(option['enabled'] for option in result['confirmation']['options'])):
             raise ValueError('Confirmation is not the exposed screen.')
     elif ('respond_to_confirmation' in result['available_actions']
           or result['screen'] == {'status': 'visible', 'view': 'confirmation'}):
-        raise ValueError('Missing event confirmation.')
+        raise ValueError('Missing abandonment confirmation.')
+    from sts2_mcp.output.pause_menu import validate_pause_menu
+    validate_pause_menu(state, result)
     from sts2_mcp.output.run_ending_details import validate_ending, result_details, result_summary
     if state.get('run_result') is not None:
         result['run_result'] = result_summary(result_details(state['run_result'],

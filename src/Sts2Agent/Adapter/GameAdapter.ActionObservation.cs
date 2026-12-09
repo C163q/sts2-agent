@@ -11,7 +11,8 @@ internal sealed partial class GameAdapter
         && VisibleUi.Descendants<Node>(game).Any(node => !node.IsQueuedForDeletion()
             && node is NCardFlyVfx or NCardFlyShuffleVfx or NCardFlyPowerVfx);
 
-    private async Task<(string state, string reason)> ActionObservation(Func<string?> stopReason, TimeSpan? timeout = null)
+    private async Task<(string state, string reason)> ActionObservation(Func<string?> stopReason,
+        TimeSpan? timeout = null, bool waitForMotion = true)
     {
         var timer = Stopwatch.StartNew();
         var settling = new ActionSettling();
@@ -29,12 +30,12 @@ internal sealed partial class GameAdapter
                 reason = null;
             state = Observe();
             // Logical actions finish before independent UI motion stops changing the observation.
-            if (settling.Sample(reason, state, CardMotionPending() || RunUi.CardPreviewsPending()
+            if (settling.Sample(reason, state, waitForMotion && (CardMotionPending() || RunUi.CardPreviewsPending()
                 || CombatMotion.Pending() || RunUi.ResourceMotionPending()
                 || CombatResourceJournal.Current?.Pending == true || OrbJournal.Current?.Pending == true
                 || RunResourceJournal.Current?.Pending == true
-                || TurnCapture.Journal?.Pending == true, timer.Elapsed,
-                choiceMotionPending: RunUi.GoldMotionPending() || RunResourceJournal.Current?.Pending == true))
+                || TurnCapture.Journal?.Pending == true), timer.Elapsed,
+                choiceMotionPending: waitForMotion && (RunUi.GoldMotionPending() || RunResourceJournal.Current?.Pending == true)))
                 return (state, reason!);
         }
         return (state, "timeout");

@@ -63,9 +63,11 @@ def can_continue(payload):
         and (payload.get('map') or {}).get('status') == 'visible'
     ready = reason in {'player_ready', 'action_completed'} and not selection \
         and (screen.get('status') == 'visible' or reason == 'action_completed' and exposed_map)
-    choosing = reason == 'choice_required' and selection is not None \
-        and selection.get('status') == 'visible' and selection.get('type') != 'unsupported'
-    return transition.get('complete') is True and (ready or choosing) \
+    pause_ready = reason == 'action_completed' and (payload.get('pause_menu') or {}).get('status') == 'visible'
+    choosing = reason == 'choice_required' and (
+        selection is not None and selection.get('status') == 'visible' and selection.get('type') != 'unsupported'
+        or (payload.get('confirmation') or {}).get('status') == 'visible')
+    return transition.get('complete') is True and (ready or pause_ready or choosing) \
         and any(action in GAME_ACTIONS for action in payload.get('available_actions', []))
 
 

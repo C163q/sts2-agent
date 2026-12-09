@@ -57,7 +57,7 @@ async def verify(args):
             async def reject(label):
                 before = (await native('get_state'))['state']
                 result = await call('respond_to_confirmation', {'option': 'cancel'}, error='illegal_action', label=label)
-                hints = {'no_dialog': 'No supported Trial confirmation', 'already_closed': 'No supported Trial confirmation', 'unowned_dialog': 'not a supported Trial', 'inspect_map_no_dialog': 'close_map', 'inspect_deck_no_dialog': 'close_card_view'}
+                hints = {'no_dialog': 'No supported Trial confirmation', 'already_closed': 'No supported Trial confirmation', 'unowned_dialog': 'not a supported confirmation', 'inspect_map_no_dialog': 'close_map', 'inspect_deck_no_dialog': 'close_card_view'}
                 assert hints[label] in result['error']['message'], result
                 assert result['error']['recovery'] == 'choose_legal_action', result
                 assert evidence[-1]['native_error']['action_submitted'] is False, evidence[-1]

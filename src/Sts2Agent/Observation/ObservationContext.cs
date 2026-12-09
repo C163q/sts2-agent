@@ -40,6 +40,10 @@ internal static class ObservationContext
     public static Dictionary<string, string> Screen(string scene, string status, bool mapVisible)
     {
         if (CardDetailView.Current != null) return new() { ["status"] = "covered", ["view"] = "card_detail" };
+        if (EventConfirmation.Current is { } confirmation && EventConfirmation.FromPauseMenu(confirmation))
+            return new() { ["status"] = EventConfirmation.Exposed(confirmation) ? "visible" : "covered", ["view"] = "confirmation" };
+        if (PauseMenuView.Current != null && MegaCrit.Sts2.Core.Nodes.CommonUi.NModalContainer.Instance?.OpenModal == null)
+            return new() { ["status"] = "covered", ["view"] = "pause_menu" };
         var screen = CardView.Screen(status);
         if (scene == "run_result" || scene == "epilogue" && !mapVisible && CardView.Current == null)
             screen["view"] = scene;

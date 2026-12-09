@@ -114,6 +114,12 @@ internal sealed partial class GameAdapter
         if (CardDetailView.IsOpen)
             return CardDetailView.Current is { } detail && CardDetailView.Ready(detail)
                 ? ["inspect_card_detail", "close_card_view"] : [];
+        if (PauseMenuView.IsOpen)
+        {
+            if (EventConfirmation.Current is { } confirmation && EventConfirmation.ActionUnavailableReason(confirmation) == null)
+                return ["respond_to_confirmation"];
+            return PauseMenuView.Current is { } menu && PauseMenuView.CanChoose(menu) ? ["pause_menu_option"] : [];
+        }
         if (EndTurnUnavailableReason() == null)
             actions.Add("end_turn");
         if (CanPlayCards() && STS2RitsuLib.RitsuLibFramework.IsActive)
@@ -237,6 +243,7 @@ internal sealed partial class GameAdapter
             : EventInspection.InspectionUnavailableReason(EventInspection.Current) == null)
             actions.Add("inspect_event");
         if (CanOpenCardDetail(selection, ending)) actions.Add("inspect_card_detail");
+        if (PauseMenuView.OpenUnavailableReason() == null) actions.Add("open_pause_menu");
         return actions.Distinct().ToList();
     }
 }

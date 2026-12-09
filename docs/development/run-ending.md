@@ -18,6 +18,31 @@
 3. **首次进入结算页（`run_won` / `run_lost`）会撤销原有玩法许可**；调用 `get_observation()` 或 `inspect_run_result()` 取得当前页许可，再按 `run_result.options` 依次用 `run_result_option` 翻页、揭晓/阅读章节解锁或返回主菜单（后续翻页返回 `action_completed` 且满足公共条件时可延续许可，需要新按钮 ID 时按需读取详情）。
 4. 注意：`main_menu` 按钮在有新解锁时文字可能显示为 `Unlock`，点击后会先进入时间线；**只有当 `scene` 变为 `"main_menu"` 时才真正回到了主菜单**。
 
+## 暂停菜单
+
+单人游玩时，`open_pause_menu` 点击右上角的「设置」。菜单打开后，`get_observation` 保留房间的 `scene`，将 `screen` 标为 `{"status": "covered", "view": "pause_menu"}`，并在 `pause_menu.options` 提供各选项的 `id`、英文按钮文字 `text` 和 `enabled`。以当前 `available_actions` 和选项状态为准。
+
+| 调用 | 原生行为 |
+| --- | --- |
+| `pause_menu_option({"option_id": "resume"})` | 点击「继续」，关闭菜单并恢复游玩。 |
+| `pause_menu_option({"option_id": "abandon"})` | 点击「放弃」，停在原生确认框，回执为 `choice_required`。 |
+| `pause_menu_option({"option_id": "save_and_quit"})` | 点击「保存并退出」，按原生存档机制返回主菜单。回执中的 `scene: "main_menu"` 表示已返回。 |
+
+放弃确认框的 `confirmation.source` 为 `"pause_menu"`。调用 `respond_to_confirmation({"option": "cancel"})` 会返回暂停菜单。调用 `respond_to_confirmation({"option": "confirm"})` 会放弃本局并进入败北结算。
+
+图形回归见 [暂停菜单套件](../../tests/game/data/gui_suite_pause_menu.json)。验证保存退出时，先用新的工作目录启动隔离实例。
+
+```sh
+python3 scripts/run_roundtrip.py --windowed --pause-scenario saved --work-dir .tmp/pause-save/game
+```
+
+进主菜单后，在另一个终端执行验证器。
+
+```sh
+STS2_AGENT_VERIFY_IPC_DIR="$PWD/.tmp/pause-save/game/ipc" .tmp/mcp-venv/bin/python \
+  -m tests.game.verifiers.verify_pause_menu --scenario save --report .tmp/pause-save/evidence.json
+```
+
 ## 建筑师观察（`epilogue`）
 
 ```json

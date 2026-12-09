@@ -35,6 +35,8 @@ from sts2_mcp.output.event_presets import EVENT_SCHEMA
 from sts2_mcp.output.confirmation_details import CONFIRMATION_SCHEMA
 from sts2_mcp.output.divination_details import TOOL_SCHEMA, DIVINE_SCHEMA
 
+from sts2_mcp.output.pause_menu import OPTION_SCHEMA as PAUSE_MENU_OPTION_SCHEMA
+
 NO_ARGUMENTS = {"type": "object", "properties": {}, "additionalProperties": False}
 read_only = {'readOnlyHint': True, 'openWorldHint': False}
 view = {'readOnlyHint': False, 'destructiveHint': False, 'idempotentHint': False, 'openWorldHint': False}
@@ -144,9 +146,34 @@ SPECS = (
         parser='map_details:travel_arguments',
         parser_operation=False),
     ToolSpec(
+        name='open_pause_menu',
+        schema=NO_ARGUMENTS,
+        description='Open the in-run pause menu using the Settings button. Read its options with get_observation.',
+        annotations=view,
+        category='action',
+        effect='action',
+        requires_permission=True,
+        returns_transition=True,
+        records_events=False,
+        reader='transition_details:end_turn_details',
+        native_keys=(),
+        unsubmitted_rejection_unchanged=True),
+    ToolSpec(
+        name='pause_menu_option',
+        schema=PAUSE_MENU_OPTION_SCHEMA,
+        description='Resume, open the abandonment confirmation, or save and return to the main menu.',
+        annotations=action,
+        category='action',
+        effect='action',
+        requires_permission=True,
+        returns_transition=True,
+        records_events=False,
+        reader='transition_details:end_turn_details',
+        unsubmitted_rejection_unchanged=True),
+    ToolSpec(
         name='respond_to_confirmation',
         schema=CONFIRMATION_SCHEMA,
-        description='Respond to the visible Trial confirmation: confirm abandons this run; cancel returns to the event.',
+        description='Respond to the visible abandonment confirmation from the pause menu or Trial. Confirm ends the run; cancel returns to the source screen.',
         annotations=action,
         category='action',
         effect='action',

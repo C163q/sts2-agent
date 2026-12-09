@@ -1,0 +1,50 @@
+[
+  {
+    "name": "combat",
+    "scenarios": {
+      "play": "basic"
+    },
+    "steps": [
+      {
+        "name": "verify",
+        "verifier": "verify_pause_menu.py",
+        "args": [
+          "--scenario",
+          "abandon"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "event",
+    "scenarios": {
+      "event": "tea"
+    },
+    "steps": [
+      {
+        "name": "verify",
+        "verifier": "verify_pause_menu.py",
+        "args": [
+          "--scenario",
+          "abandon"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "map",
+    "scenarios": {
+      "play": "basic"
+    },
+    "steps": [
+      {
+        "name": "verify",
+        "verifier": "verify_pause_menu.py",
+        "args": [
+          "--scenario",
+          "map"
+        ]
+      }
+    ]
+  }
+]

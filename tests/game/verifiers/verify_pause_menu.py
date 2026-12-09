@@ -1,0 +1,91 @@
+"""Check pause menu transitions with native buttons and a separate saved-run fixture."""
+from scripts._bootstrap import ROOT
+import argparse
+import asyncio
+import json
+import sys
+from pathlib import Path
+
+from mcp import ClientSession, StdioServerParameters
+from mcp.client.stdio import stdio_client
+from sts2_mcp.roundtrip_client import Client
+from tests.game.support.verification_runtime import ensure_run, ipc_directory
+
+
+async def verify(args):
+    raw = Client(ipc_directory(), timeout=140)
+    await asyncio.to_thread(ensure_run, raw)
+    evidence = []
+    args.report.parent.mkdir(parents=True, exist_ok=True)
+    params = StdioServerParameters(command=sys.executable, args=[
+        str(ROOT / 'scripts/mcp_server.py'), '--ipc-dir', str(raw.directory)])
+    async with stdio_client(params) as (read, write):
+        async with ClientSession(read, write) as session:
+            await session.initialize()
+
+            async def call(tool, arguments=None, *, error=None):
+                reply = await session.call_tool(tool, arguments or {})
+                data = reply.structuredContent
+                evidence.append({'tool': tool, 'arguments': arguments, 'result': data})
+                args.report.write_text(json.dumps(evidence, indent=2) + '\n')
+                assert reply.isError == bool(error) and data.get('error', {}).get('code') == error, data
+                return data
+
+            async def choose(option):
+                return await call('pause_menu_option', {'option_id': option})
+
+            async def open_menu():
+                receipt = await call('open_pause_menu')
+                assert receipt['transition']['complete'] and receipt['available_actions'] == ['pause_menu_option'], receipt
+
+            await call('open_pause_menu', error='observation_required')
+            initial = await call('get_observation')
+            if args.scenario == 'map':
+                await call('inspect_map')
+                initial = await call('get_observation')
+                assert initial['screen'] == {'status': 'covered', 'view': 'map'}, initial
+            assert 'open_pause_menu' in initial['available_actions'], initial
+            await open_menu()
+            if args.scenario == 'save':
+                user_data = raw.directory.parent / 'userdata'
+                saves = list(user_data.rglob('current_run.save'))
+                assert len(saves) == 1, saves
+                checkpoint = saves[0].read_bytes()
+                receipt = await choose('save_and_quit')
+                assert receipt['scene'] == 'main_menu' and receipt['transition']['complete'], receipt
+                assert saves[0].read_bytes() == checkpoint, saves
+                return
+
+            paused = await call('get_observation')
+            assert paused['scene'] == initial['scene'] and paused['screen'] == {'status': 'covered', 'view': 'pause_menu'}, paused
+            assert {o['id'] for o in paused['pause_menu']['options'] if o['enabled']} == {
+                'resume', 'abandon', 'save_and_quit'}, paused
+            assert not {'player', 'enemies', 'top_bar', 'buttons', 'map'} & paused.keys(), paused
+            if initial['scene'] == 'combat':
+                await call('end_turn', error='illegal_action')
+            receipt = await choose('resume')
+            assert receipt['transition']['complete'] and receipt['screen'] == initial['screen'], receipt
+            resumed = await call('get_observation')
+            assert resumed.get('turn') == initial.get('turn'), resumed
+            await open_menu()
+            receipt = await choose('abandon')
+            assert receipt['screen'] == {'status': 'visible', 'view': 'confirmation'}, receipt
+            assert receipt['transition']['complete'] and receipt['transition']['stop_reason'] == 'choice_required', receipt
+            cancelled = await call('respond_to_confirmation', {'option': 'cancel'})
+            assert cancelled['transition']['complete'] and cancelled['available_actions'] == ['pause_menu_option'], cancelled
+            receipt = await choose('abandon')
+            assert receipt['available_actions'] == ['respond_to_confirmation'], receipt
+            confirm = await call('get_observation')
+            assert confirm['confirmation']['source'] == 'pause_menu', confirm
+            ended = await call('respond_to_confirmation', {'option': 'confirm'})
+            assert ended['scene'] == 'run_result' and ended['transition']['stop_reason'] == 'run_lost', ended
+            assert ended['transition']['complete'], ended
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--scenario', choices=('abandon', 'map', 'save'), required=True)
+    parser.add_argument('--report', type=Path, required=True)
+    args = parser.parse_args()
+    asyncio.run(verify(args))
+    print('PASS native pause menu:', args.scenario)
