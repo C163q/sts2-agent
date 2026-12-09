@@ -84,7 +84,7 @@ tool_timeout_sec = 60
 | 主菜单与单人模式 | `main_menu_option` | [主菜单与单人模式](character-selection.md#主菜单与单人模式) |
 | 单人选角 | `select_character`、`adjust_ascension`、`character_select_option` | [单人角色选择](character-selection.md) |
 | 暂停菜单 | `open_pause_menu`、`pause_menu_option`、`respond_to_confirmation` | [暂停菜单](run-ending.md#暂停菜单) |
-| 终章与结算 | `advance_dialogue`、`proceed`、`inspect_run_result`、`run_result_option` | [终章与一局结算](run-ending.md) |
+| 终章、结算与时间线 | `advance_dialogue`、`proceed`、`inspect_run_result`、`run_result_option` | [终章与结算流程](run-ending.md#终章与结算流程)、[时间线](run-ending.md#时间线) |
 | 可选截图 | `capture_screenshot`（需在 `mcp-config.json` 中显式启用） | [可选截图工具](screenshots.md) |
 
 ## 公共输出规则
@@ -166,7 +166,7 @@ tool_timeout_sec = 60
 1. **初次取得**：调用 `get_observation`、任意 `inspect_*` 详情，或页面切换/关闭工具（如 `inspect_map`、`close_card_view`、`set_selection_view`、`set_divination_tool`）成功后，会话就会获得最新许可，**可以直接执行合法动作，无需多调一次 `get_observation`**（例如 `inspect_hand` → `play_card`、`inspect_map` → `travel_to_node`）。
 2. **动作间延续**：执行一次游戏动作会消耗旧许可。如果返回结果同时满足以下条件，会话会自动用新状态延续许可，可以直接继续下一个动作（如 `play_card` → `play_card` → `end_turn`）：
    - `transition.complete == true`，且 `available_actions` 包含至少一个游戏动作；
-   - `stop_reason` 为 `player_ready` 或 `action_completed` 且当前界面可见、无待处理选牌（战斗外地图和暂停菜单有各自的可见边界），**或者** `stop_reason == "choice_required"` 且受支持的选牌或放弃确认框已可见；
+   - 画面达到可操作状态。`player_ready` 或 `action_completed` 时，当前界面可见且没有待处理的选牌。`action_completed` 也允许继续操作已经可见的战斗外地图或暂停菜单。`choice_required` 时，受支持的选牌界面或放弃确认框已可见。
    - `play_cards` 结果中不含 `unknown`，且 `discard_potion` 结果不是 `unknown` 或 `not_discarded`。
 3. **不延续许可的情况**：首次进入胜负结算（`run_won` / `run_lost`）、`complete: false`、需要人工输入、遇到 `unsupported` 选牌、无可执行动作，或者请求超时/取消/异常时，会撤销当前许可。此时需先调用观察或对应详情工具读取当前画面，再决定下一步（结算页后续翻页或解锁返回 `action_completed` 且满足上述条件时，可继续延续许可）。
 4. **截图不影响许可**：`capture_screenshot` 不会生成新许可；如果截图前后画面令牌没变，会保留原有的操作许可。

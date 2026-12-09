@@ -8,7 +8,7 @@
 
 1. **游戏本体**：已安装的 Linux 或 Windows x64 版《杀戮尖塔 2》。游戏路径由配置传入，构建时会自动识别对应平台的程序集。
 2. **.NET 10 SDK 与 .NET 9 引用包**：按 [global.json](../../global.json) 安装 .NET 10 SDK，并在 .NET 安装目录的 `packs/` 下提供 `Microsoft.NETCore.App.Ref` 9.0.x。Mod 编译目标为 `net9.0`，由游戏自带的 .NET 9 运行时加载。构建过程只引用本地程序集，不访问远程 NuGet 源（见 [NuGet.Config](../../src/Sts2Agent/NuGet.Config)）。
-3. **RitsuLib 目录**：使用完整的 Steam 创意工坊目录，或从 [RitsuLib 发布页](https://github.com/BAKAOLC/STS2-RitsuLib/releases/tag/v0.6.18) 解压包含兼容运行时的发布包。目录应包含 `RitsuLib.References.props`、`mod_manifest.json`、`ritsulib-variants.manifest`、根 DLL、`shared/`、`compat/0.111.0/` 及对应版本的资源文件（`0.6.18` 为 `assets.rpak`，`0.6.15` 为 `assets.zip`）。
+3. **RitsuLib 目录**：使用完整的 Steam 创意工坊目录，或解压带 `compat/0.111.0/` 运行时的[发布包](https://github.com/BAKAOLC/STS2-RitsuLib/releases/tag/v0.6.18)。`0.6.18` 的资源文件是 `assets.rpak`，`0.6.15` 使用 `assets.zip`。隔离实例准备脚本会核对[运行时文件清单](../../scripts/prepare_roundtrip.py)。
 4. **Python**：文件客户端和隔离实例脚本仅使用标准库；运行 MCP 服务或测试套件需额外安装[MCP 依赖](mcp.md#安装与游戏前提)。
 
 ### 路径配置
@@ -110,10 +110,12 @@ Mod 与外部进程通过本地目录（`STS2_AGENT_IPC_DIR`）交换 JSON 文�
 
 - **请求**：写入 `requests/<id>.json`（`<id>` 为 32 位小写无连字符 UUID）。客户端必须先写 `.tmp` 再原子重命名为 `.json`，避免 Mod 读到半截文件。
   - 常见字段：`id`、`operation`、`expected_state`（需要状态校验的动作）、`arguments`（操作参数）、`response_options`（内部响应选项，目前支持 `{"include_divination_image": bool}`）。
-- **响应**：Mod 原子写入 `responses/<id>.json`。Windows 上响应文件被短暂占用时，客户端会在当前请求的等待期限内短时重读同一个文件。
+- **响应**：Mod 原子写入 `responses/<id>.json`。
   - 成功：`{"id": "...", "ok": true, "state": {...}, "execution": {...}}`。
   - 失败：`{"id": "...", "ok": false, "error": {"code": "...", "message": "...", ...}, "execution": {...}}`。
 - **请求去重**：相同 `id` 且缓存响应仍在时直接返回原响应，不会二次执行；一旦删除响应文件，就不再保证去重。
+
+在 Windows 上，响应文件短暂占用时，[文件客户端](../../src/sts2_mcp/roundtrip_client.py)会在等待期限内重读同一个文件。
 
 ### 控制字段与执行记录
 

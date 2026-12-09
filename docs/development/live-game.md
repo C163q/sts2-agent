@@ -22,7 +22,7 @@ Copy-Item -LiteralPath 'src\Sts2Agent\bin\Debug\net9.0\Sts2Agent.dll',
     'src\Sts2Agent\bin\Debug\net9.0\Sts2Agent.json' -Destination $modDir
 ```
 
-已经在 Steam 创意工坊订阅了兼容版本的 RitsuLib 时，可以直接使用创意工坊的安装。手工安装时，将[完整发布包](roundtrip.md#前提与构建)解压到 `<游戏安装目录>/mods/STS2-RitsuLib/`。更新手工安装的版本时，整包替换该目录。
+RitsuLib 可通过 Steam 创意工坊订阅。手工安装时，将[完整发布包](roundtrip.md#前提与构建)解压到 `<游戏安装目录>/mods/STS2-RitsuLib/`，升级时整包替换该目录。
 
 ## 配置通信目录并启动游戏
 

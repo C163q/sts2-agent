@@ -1,6 +1,6 @@
 # 先古之民、通用事件、确认弹窗与占卜
 
-本文覆盖常规先古之民房间、问号通用事件、事件放弃确认弹窗以及占卜（Crystal Sphere）小游戏的接口。终章建筑师对话见[终章与一局结算](run-ending.md)，进入假商人后的购物见[商店](rooms.md#商店)。
+本文覆盖常规先古之民房间、问号通用事件、事件放弃确认弹窗以及占卜（Crystal Sphere）小游戏的接口。终章建筑师对话见[终章与结算流程](run-ending.md#终章与结算流程)，进入假商人后的购物见[商店](rooms.md#商店)。
 
 ---
 
@@ -69,8 +69,9 @@ Trial 事件第二次拒绝会弹出原生“放弃本局”确认框，此时 `
 ```
 
 - 调用 `respond_to_confirmation({"option": "cancel"})` 点击 No，返回原事件；
-- 调用 `respond_to_confirmation({"option": "confirm"})` 点击 Yes，执行原生放弃流程并返回 `run_lost`（之后按[终章与一局结算](run-ending.md)继续）。
-- 同一工具也处理[暂停菜单](run-ending.md#暂停菜单)打开的放弃确认框。未知弹窗需要手动操作。
+- 调用 `respond_to_confirmation({"option": "confirm"})` 点击 Yes，放弃本局并进入[败北结算](run-ending.md#结算观察run_result)，停止原因为 `run_lost`。
+
+暂停菜单打开的放弃确认框见[暂停菜单](run-ending.md#暂停菜单)。
 
 **代码与验证**：[EventInspection.cs](../../src/Sts2Agent/Observation/EventInspection.cs)、[GameAdapter.Event.cs](../../src/Sts2Agent/Adapter/GameAdapter.Event.cs)、[GameAdapter.Confirmation.cs](../../src/Sts2Agent/Adapter/GameAdapter.Confirmation.cs)、[event_details.py](../../src/sts2_mcp/output/event_details.py)；独立场景启动 `python3 scripts/run_roundtrip.py --windowed --event-scenario tea` 后运行 `.tmp/mcp-venv/bin/python -m tests.game.verifiers.verify_events --scenario tea --report .tmp/event-check/tea.json`，确认框套件见 [gui_suite_confirmation_recovery.json](../../tests/game/data/gui_suite_confirmation_recovery.json)。
 

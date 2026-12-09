@@ -19,7 +19,7 @@
 | 范围 | 能力与说明 |
 | --- | --- |
 | 观察与查询 | [读取当前画面](docs/development/observation.md)，按需查看手牌、战斗对象（含充能球与毒／灾厄血条预示）、药水、遗物及界面帮助，详见[专门查看与牌堆浏览](docs/development/inspections.md) |
-| 主菜单与单人开局 | [续玩单人存档、打开时间线、选择角色与进阶、确认开局](docs/development/character-selection.md) |
+| 主菜单与单人开局 | [继续单人存档、查看时间线，或选择角色和进阶难度开始标准模式](docs/development/character-selection.md) |
 | 战斗与药水 | [目标查询、单张或连续出牌、结束回合与使用／丢弃药水](docs/development/combat.md)，以及[动作结算与期间事件](docs/development/transitions.md) |
 | 选牌与浏览 | [选牌、确认、跳过与查看战场](docs/development/card-selection.md)、[卡牌详情和升级预览](docs/development/inspections.md#卡牌详情inspect_card_detail)、[全牌组与战斗牌堆浏览](docs/development/inspections.md#牌组与战斗牌堆浏览) |
 | 地图与房间 | [查看地图与选路](docs/development/map.md)，操作[战后奖励、休息处、宝箱房与商店](docs/development/rooms.md) |
@@ -27,7 +27,7 @@
 | 暂停与存档 | [继续、放弃本局或保存并退出](docs/development/run-ending.md#暂停菜单) |
 | 一局结算 | [建筑师对话、胜负结算、解锁及返回主菜单](docs/development/run-ending.md) |
 
-可按需启用[截图存档工具](docs/development/screenshots.md)。各环节的操作条件与验证范围见对应说明；遇到尚未支持的界面或弹窗时，需要人工处理。
+可按需启用[截图存档工具](docs/development/screenshots.md)。尚未支持的界面和弹窗需要手动操作。
 
 ## 当前版本与前提
 
@@ -46,7 +46,7 @@
 
 1. 构建并安装 Mod，设置游戏的通信目录，然后启动游戏启用 Mod 和依赖。见[安装与启动指南](docs/development/live-game.md)。
 2. 安装 MCP 服务的 Python 依赖并配置客户端，让 `--ipc-dir` 指向游戏的通信目录。见[MCP 接入指南](docs/development/mcp.md#安装与游戏前提)。
-3. 让 agent 调用 `get_observation`，确认能读取当前画面后开始单人对局。
+3. 让 agent 调用 `get_observation`。读取游戏画面后，可以从主菜单开始或继续单人对局。
 
 ## 更多文档
 

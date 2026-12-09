@@ -41,21 +41,17 @@
 
 地图、牌组或牌堆覆盖下层房间时，`screen.status` 为 `"covered"`，但顶部栏如果仍然暴露在屏幕上，依然会照常读取。
 
-卡牌详情浮层覆盖场景和顶栏。基础观察按当前预设提供 `card_detail` 的牌面与控件状态，来源页按遮挡处理，`available_actions` 由浮层当前状态决定。手动和工具打开使用同一观察入口。
-
-[暂停菜单](run-ending.md#暂停菜单)打开后保留当前房间的 `scene`，以 `screen.view: "pause_menu"` 标记覆盖页。基础观察的 `full`、`default` 和 `summary` 提供 `pause_menu` 及选项状态。放弃确认框使用 `screen.view: "confirmation"`。
-
-[主菜单与单人模式](character-selection.md#主菜单与单人模式)提供当前可见按钮。通过主菜单进入时间线后，基础观察在 `timeline` 中提供当前页信息。
-
-[单人角色选择](character-selection.md#角色选择)以 `screen.view: "character_select"` 标记主菜单下的选角页，基础观察提供游戏当前显示的角色、进阶控件和确认状态。
+卡牌详情和暂停菜单覆盖房间内容与顶栏，`available_actions` 随当前覆盖页更新。
 
 ### 页面主体的展示状态
 
-奖励、休息处、宝箱、商店、先古之民、事件、占卜、建筑师和结算页面的主体对象都包含 `status` 字段（由 [PresentationState.cs](../../src/Sts2Agent/Observation/PresentationState.cs) 生成）：
+菜单、房间、卡牌详情等页面的主体对象用 `status` 表示展示进度。该字段与 `screen.status` 分开，例如暂停菜单为 `visible` 时，底层房间仍为 `covered`。
 
 - `visible`：页面已展示完成（具体按钮是否可点仍以 `enabled` 和 `available_actions` 为准）；
 - `not_ready`：页面仍在播入场动画或渐显文字，内容与可用动作可能还不全。此时会附带 `notes.presentation` 指出更新中的区域，稍后重新读取即可；
 - `covered`：主体被其他页面遮挡，其下内容通常置为 `null`（结算页被覆盖时仍保留 `phase` 和空列表）。
+
+房间主体的状态判定见 [PresentationState.cs](../../src/Sts2Agent/Observation/PresentationState.cs)。
 
 ## 主要玩法字段
 
@@ -83,10 +79,13 @@
 
 ### 各场景主体与专门查看分工
 
-基础观察在对应场景下会附带相应的静态主体字段；**卡牌正文、悬停解释、事件叙事、地图连线**等细节统一由专门查看工具按需提供：
+基础观察提供当前页面的静态字段。卡牌正文、悬停解释、事件叙事和地图连线由对应的详情工具按需提供。
 
-| 字段 | 场景 / 页面 | 基础观察提供的内容 | 专门详情工具 |
+| 字段 | 场景 / 页面 | 基础观察提供的内容 | 详情或用法 |
 | --- | --- | --- | --- |
+| `main_menu` | 主菜单 / 单人模式菜单 | 可见按钮、英文文字与可用状态 | [主菜单与单人模式](character-selection.md#主菜单与单人模式) |
+| `character_select` | 标准模式选角 | 可见角色、当前选择、进阶控件和按钮 | [角色选择](character-selection.md#角色选择) |
+| `timeline` | 从主菜单打开的时间线 | 当前阶段、已显示的内容与可用条目 | [时间线](run-ending.md#时间线) |
 | `selection` | 选牌界面 | 选择类型、状态、提示、数量限制、已选 ID、按钮、升级预览状态、候选牌面与已展开比较 | [inspect_selection](card-selection.md) |
 | `rewards` | 战后奖励 | 标题、完整可滚动奖励行（静态文字与状态）、前进/跳过按钮 | [inspect_rewards](rooms.md#战后奖励) |
 | `rest_site` | 休息处 | 提示、选项名称与启用状态、前进按钮（不含说明正文） | [inspect_rest_site](rooms.md#休息处) |
@@ -94,7 +93,8 @@
 | `shop` | 商店 | 界面状态（商人/商品页）、已展示商品的价格/可买状态/卡牌牌面、开关与前进按钮 | [inspect_shop](rooms.md#商店) |
 | `ancient` | 先古之民 | 名称、称号、已显示对话、馈赠正文、仅 `true` 的致死警告、继续/前进按钮 | [inspect_ancient](events.md#先古之民) |
 | `event` | 通用事件 | 事件名、选项效果、启用状态、仅 `true` 的致死警告、前进按钮（不含页面叙事） | [inspect_event](events.md#通用事件) |
-| `confirmation` | 事件确认框 | 标题、完整后果说明与确认/取消按钮（无需额外详情工具） | 见[确认弹窗](events.md#事件确认弹窗) |
+| `pause_menu` | 暂停菜单 | 状态、可见选项 ID、英文文字与可用状态 | [暂停菜单](run-ending.md#暂停菜单) |
+| `confirmation` | 放弃确认框 | 来源、标题、后果说明与确认/取消按钮 | [事件确认](events.md#事件确认弹窗)、[暂停菜单](run-ending.md#暂停菜单) |
 | `divination` | 占卜小游戏 | 11×11 文字棋盘、可见碎片、剩余次数、工具、当前对白（不含教学与 PNG） | [inspect_event](events.md#占卜小游戏) |
 | `epilogue` | 建筑师对话 | 当前完整气泡与继续/前进按钮 | — |
 | `run_result` | 一局结算 | 阶段、横幅、正文、分数、徽章、发现统计、物品名/牌面、提示标题与按钮 | [inspect_run_result](run-ending.md) |
@@ -105,7 +105,7 @@
 
 ## 基础观察中的卡牌字段（牌面格式）
 
-基础观察里的所有标准卡牌（手牌、商店、选牌候选、牌组、牌堆、结算解锁等）在 `full`/`default` 下都采用**不含正文与悬停解释的牌面格式**。单张手牌示例：
+基础观察的 `full`／`default` 使用[共用牌面格式](inspections.md#共用卡牌格式)，`summary` 使用卡牌摘要。下面是一张手牌的牌面：
 
 ```json
 {

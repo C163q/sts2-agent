@@ -1,6 +1,6 @@
 # 专门查看与牌堆浏览
 
-基础观察提供画面概览与静态牌面。本文介绍如何读取卡牌正文及悬停说明，以及如何打开原生卡牌详情、牌组与战斗牌堆。
+通过专门查看工具可以读取卡牌正文和悬停说明，也可以打开游戏的卡牌详情、牌组与战斗牌堆。
 
 所有工具共用[MCP 公共输出与筛选规则](mcp.md#公共输出规则)：成功读取均会刷新内部操作许可，可直接继续合法动作；参数非法或明确未改动界面的拒绝保留原有许可。
 
@@ -10,8 +10,8 @@
 
 跨工具的卡牌数据由 [card_format.py](../../src/sts2_mcp/output/card_format.py) 统一处理，分三种形态：
 
-- **牌面格式**（用于 `get_observation` 的 `full`/`default`）：包含页面提供的 ID、名称、牌型、稀有度、外观卡池、显示费用与颜色、不可打出标记、描边、可见附魔与 Affliction。正文与悬停解释由对应的详情工具提供。
-- **完整格式**（用于卡牌查看工具的 `full`/`default`）：在牌面基础上增加 `description`（完整英文正文，保留换行与动态数值，图标转为 `<Energy>` / `<Star>` 或 `<Icon:文件名>`）。手牌、牌组、牌堆及常规选牌列表的共享解释集中到根级 `hover_tips[]`，单张详情、卡包和前后对照的解释随牌面返回。
+- **牌面格式**（`get_observation` 的 `full`／`default`）：包括当前可见的名称、牌型、稀有度、外观卡池、费用与颜色、不可打出标记、描边、附魔和 Affliction。列表条目附带页面使用的卡牌 ID。
+- **完整格式**（卡牌查看工具的 `full`／`default`）：增加英文正文 `description` 和悬停解释。正文保留换行与动态数值，图标转为 `<Energy>`、`<Star>` 或 `<Icon:文件名>`。手牌、牌组、牌堆和常规选牌列表的共享解释放在根级 `hover_tips[]`。单张详情、卡包和前后对照的解释随牌面返回。
 - **摘要格式**（用于各工具 `summary`）：只保留 `id`、`name`、`type`、`energy_cost`、非空 `star_cost`、特殊费用颜色、非空 `unplayable_markers`、非 `none` 的 `outline`、可见 `enchantment` 和 `affliction`。
 
 ### 悬停解释去重与不可悬停提示
@@ -121,21 +121,23 @@
 
 ## 卡牌详情（`inspect_card_detail`）
 
-打开原生放大卡牌浮层，返回当前卡牌的牌面、英文正文和关键词说明。省略控制参数时读取已展开的详情。打开和切换使用当前观察许可，每次传一个控制参数。
+打开卡牌详情前，先观察来源页，再把条目 ID 传给 `inspect_card_detail`。
 
-| 参数 | 用法 |
-| --- | --- |
-| `item_id` | 打开当前商店库存中的一张商品卡，使用商品的整数 ID |
-| `card_id` | 打开牌组的 `deck:N`、当前选牌候选的整数 ID 或对局历史中可点击牌组条目的 `card:N` |
-| `view_upgrades` | 将当前详情的升级复选框设为 `true` 或 `false` |
-| `direction` | 用 `previous` 或 `next` 点击一次可用的翻页按钮 |
-| `preset` | `default` 或 `full` 提供正文和提示，`summary` 返回共用卡牌摘要 |
+| 来源 | 打开参数 | 可浏览的卡牌 |
+| --- | --- | --- |
+| 全牌组 | `card_id`，使用 `deck:N` | 按当前牌组列表翻页 |
+| 网格选牌、事件卡牌列表（`view_cards`） | `card_id`，使用候选的整数 ID | 按当前列表翻页 |
+| 奖励候选、选一张、卡牌包确认页 | `card_id`，使用候选的整数 ID | 指定的一张候选卡 |
+| 商店库存 | `item_id`，使用商品的整数 ID | 当前商品卡 |
+| 对局历史的牌组 | `card_id`，使用可点击条目的 `card:N` | 按历史牌组列表翻页 |
 
-全牌组、网格选牌候选、事件卡牌列表（`view_cards`）和已展开的对局历史支持按原生列表翻页。商品卡、奖励候选、选一张和卡牌包确认页各打开一张。普通手牌、手牌选牌、抽牌堆／弃牌堆／消耗堆浏览页没有原生详情入口。选牌动作本身的前后对照仍通过 [inspect_selection](card-selection.md) 查看。
+普通手牌、手牌选牌和战斗牌堆浏览页没有原生详情入口。战斗中的网格选牌属于选牌界面。升级、附魔或变牌动作的前后对照见 [inspect_selection](card-selection.md)。
 
-`card_detail` 的 `card` 为当前放大的牌面，`view_upgrades` 为复选框状态（无升级控件时为 `null`），`can_view_upgrades`、`can_previous`、`can_next` 表示当前可用控件。已升级的牌打开时默认显示升级版，切换到原版只影响详情页。翻页后的复选框状态由原生页面设置。使用 `close_card_view` 返回原页面。
+详情打开后，按 `can_view_upgrades` 设置 `view_upgrades`，或按 `can_previous`、`can_next` 传入 `direction: "previous"` 或 `"next"` 翻一页。每次至多传一个打开或控制参数，省略时读取当前详情。
 
-实现见 [CardDetailView.cs](../../src/Sts2Agent/Observation/CardDetailView.cs) 和 [GameAdapter.CardDetail.cs](../../src/Sts2Agent/Adapter/GameAdapter.CardDetail.cs)，图形回归见 [gui_suite_card_detail.json](../../tests/game/data/gui_suite_card_detail.json)。
+`card_detail.card` 返回当前牌面。`default` 和 `full` 附带正文和悬停解释，`summary` 使用卡牌摘要。`view_upgrades` 记录复选框状态。`full` 用 `null` 表示控件不可用。打开或翻到已升级的牌时，游戏默认展示升级面。调用 `close_card_view` 返回来源页。
+
+- **代码与验证**：[CardDetailView.cs](../../src/Sts2Agent/Observation/CardDetailView.cs)、[GameAdapter.CardDetail.cs](../../src/Sts2Agent/Adapter/GameAdapter.CardDetail.cs)、[gui_suite_card_detail.json](../../tests/game/data/gui_suite_card_detail.json)。
 
 ## 牌组与战斗牌堆浏览
 
@@ -163,6 +165,6 @@
 
 ### 关闭卡牌页（`close_card_view`）
 
-关闭顶层的卡牌详情、牌组或战斗牌堆，等待画面稳定（最多 2 秒），返回与 `get_observation({"preset": "actions_only"})` 相同的上下文并刷新操作许可。详情关闭后回到其来源页。牌组或牌堆关闭后露出其下层画面。
+关闭顶层的卡牌详情、牌组或战斗牌堆，等待来源页稳定（最多 2 秒），再返回与 `get_observation({"preset": "actions_only"})` 相同的上下文并刷新操作许可。
 
 - **代码与验证**：[DeckView.cs](../../src/Sts2Agent/Observation/DeckView.cs)、[DeckInspection.cs](../../src/Sts2Agent/Observation/DeckInspection.cs)、[PileInspection.cs](../../src/Sts2Agent/Observation/PileInspection.cs)、[GameAdapter.Views.cs](../../src/Sts2Agent/Adapter/GameAdapter.Views.cs)、[deck_details.py](../../src/sts2_mcp/output/deck_details.py)、[pile_details.py](../../src/sts2_mcp/output/pile_details.py)。套件：[gui_suite_deck_inspection.json](../../tests/game/data/gui_suite_deck_inspection.json)、[gui_suite_pile_inspection.json](../../tests/game/data/gui_suite_pile_inspection.json)、[gui_suite_card_view_close.json](../../tests/game/data/gui_suite_card_view_close.json)。CLI 支持 `--preset`、`--card-ids`、`--view-upgrades`、`--sort-by`、`--descending`/`--ascending`、`--pile`。

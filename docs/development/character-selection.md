@@ -2,41 +2,40 @@
 
 ## 主菜单与单人模式
 
-调用 `get_observation` 读取当前菜单。主界面和单人模式菜单的 `scene` 都是 `main_menu`，`screen.view` 分别为 `main_menu` 和 `singleplayer`。停留在这两级菜单时，观察与动作回执都提供 `main_menu.status` 和 `main_menu.options`。按钮可见时返回 `id`、英文 `text` 和 `enabled`。动画或弹窗期间按页面状态等待或处理弹窗，再重新观察。
+这两级菜单的 `scene` 都是 `main_menu`。观察与动作回执中的 `main_menu.options` 列出可见按钮的 `id`、英文 `text` 和 `enabled`。调用 `main_menu_option` 时，将已启用按钮的 `id` 传给 `option_id`。
 
-| `main_menu_option` 的 `option_id` | 原生行为 |
-| --- | --- |
-| `singleplayer` | 在主菜单选择单人模式。新档案会直达选角页，有对局记录时会打开单人模式菜单 |
-| `continue` | 通过主菜单续玩当前档案中的单人存档，回执等待进入游戏画面。多人存档使用原生单独入口 |
-| `timeline` | 从主菜单打开时间线，当前页使用 `screen.view: "timeline"` |
-| `standard` | 从单人模式菜单进入标准模式的选角页 |
-| `back` | 从单人模式菜单回主菜单 |
+| `screen.view` | `option_id` | 行为 |
+| --- | --- | --- |
+| `main_menu` | `singleplayer` | 打开单人模式菜单。首次游玩的档案直接进入选角页；待揭晓的章节可能使入口暂时禁用 |
+| `main_menu` | `continue` | 有单人存档时取代单人模式入口，读取该存档并等待进入游戏画面 |
+| `main_menu` | `timeline` | 打开[时间线](run-ending.md#时间线) |
+| `singleplayer` | `standard` | 进入标准模式的选角页 |
+| `singleplayer` | `back` | 返回主菜单 |
 
-按钮何时可用由游戏决定。游戏存有一局单人游戏时，会改为显示继续入口。有待揭晓章节时，游戏可以暂时禁用单人入口。以当前观察的按钮状态为准。
-
-从主菜单打开时间线后的 `scene` 为 `main_menu`，`get_observation` 和 `inspect_run_result` 返回 `timeline`。按 [时间线与章节规则](run-ending.md#结算观察run_result) 用 `run_result_option` 点击已启用的教程、章节、确认与返回选项。时间线的返回按钮可能要等本次待揭晓章节处理完成才可用。
+菜单的 `status` 为 `not_ready` 时，等过渡结束再读取观察。为 `covered` 时，先手动关闭遮挡菜单的界面。选角页也使用这两个状态。
 
 ## 角色选择
 
-选角页使用 `scene: "main_menu"` 和 `screen.view: "character_select"`。基础观察的 `full`、`default` 和 `summary` 提供 `character_select`：
+选角页的 `screen.view` 为 `character_select`。在 `get_observation` 的 `character_select` 中读取当前选择和可用控件。
 
 | 字段 | 内容 |
 | --- | --- |
-| `characters` | 原生页面显示的角色列表，按按钮顺序排列。每项包含 `id`、`name`、`locked`、`enabled`。锁定角色使用页面内的 `locked:N` 编号，名称未显示时为 `null`。游戏显示随机角色时，其 ID 为 `random` |
-| `selected_id`、`details` | 当前选中的 ID 和面板内容。锁定角色可查看可见的解锁条件。已解锁角色按可见面板提供简介、起始生命、金币与遗物 |
-| `ascension` | 当前显示的进阶等级、标题、说明，以及两个箭头的 `can_decrease`、`can_increase`。面板隐藏时为 `null` |
-| `options` | 当前显示的 `embark`（确认开局）和 `back`（返回）及其可用状态 |
+| `characters` | 按游戏按钮顺序排列的角色。锁定项 ID 为 `locked:N`，`full` 中名称为 `null`。随机项 ID 为 `random` |
+| `selected_id`、`details` | 选中的角色及可见面板，提供解锁条件或角色简介、起始生命、金币与遗物 |
+| `ascension` | 当前进阶的等级、标题、说明和箭头可用性 `can_decrease`、`can_increase`。面板隐藏时在 `full` 中为 `null` |
+| `options` | 确认开局和返回按钮的 ID 与可用状态 |
 
-`select_character({"character_id": "ironclad"})` 选择列表中启用的角色。锁定与能否点击是两个状态，游戏允许点开锁定角色查看其解锁条件时，该角色可被选中。随机角色由游戏在确认开局后决定。
+| 工具 | 参数与行为 |
+| --- | --- |
+| `select_character` | 将 `characters` 中 `enabled: true` 的 ID 传给 `character_id`。可以点开启用的锁定项查看解锁条件。选择 `random` 时，游戏在开局时决定角色 |
+| `adjust_ascension` | `direction` 为 `increase` 或 `decrease`，点击一次箭头，只调整一级。切换角色后以新角色的进阶面板为准 |
+| `character_select_option` | `option_id` 为 `embark` 时确认开局，为 `back` 时返回上一级 |
 
-`adjust_ascension({"direction": "increase"})` 点击一次右箭头升一级。使用 `"decrease"` 点击一次左箭头降一级。切换角色后按游戏为该角色显示的进阶等级与箭头继续操作。
+留在选角页时，可以从动作回执读取新的选择和控件状态。首次开局若弹出教程偏好设置，回执的停止原因为 `manual_input_required`。这类弹窗和首次解锁进阶的说明都需要手动处理。
 
-`character_select_option({"option_id": "embark"})` 按当前选择确认开局，等待进入可操作的游戏场景。使用 `"back"` 返回上一级菜单。首次开局若打开原生教程偏好弹窗，回执的 `transition.stop_reason` 为 `manual_input_required`。手动处理弹窗后重新读取观察。
+## 验证入口
 
-留在选角页的动作回执包含 `status`、`selected_id`、`ascension` 和 `options`。页面过渡或解锁动画期间为 `not_ready`，弹窗遮挡时为 `covered`。首次解锁进阶时也可能弹出说明。手动关闭弹窗或等待动画结束后再读取观察。
-
-## 实现与核对
-
-[MainMenuView.cs](../../src/Sts2Agent/Observation/MainMenuView.cs) 与 [GameAdapter.MainMenu.cs](../../src/Sts2Agent/Adapter/GameAdapter.MainMenu.cs) 共用原生主菜单和单人子菜单的按钮判定。[CharacterSelectView.cs](../../src/Sts2Agent/Observation/CharacterSelectView.cs) 从原生选角页读取可见控件，与 [GameAdapter.CharacterSelect.cs](../../src/Sts2Agent/Adapter/GameAdapter.CharacterSelect.cs) 共用可用性判断。[Python 契约](../../src/sts2_mcp/output/character_select.py) 校验角色、进阶、按钮和页面上下文。
-
-按 [构建与隔离实例指南](roundtrip.md#启动与验证) 准备验证环境。用新档案检查直达选角和首次教程弹窗，用有进度的隔离档案检查标准模式、时间线解锁、随机角色及进阶上下限。分别保留单人和多人存档，核对主菜单继续按钮的显示与续局目标。
+- 主菜单的观察与动作共用 [MainMenuView.cs](../../src/Sts2Agent/Observation/MainMenuView.cs) 的按钮判定，动作入口见 [GameAdapter.MainMenu.cs](../../src/Sts2Agent/Adapter/GameAdapter.MainMenu.cs)。
+- 选角的观察与动作共用 [CharacterSelectView.cs](../../src/Sts2Agent/Observation/CharacterSelectView.cs) 的控件判定，动作入口见 [GameAdapter.CharacterSelect.cs](../../src/Sts2Agent/Adapter/GameAdapter.CharacterSelect.cs)。
+- MCP 输出与许可测试见 [test_main_menu.py](../../tests/python/test_main_menu.py) 和 [test_character_select.py](../../tests/python/test_character_select.py)。
+- 在[隔离实例](roundtrip.md#启动与验证)中，用新档案验证直接选角和首次教程弹窗。用有进度的档案验证标准模式入口、随机角色、进阶上下限和时间线解锁。分别用仅含单人和仅含多人存档的档案核对继续按钮。

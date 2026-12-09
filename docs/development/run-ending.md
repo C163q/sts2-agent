@@ -1,47 +1,33 @@
-# 终章与一局结算
+# 暂停、终章与一局结算
 
-本组接口覆盖单人模式第三幕结束后的**建筑师对话（`epilogue`）**，以及整局胜负后的**结算、时间线解锁与返回主菜单（`run_result`）**。工具不会自动新开一局，也不会操作从主菜单手动打开的独立时间线页面。
+本文说明单人局内暂停、第三幕建筑师对话、胜负结算，以及从结算或主菜单打开的时间线。
 
-## 工具与整体流程
+## 暂停菜单
+
+单人游玩时，`open_pause_menu` 点击右上角的「设置」。菜单覆盖当前房间，`scene` 保留房间类型，`screen.view` 变为 `pause_menu`。从 `get_observation` 的 `pause_menu.options` 中选取已启用的按钮，将其 ID 传给 `pause_menu_option`。
+
+| `option_id` | 行为 |
+| --- | --- |
+| `resume` | 点击「继续」，关闭菜单并恢复游玩 |
+| `abandon` | 点击「放弃」，打开确认框，停止原因为 `choice_required` |
+| `save_and_quit` | 点击「保存并退出」，返回主菜单。稍后可从[继续游戏](character-selection.md#主菜单与单人模式)读取单人存档 |
+
+放弃确认框的 `confirmation.source` 为 `pause_menu`。调用 `respond_to_confirmation` 时，`option` 为 `cancel` 会返回暂停菜单，为 `confirm` 会放弃本局并进入败北结算。
+
+## 终章与结算流程
 
 | 工具 | 作用 | 参数 |
 | --- | --- | --- |
 | `get_observation` | 读取当前完整气泡或当前结算页的静态内容 | `preset` |
 | `advance_dialogue` | 推进建筑师对话一句（与先古之民共用） | `preset` |
 | `proceed` | 点击建筑师对话最后的前进按钮，进入胜利结算 | `preset` |
-| `inspect_run_result` | 读取当前结算/解锁页的完整效果说明与悬停解释 | `preset`（`default`/`full`/`summary`） |
-| `run_result_option` | 点击 `run_result.options` 中启用的按钮或时间线章节条目 | `option_id`（必填，字符串）、`preset` |
+| `inspect_run_result` | 读取当前结算页或时间线的详情 | `preset`（`default`/`full`/`summary`） |
+| `run_result_option` | 点击 `run_result.options` 或 `timeline.options` 中启用的条目 | `option_id`（必填，字符串）、`preset` |
 
-典型流程：
-1. 第三幕最终 Boss 奖励页调用 `proceed()` → 进入 `scene: "epilogue"`（建筑师背景仍保留当前可读的顶栏/战斗查看工具，地图或牌组覆盖时会隐藏底层气泡）。
-2. 按 `available_actions` 依次调用 `advance_dialogue()`，到最后一句调用 `proceed()` → 进入 `scene: "run_result"`，动作回执返回 `stop_reason: "run_won"`（失败结局返回 `"run_lost"`）。
-3. **首次进入结算页（`run_won` / `run_lost`）会撤销原有玩法许可**；调用 `get_observation()` 或 `inspect_run_result()` 取得当前页许可，再按 `run_result.options` 依次用 `run_result_option` 翻页、揭晓/阅读章节解锁或返回主菜单（后续翻页返回 `action_completed` 且满足公共条件时可延续许可，需要新按钮 ID 时按需读取详情）。
-4. 注意：`main_menu` 按钮在有新解锁时文字可能显示为 `Unlock`，点击后会先进入时间线；**只有当 `scene` 变为 `"main_menu"` 时才真正回到了主菜单**。
-
-## 暂停菜单
-
-单人游玩时，`open_pause_menu` 点击右上角的「设置」。菜单打开后，`get_observation` 保留房间的 `scene`，将 `screen` 标为 `{"status": "covered", "view": "pause_menu"}`，并在 `pause_menu.options` 提供各选项的 `id`、英文按钮文字 `text` 和 `enabled`。以当前 `available_actions` 和选项状态为准。
-
-| 调用 | 原生行为 |
-| --- | --- |
-| `pause_menu_option({"option_id": "resume"})` | 点击「继续」，关闭菜单并恢复游玩。 |
-| `pause_menu_option({"option_id": "abandon"})` | 点击「放弃」，停在原生确认框，回执为 `choice_required`。 |
-| `pause_menu_option({"option_id": "save_and_quit"})` | 点击「保存并退出」，按原生存档机制返回主菜单。回执中的 `scene: "main_menu"` 表示已返回。 |
-
-放弃确认框的 `confirmation.source` 为 `"pause_menu"`。调用 `respond_to_confirmation({"option": "cancel"})` 会返回暂停菜单。调用 `respond_to_confirmation({"option": "confirm"})` 会放弃本局并进入败北结算。
-
-图形回归见 [暂停菜单套件](../../tests/game/data/gui_suite_pause_menu.json)。验证保存退出时，先用新的工作目录启动隔离实例。
-
-```sh
-python3 scripts/run_roundtrip.py --windowed --pause-scenario saved --work-dir .tmp/pause-save/game
-```
-
-进主菜单后，在另一个终端执行验证器。
-
-```sh
-STS2_AGENT_VERIFY_IPC_DIR="$PWD/.tmp/pause-save/game/ipc" .tmp/mcp-venv/bin/python \
-  -m tests.game.verifiers.verify_pause_menu --scenario save --report .tmp/pause-save/evidence.json
-```
+1. 第三幕最终 Boss 奖励页调用 `proceed`，进入建筑师对话。对话期间仍可查看画面上可用的顶栏和战斗信息。
+2. 按 `available_actions` 调用 `advance_dialogue` 推进对话，到最后一句调用 `proceed`。胜利结算的停止原因为 `run_won`，败北为 `run_lost`。
+3. 进入结算页后，调用 `get_observation` 或 `inspect_run_result` 取得操作许可，再从 `run_result.options` 选择按钮。
+4. 点击 `main_menu` 返回主菜单。有新解锁时，该按钮可能显示为 `Unlock`，并先打开[时间线](#时间线)。
 
 ## 建筑师观察（`epilogue`）
 
@@ -58,11 +44,11 @@ STS2_AGENT_VERIFY_IPC_DIR="$PWD/.tmp/pause-save/game/ipc" .tmp/mcp-venv/bin/pyth
 }
 ```
 
-仅在当前气泡文字显示完整时返回正文，不提前透露后续台词。
+当前气泡显示完整后返回正文。地图或牌组覆盖对话时，气泡正文随之隐藏。
 
 ## 结算观察（`run_result`）
 
-结算后的观察以 `run_result` 展示当前阶段。通过 [主菜单](character-selection.md#主菜单与单人模式) 打开的时间线使用相同结构，字段名为 `timeline`。两条入口共用 `inspect_run_result` 和 `run_result_option`。
+结算后的观察以 `run_result` 展示当前阶段。
 
 | 字段 | 含义 |
 | --- | --- |
@@ -72,18 +58,32 @@ STS2_AGENT_VERIFY_IPC_DIR="$PWD/.tmp/pause-save/game/ipc" .tmp/mcp-venv/bin/pyth
 | `score_lines` | 当前可见计分行：`[{label, value}]` |
 | `badges` | 当前可见徽章名称与等级（`bronze`/`silver`/`gold`） |
 | `discoveries` | 本局发现计数（`cards`/`relics`/`potions`/`enemies`/`epochs`）；悬停列表沿用原生最多列 10 项后省略的截断 |
-| `cards` / `relics` / `potions` | 当前已揭示的解锁物品，或历史页的牌组条目和物品。解锁物品的正文由 `inspect_run_result` 提供。历史牌组条目提供卡名与牌面属性，使用其 `card:N` 打开[卡牌详情](inspections.md#卡牌详情inspect_card_detail)。 |
+| `cards` / `relics` / `potions` | 已揭示的解锁物品或历史页物品。`inspect_run_result` 的 `full`／`default` 提供解锁物品的正文和悬停解释。历史牌组的可点击条目以 `card:N` 打开[卡牌详情](inspections.md#卡牌详情inspect_card_detail) |
 | `options` | 当前可操作按钮或时间线章节条目：`[{id, text, enabled}]`，调用 `run_result_option` 时原样传 `id` |
 
-几个实用细节：
-- **胜利横幅与零血**：原版第三幕“胜利？”流程会先让玩家生命归零再弹出 `Victory...?`，因此 `run_won` / `run_lost` 严格以游戏原生胜负横幅为准，不要用结算时 HP 为 0 判断胜负。
-- **时间线与章节**：时间线中待揭晓与已揭晓的条目分别提供 `Reveal` / `View` 选项（ID 形如 `epoch:N`），打开章节后如原生提供翻页按钮可用 `next_chapter` / `previous_chapter`。如果目标条目滚在屏幕外，`run_result_option` 会先滚动露出再点击（滚动后若失败须重新观察）。
-- **本局历史与榜单**：当前游戏版本中 `View Run` 入口本身被原版禁用；每日挑战榜单已按原生按钮识别，但尚未在真实 GUI 中实测。
+第三幕的 `Victory...?` 结局会先将玩家生命降到零。胜负以游戏显示的结算横幅为准。当前游戏禁用了结算页的 `View Run` 入口。
+
+## 时间线
+
+从结算进入时间线时，页面继续使用 `run_result`。从[主菜单](character-selection.md#主菜单与单人模式)进入时，`scene` 为 `main_menu`，`screen.view` 为 `timeline`，页面主体使用相同结构并放在 `timeline` 字段中。
+
+待揭晓与已揭晓的章节分别显示 `Reveal` 和 `View`，ID 为 `epoch:N`。工具会先将目标条目滚入视口再点击，滚动后若失败需重新观察。章节翻页使用 `next_chapter` 或 `previous_chapter`。游戏可能要求先处理本次待揭晓章节才启用返回按钮。
 
 ## 验证入口
 
 - **代码**：[EpilogueInspection.cs](../../src/Sts2Agent/Observation/EpilogueInspection.cs)、[RunResultInspection.cs](../../src/Sts2Agent/Observation/RunResultInspection.cs)、[GameAdapter.RunEnding.cs](../../src/Sts2Agent/Adapter/GameAdapter.RunEnding.cs)、[run_ending_details.py](../../src/sts2_mcp/output/run_ending_details.py)。
 - **图形套件**：[gui_suite_run_ending.json](../../tests/game/data/gui_suite_run_ending.json)（第三幕入口与建筑师前进）、[gui_suite_result_option.json](../../tests/game/data/gui_suite_result_option.json)（结算翻页与拒绝恢复）、[gui_suite_result_inspection.json](../../tests/game/data/gui_suite_result_inspection.json)。
+- 暂停操作见 [GameAdapter.PauseMenu.cs](../../src/Sts2Agent/Adapter/GameAdapter.PauseMenu.cs)，图形回归见 [gui_suite_pause_menu.json](../../tests/game/data/gui_suite_pause_menu.json)。验证保存退出时，在仓库根目录的两个终端分别执行以下命令，等游戏进入主菜单后再启动验证器。
+
+  ```sh
+  python3 scripts/run_roundtrip.py --windowed --pause-scenario saved --work-dir .tmp/pause-save/game
+  ```
+
+  ```sh
+  STS2_AGENT_VERIFY_IPC_DIR="$PWD/.tmp/pause-save/game/ipc" .tmp/mcp-venv/bin/python \
+    -m tests.game.verifiers.verify_pause_menu --scenario save --report .tmp/pause-save/evidence.json
+  ```
+
 - **完整胜负与解锁验证（须独立实例，勿放入复用套件）**：
 
   ```sh
