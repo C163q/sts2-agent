@@ -21,7 +21,7 @@
 
 两者的检查分别由 `OpenUnavailableReason`、`CloseUnavailableReason` 集中维护，与按钮 enabled、available_actions 和实际执行共用。原生点击、对局／持有者复核及动画等待由 `ShopViewRequest` 处理；购买走独立流程，详情使用独立可读性判断。
 
-有效快照下的明确点击前拒绝保留已有许可，并返回 `recovery:choose_legal_action`，可直接改用当前合法操作。点击后失败、过期或未知结果按[公共恢复规则](mcp.md#调用和错误语义)重新读取。开关页面的验证范围见[打开商店](../research/2026-11-07-shop-opening-recovery-implementation.md)与[关闭商店](../research/2026-11-07-shop-closing-recovery-implementation.md)记录。
+有效快照下的明确点击前拒绝保留已有许可，并返回 `recovery:choose_legal_action`，可直接改用当前合法操作。点击后失败、过期或未知结果按[公共恢复规则](mcp.md#调用和错误语义)重新读取。
 
 商品页的基础观察包含所有当前已展示商品（含视口外位置），卡牌采用无正文的共用 face 格式，提供名称、牌型、稀有度、实际外观卡池、显示费用及允许读取的外观，不附送效果解释。遗物和药水只提供可见名称。示例为字段节选：
 
@@ -98,7 +98,7 @@ get_observation 的 summary 使用[共用卡牌摘要规则](observation.md#mcp-
 
 购买页面、单品拒绝及商品enabled／available_actions使用共用检查；无效或已替换ID、已用删牌、不可交互、价格不可读、金币不足及覆盖各有具体提示。明确点击前拒绝保留已有许可，可直接纠正或选择其他合法操作；进入原生点击后，领取失败通过purchase_result表达。读取完整响应时先检查结果ID在Int32非负范围内且与请求一致，再精简及续接；错误响应清除许可。
 
-schema 44 及以上的正常完成与已识别输入边界包含purchase_result；超时、中断、人工处理或胜负终局等购买状态未知的边界可省略，旧schema维持可省略结果的兼容读取。choice_required在金币计数动画结束后再经过稳定间隔返回，仍允许父购买／卡牌任务暂停等待玩家。实现入口、验证及边界见[购买反馈修复](../research/2026-11-07-shop-purchase-feedback-implementation.md)。
+schema 44 及以上的正常完成与已识别输入边界包含purchase_result；超时、中断、人工处理或胜负终局等购买状态未知的边界可省略，旧schema维持可省略结果的兼容读取。choice_required在金币计数动画结束后再经过稳定间隔返回，仍允许父购买／卡牌任务暂停等待玩家。
 
 没有补货效果时，买完的条目从 `items` 消失；删牌成功后仍保留打叉条目，`used: true`、`enabled: false`、`price/affordable: null`，不输出隐藏价格和悬停说明。“送货员”补货后同一 `position` 会出现新的 `id`，必须使用新观察中的 ID，不能按位置重复购买旧商品。卡牌补货后的特价标记遵循原生规则。
 
@@ -136,4 +136,6 @@ python3 scripts/run_roundtrip.py --windowed --shop-scenario basic
 .tmp/mcp-venv/bin/python -m tests.game.verifiers.verify_shop --scenario basic --report .tmp/shop-check/basic.json
 ```
 
-报告和截图目录必须全新，只能对新建隔离实例运行。源码证据、已验证场景和限制见[商店核对记录](../research/2026-10-31-shop.md)。
+报告和截图目录必须全新，只能对新建隔离实例运行。
+
+[打开商店](../../tests/game/data/gui_suite_open_shop_review.json)与[关闭商店](../../tests/game/data/gui_suite_close_shop_review.json)套件核对页面切换、拒绝后的许可和继续操作。

@@ -90,9 +90,9 @@ choose_ancient_option和advance_dialogue在明确点击前拒绝且未改UI时�
 
 已识别的原生选牌页在进入／退出过渡中，仍真实画出的顶栏继续参与资源及物品事件采样。卡牌包打开时记录已显示的Scroll Boxes获取一次，未选定包内卡牌不提前记录加入；真实隐藏UI的变动仍不公开，恢复显示也不回放隐藏期间事件。
 
-v0.111.0 的 Distinguished Cape 已无最大生命代价，9 点代价转移至 Sere Talon；安全／致死警告验证使用 Sere Talon。9/9 下的原版鼠标与 MCP 对照均正常：斗篷获得后保持 9/9，Sere Talon 进入死亡结算且可继续汇总，未复现旧领取崩溃。[复测记录](../research/2026-11-10-ancient-lethal-gift-retest.md)保存条件、日志、回执及验证范围；旧版证据见[原生鼠标对照](../research/2026-11-07-ancient-native-click-recheck.md)。
+v0.111.0 的 Distinguished Cape 已无最大生命代价，9 点代价转移至 Sere Talon；安全／致死警告验证使用 Sere Talon。9/9 下的原版鼠标与 MCP 对照均正常：斗篷获得后保持 9/9，Sere Talon 进入死亡结算且可继续汇总，未复现旧领取崩溃。
 
-到达房间、继续对话及返回页面时，可行动条件还检查原生内容滚动、说明淡入、名称横幅显隐及其入场补间。可行动结果须等上述有限过渡结束，确保称号等可见字段稳定。称号仍按当时的实际可见性输出，状态指纹不忽略它。详情可以在过渡中读取已显示内容，此时选项的`enabled`可能为false；成功详情中选项为`enabled:true`时可直接选择，不要求额外调用 `get_observation`。复现和验证见[先古之民入场稳定性修复](../research/2026-11-01-ancient-stability.md)及[详情核验](../research/2026-11-07-inspect-ancient-development-notes.md)。
+到达房间、继续对话及返回页面时，可行动条件还检查原生内容滚动、说明淡入、名称横幅显隐及其入场补间。可行动结果须等上述有限过渡结束，确保称号等可见字段稳定。称号仍按当时的实际可见性输出，状态指纹不忽略它。详情可以在过渡中读取已显示内容，此时选项的`enabled`可能为false；成功详情中选项为`enabled:true`时可直接选择，不要求额外调用 `get_observation`。
 
 图形验证须使用[隔离测试实例](roundtrip.md)，例如：
 
@@ -106,4 +106,4 @@ python3 scripts/run_roundtrip.py --windowed --ancient-scenario shrymp
 .tmp/mcp-venv/bin/python -m tests.game.verifiers.verify_ancients --scenario shrymp --report .tmp/ancient-check/shrymp.json
 ```
 
-报告及截图路径必须全新；测试会真实选择遗物、选牌并进入隔离战斗，不得指向正式对局。源码依据、验证记录及限制见[源码与验证记录](../research/2026-10-31-ancients.md)。
+报告及截图路径必须全新；测试会真实选择遗物、选牌并进入隔离战斗，不得指向正式对局。

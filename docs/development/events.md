@@ -138,7 +138,7 @@ Trial 第二次拒绝会打开原生放弃本局确认框。`get_observation` �
 
 未知弹窗继续返回覆盖状态、空动作列表及人工输入说明；触发动作返回 `manual_input_required`。工具不自动确认或取消任何弹窗。
 
-终章建筑师使用[终章接口](run-ending.md)。多人、第三方事件及其他专属 UI 未接通。注册事件数量及源码分类见[调研](../research/2026-10-31-events.md)，不代表所有事件、分支和遗物组合均已实测。
+终章建筑师使用[终章接口](run-ending.md)。多人、第三方事件及其他专属 UI 未接通。验证覆盖选定的事件、分支和遗物组合。
 
 ## 验证入口
 
@@ -156,6 +156,6 @@ python3 scripts/run_roundtrip.py --windowed --event-scenario tea
 .tmp/mcp-venv/bin/python -m tests.game.verifiers.verify_events --scenario tea --report .tmp/event-check/tea.json
 ```
 
-使用全新报告和截图路径。验证会真实点击、购买或选择，不得连接正式对局。源码依据见[调研](../research/2026-10-31-events.md)，实际验证及限制见[验证记录](../research/2026-10-31-events-validation.md)。
+使用全新报告和截图路径。验证会真实点击、购买或选择，不得连接正式对局。
 
-确认框使用[专项套件](../../tests/game/data/gui_suite_confirmation_recovery.json)及[verify_confirmation.py](../../tests/game/verifiers/verify_confirmation.py)核验。验证器接受共享自有实例，也可在配置Trial的新隔离实例主菜单单独运行`--scenario cancel|confirm --report <新路径>`；confirm会结束该测试对局。当前调用与完整回执见[实施记录](../research/2026-11-07-confirmation-response-recovery-implementation.md)；历史结果见[确认弹窗验证](../research/2026-10-31-event-confirmation-validation.md)。
+确认框使用[专项套件](../../tests/game/data/gui_suite_confirmation_recovery.json)及[verify_confirmation.py](../../tests/game/verifiers/verify_confirmation.py)核验。验证器接受共享自有实例，也可在配置Trial的新隔离实例主菜单单独运行`--scenario cancel|confirm --report <新路径>`；confirm会结束该测试对局。

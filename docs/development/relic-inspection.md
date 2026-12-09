@@ -41,7 +41,7 @@ MCP 调用 `inspect_relics()` 默认返回省略普通空值的完整详情，�
 {"errors":[{"code":"relic_indices_out_of_range","relic_indices":[80,70]}]}
 ```
 
-带此 `errors` 时 MCP `isError:false`，没有无效下标时省略它。所有预设及空筛选都先验证完整底层详情，不用筛选掩盖坏数据；成功读取仍刷新动作许可。非法参数不发往游戏或清除旧许可，原生错误保持顶层 `error`，不转换为下标缺失。实现与实测范围见[遗物预设记录](../research/2026-11-02-relic-presets.md)。
+带此 `errors` 时 MCP `isError:false`，没有无效下标时省略它。所有预设及空筛选都先验证完整底层详情，不用筛选掩盖坏数据；成功读取仍刷新动作许可。非法参数不发往游戏或清除旧许可，原生错误保持顶层 `error`，不转换为下标缺失。
 
 ## 格式
 
@@ -76,14 +76,12 @@ MCP 调用 `inspect_relics()` 默认返回省略普通空值的完整详情，�
 
 游戏端展示与正文读取见 [RelicInspection](../../src/Sts2Agent/Observation/RelicInspection.cs)，公开校验与下标关联见 [relic_details](../../src/sts2_mcp/output/relic_details.py)及 [relic_presets](../../src/sts2_mcp/output/relic_presets.py)。
 
-扩大的非战斗查看范围及动作列表一致性见[可用工具修复记录](../research/2026-11-02-available-actions-fix.md)。
-
 文件和真实 stdio MCP 分别使用 `verify_relics.py` 与 `verify_mcp_relics.py`。运行脚本时避免手动改变游戏：
 
 ```sh
 python3 -m tests.game.verifiers.verify_relics --ipc-dir .tmp/live/ipc --output .tmp/live/relic-inspection.json --report .tmp/live/relic-inspection-check.json
 ```
 
-两份脚本共享静态字段、上下文、不可悬停说明和提示原下标关联断言，并检查重复读取一致、前后基础观察令牌不变及文件／MCP 输出一致。完整专项套件见[图形测试](gui-testing.md)，图标状态、筛选映射、错误续接和实际熔化的证据见[实施记录](../research/2026-11-04-relic-inspection-implementation.md)。令牌覆盖范围见[文件协议](roundtrip.md#原型接口)。
+两份脚本共享静态字段、上下文、不可悬停说明和提示原下标关联断言，并检查重复读取一致、前后基础观察令牌不变及文件／MCP 输出一致。完整专项套件见[图形测试](gui-testing.md)。令牌覆盖范围见[文件协议](roundtrip.md#原型接口)。
 
-独立中文实例可使用 `scripts/run_roundtrip.py --windowed --capture --check-relics` 准备原生遗物获取及读取检查，不能为正式游戏设置测试标志。历史样本和检查数量见[遗物实施记录](../research/2026-10-29-relic-inspection-plan.md)及[MCP 实施记录](../research/2026-10-29-mcp-relic-inspection.md)，后续预设、熔化及非战斗范围见上文专项记录；全部遗物、第三方悬停和多人尚未穷举验证。
+独立中文实例可使用 `scripts/run_roundtrip.py --windowed --capture --check-relics` 准备原生遗物获取及读取检查，不能为正式游戏设置测试标志。全部遗物、第三方悬停和多人尚未穷举验证。

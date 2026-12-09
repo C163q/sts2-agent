@@ -96,7 +96,7 @@ get_observation全部标准卡牌在full/default中采用face_full/face_default�
 
 ## 数值与读取边界
 
-正文复用当前卡牌实例的动态预览值。工具不会为每个敌人重新预览，也不保证未选目标时的数值已包含目标易伤等效果。英语文本复用游戏的描述组合、提示生成和 SmartFormat；具体来源见 [核查记录](../research/2026-10-29-hand-inspection-sources.md)。
+正文复用当前卡牌实例的动态预览值。工具不会为每个敌人重新预览，也不保证未选目标时的数值已包含目标易伤等效果。英语文本复用游戏的描述组合、提示生成和 SmartFormat。
 
 非战斗、界面被覆盖、手牌容器不可读或正在出牌时返回 `illegal_action`。视口外、被裁剪或隐藏的卡牌使用与基础观察相同的过滤条件。读取在 Godot 主线程同步完成，文件等待仍在后台。
 
@@ -112,10 +112,6 @@ get_observation全部标准卡牌在full/default中采用face_full/face_default�
 python3 -m tests.game.verifiers.verify_hand --ipc-dir .tmp/live/ipc --output .tmp/live/hand-inspection.json --report .tmp/live/hand-inspection-check.json
 ```
 
-它核对详情和基础观察的 ID、完整正文、共享提示去重及所有卡牌关联、说明适用范围，以及读取前后观察令牌一致。需要测试英语作用域、缓存、关键词和动态数值时，在独立实例使用 `scripts/run_roundtrip.py --windowed --capture --check-hand`；该标志仅供仓库创建的铁甲战士测试战斗使用，不用于正式游戏。游戏读取的实施与验证见 [手牌详情实施记录](../research/2026-10-29-hand-inspection-plan.md)，输出整合见 [共享提示记录](../research/2026-10-29-shared-hand-tips.md)。
-
-预设与筛选的单元、stdio 和独立图形验证见[手牌参数验证记录](../research/2026-11-01-hand-presets.md)。
+它核对详情和基础观察的 ID、完整正文、共享提示去重及所有卡牌关联、说明适用范围，以及读取前后观察令牌一致。需要测试英语作用域、缓存、关键词和动态数值时，在独立实例使用 `scripts/run_roundtrip.py --windowed --capture --check-hand`；该标志仅供仓库创建的铁甲战士测试战斗使用，不用于正式游戏。
 
 卡牌实节点与浏览克隆的职责及共享外观入口见[读取架构](architecture.md#展示与悬停读取)；克隆上下文不与半隐藏手牌读取合并。
-
-手牌牌堆计数的原生标签／隐藏边界及三预设验证见[补充实施记录](../research/2026-11-04-hand-pile-counts.md)。

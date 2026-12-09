@@ -78,15 +78,13 @@ Linux 图形套件在一个独立游戏窗口中运行多个测试局。同一�
 | `game/` | 自有进程的 IPC、完整日志与测试存档 |
 | `<用例>/<步骤>/` | `verifier.log`、`evidence.json`、配置、截图及该步骤游戏日志 |
 
-每次使用新目录，保留启动及执行失败的日志。套件关闭自有游戏进程，验证器超时时清理其进程组。设计与早期运行证据见[套件验证记录](../research/2026-11-01-gui-suite.md)。
+每次使用新目录，保留启动及执行失败的日志。套件关闭自有游戏进程，验证器超时时清理其进程组。
 
 ## 显示与故障夹具
 
 显示／悬停、顶栏、候选按钮与眼睛、商店焦点、奖励滚动、媒体故障等扰动仅在测试模式与套件双重门控下开放。夹具在 finally 或局间重置恢复 UI、引用和故障状态；其证据用于核对注入条件下的响应，自然游玩覆盖以对应验证记录注明的场景为准。
 
-- [top_bar_views](../../tests/game/data/gui_suite_top_bar_views.json) 核对覆盖页、选择、换幕和弹窗下的实际顶栏，以及隐藏／透明／离屏和数字来源，见[顶栏核验](../research/2026-11-02-top-bar-visibility.md)。
-- [browsable_content](../../tests/game/data/gui_suite_browsable_content.json) 核对完整列表、画外奖励定位、滚动、透明和容器裁剪边界，见[浏览审查](../research/2026-11-02-browsable-content-audit.md)。
-- 当前基线禁用 View Run；历史页夹具构造隔离记录、实例化原生 NRunHistory 并验证读取与返回。verify_run_result_observation 的 history 场景复用该夹具，死亡和完整胜利解锁仍独立启动，见[结算验证](../research/2026-11-03-result-observation-implementation.md)。
+- [top_bar_views](../../tests/game/data/gui_suite_top_bar_views.json) 核对覆盖页、选择、换幕和弹窗下的实际顶栏，以及隐藏／透明／离屏和数字来源。
+- [browsable_content](../../tests/game/data/gui_suite_browsable_content.json) 核对完整列表、画外奖励定位、滚动、透明和容器裁剪边界。
+- 当前基线禁用 View Run；历史页夹具构造隔离记录、实例化原生 NRunHistory 并验证读取与返回。verify_run_result_observation 的 history 场景复用该夹具，死亡和完整胜利解锁仍独立启动。
 - native_responses 核对文件媒体默认值、显式无图、取图失败的执行事实及 UI 变化后的错误；display_readers 核对静态展示与悬停入口分离。
-
-架构组合的基线、验证范围与完整公开返回见[验收记录](../research/2026-11-04-refactor-stage-7.md)及[JSON 样例](../research/2026-11-04-refactor-contract-examples/README.md)。

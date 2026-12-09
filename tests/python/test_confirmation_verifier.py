@@ -9,7 +9,7 @@ from tests.game.verifiers.verify_confirmation import validate_confirmation_outco
 
 class ConfirmationVerifierTests(unittest.TestCase):
     def outcome(self):
-        sample = Path(__file__).resolve().parents[2] / 'docs/research/2026-11-07-confirmation-response-fixed-examples/confirm.full.json'
+        sample = Path(__file__).resolve().parents[1] / 'data/confirmation/confirm.full.json'
         return json.loads(sample.read_text())
 
     def test_actual_terminal_receipt_is_accepted(self):

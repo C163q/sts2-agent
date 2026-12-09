@@ -66,5 +66,3 @@ python3 scripts/roundtrip_client.py --ipc-dir .tmp/live/ipc inspect_potions --pr
 `verify_potions.py` 与 `verify_mcp_potions.py` 检查当前返回结构、同次上下文、位置与基础观察一致、共享解释及原始槽位关联，以及读取前后的令牌、语言与状态不变。
 
 [药水 GUI 清单](../../tests/game/data/gui_suite_potion_inspection.json)覆盖满栏重复提示、空槽、预设及筛选、不可悬停 note、隐藏／离屏边界、覆盖页、战斗与战斗外用药、丢弃及后续选牌。入口见[GUI 测试指南](gui-testing.md)。显隐及悬停扰动由隔离夹具注入，用于验证边界；自然游玩证据以实施记录注明的场景为准。
-
-源码核对、验证证据及未穷举范围见[实施记录](../research/2026-11-04-potion-inspection-implementation.md)。

@@ -64,7 +64,7 @@ reward_ids 按当前最上层奖励页的 items[].id 筛选。省略或 null 取
 
 有效行同时返回。完整响应先通过格式与可见性一致性校验，再应用预设和筛选。
 
-纯读取的明确拒绝保留已有操作许可。提示区分无奖励、地图／牌组／选择覆盖、预览、过渡及动作等待；首次读取失败仍需取得有效观察。读取可用性与基础观察的工具列表共用同一检查。接口样本与验证范围见[奖励详情实施](../research/2026-11-05-reward-inspection-presets-implementation.md)。
+纯读取的明确拒绝保留已有操作许可。提示区分无奖励、地图／牌组／选择覆盖、预览、过渡及动作等待；首次读取失败仍需取得有效观察。读取可用性与基础观察的工具列表共用同一检查。
 
 ## 领取与后续选择
 
@@ -104,8 +104,8 @@ Boss 或特殊事件战斗的前进沿原生流程进入下一幕、结束本局
 .tmp/mcp-venv/bin/python scripts/gui_suite.py --suite tests/game/data/gui_suite_reward_inspection_review.json --output .tmp/reward-inspection-review
 ```
 
-输出目录须全新；套件拥有测试游戏与存档，会实际读取、领取、覆盖奖励并旅行离开房间，用于核对预设、ID 筛选、基础观察对照、完整列表、稳定身份、互斥／嵌套／追回、空列表与错误后续接，并运行旧领取流程。范围及证据见[奖励详情实施](../research/2026-11-05-reward-inspection-presets-implementation.md)。
+输出目录须全新；套件拥有测试游戏与存档，会实际读取、领取、覆盖奖励并旅行离开房间，用于核对预设、ID 筛选、基础观察对照、完整列表、稳定身份、互斥／嵌套／追回、空列表与错误后续接，并运行旧领取流程。
 
-全流程入口 [verify_rewards.py](../../tests/game/verifiers/verify_rewards.py) 通过当前工具目录核对发现结果，basic 场景由上述套件准备并验证，随后原生旅行完成夹具清理。其他历史分支的范围见[奖励调研](../research/2026-10-31-rewards.md)。
+全流程入口 [verify_rewards.py](../../tests/game/verifiers/verify_rewards.py) 通过当前工具目录核对发现结果，basic 场景由上述套件准备并验证，随后原生旅行完成夹具清理。
 
-领取验证使用 [claim_reward_review 清单](../../tests/game/data/gui_suite_claim_reward_review.json)，入口与输出约定同上，替换 --suite 和独立输出目录即可。它采集正常领取、满槽、互斥、嵌套、追回、覆盖与拒绝后的真实返回，验证明确拒绝后直接操作、成功滚动及滚动后失败须观察。滚动失败使用双重测试门控扰动，finally 和局间重置恢复；验证范围见[领取修复记录](../research/2026-11-05-claim-reward-recovery-implementation.md)。
+领取验证使用 [claim_reward_review 清单](../../tests/game/data/gui_suite_claim_reward_review.json)，入口与输出约定同上，替换 --suite 和独立输出目录即可。它采集正常领取、满槽、互斥、嵌套、追回、覆盖与拒绝后的真实返回，验证明确拒绝后直接操作、成功滚动及滚动后失败须观察。滚动失败使用双重测试门控扰动，finally 和局间重置恢复。

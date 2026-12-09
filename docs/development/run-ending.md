@@ -2,7 +2,7 @@
 
 版本与依赖基线见[项目 README](../../README.md#当前版本与前提)。
 
-支持单人第三幕结束后的建筑师对话、胜负结算、必要解锁和返回主菜单。实现依据与验证范围见[源码及图形验证](../research/2026-10-31-run-ending-validation.md)。
+支持单人第三幕结束后的建筑师对话、胜负结算、必要解锁和返回主菜单。
 
 含 null 的字段说明与示例按 full 表达；默认输出的空值处理见[公共预设](mcp.md#输出预设)。
 
@@ -75,11 +75,11 @@ inspect_run_result.summary同样省略页面提示的description、药水／遗�
 
 查看只要求对应单人结算页面可读，不要求按钮可点击；展示中返回not_ready及已显示内容。执行、基础观察和专项查看使用RunResultInspection的共同读取，展示与操作就绪分开。原生hover_sources列出当前可浏览的提示图标，已提供提示与不可用来源互斥且共同覆盖该清单；徽章／发现／卡牌／药水／遗物引用另与实际条目核对。该清单与unavailable_hover_sources仅用于完整协议校验，公开输出不含内部列表；完整字段及同次scene/screen先校验，再投影预设，坏响应清除许可。无结算、无关菜单、非单人、模态／物品详情覆盖和过渡给出具体提示；明确纯读取拒绝保留已有许可，首次失败不授予许可。
 
-本局详情页的滚动文字与物品不按视口截断，基础观察和详情使用同一浏览范围；读取不改变滚动位置。隐藏、透明、非滚动画外控件以及未揭示解锁仍不读取，按钮按真实可点击状态判断。当前原版禁用了View Run；其详情资源包含普通历史子页，但原生打开方法没有初始化返回导航。没有有效菜单栈的历史页可以读取，操作返回具体拒绝且不提供启用的按钮。隔离夹具使用原生资源与NRunSubmenuStack.Push／Pop验证浏览和返回，不启用正式入口，见[结算选项实施记录](../research/2026-11-08-result-option-recovery-implementation.md)。
+本局详情页的滚动文字与物品不按视口截断，基础观察和详情使用同一浏览范围；读取不改变滚动位置。隐藏、透明、非滚动画外控件以及未揭示解锁仍不读取，按钮按真实可点击状态判断。当前原版禁用了View Run；其详情资源包含普通历史子页，但原生打开方法没有初始化返回导航。没有有效菜单栈的历史页可以读取，操作返回具体拒绝且不提供启用的按钮。隔离夹具使用原生资源与NRunSubmenuStack.Push／Pop验证浏览和返回，不启用正式入口。
 
-失败汇总死亡原因、本局详情结果句与日期均转写为英语。原生生成当前文本时保留完整本地化来源及日期输入，观察只转写当前标签，不重新生成死亡句、不改变游戏语言或区域。基础观察与详情共用该结果；源码、实际 full 和验证范围见[结算观察实施记录](../research/2026-11-03-result-observation-implementation.md)。
+失败汇总死亡原因、本局详情结果句与日期均转写为英语。原生生成当前文本时保留完整本地化来源及日期输入，观察只转写当前标签，不重新生成死亡句、不改变游戏语言或区域。基础观察与详情共用该结果。
 
-原生胜利流程会让玩家生命归零后展示 `Victory...?`；不能用结算时 HP 为零改判失败。`run_won` 表示原生按胜利结算，不表示击败建筑师；仍保留 HP 归零事件与原生标题中的问号。死亡首屏同样保留原生随机横幅和语句。修复依据及验证范围见[终章胜负停止原因修复](../research/2026-11-02-run-outcome.md)。
+原生胜利流程会让玩家生命归零后展示 `Victory...?`；不能用结算时 HP 为零改判失败。`run_won` 表示原生按胜利结算，不表示击败建筑师；仍保留 HP 归零事件与原生标题中的问号。死亡首屏同样保留原生随机横幅和语句。
 
 ## 解锁及等待
 
@@ -89,11 +89,11 @@ inspect_run_result.summary同样省略页面提示的description、药水／遗�
 
 就绪检查包括打字、原生结算创建的补间动画、分数条及各解锁页的入场动画；可行动边界还须等待可见计数稳定。到达已知边界后仍要求观察连续 250 毫秒不变，25 秒内未满足则返回 `timeout/complete=false`。未知模态不自动点击。
 
-每日挑战榜单按原生实际提供的按钮识别，尚未补充GUI实测；View Run的正常入口仍禁用。结算翻页和章节重读不改变本局胜负，验证范围见结算选项实施记录。
+每日挑战榜单按原生按钮识别，尚未补充 GUI 实测。结算翻页和章节重读保留本局胜负，使用下文的结算动作套件验证。
 
-建筑师使用原生战斗背景，`available_actions` 列出当前可读的界面、对象、药水、遗物及原生允许的浏览工具。地图／牌组覆盖时隐藏底层对白和动作；关闭后恢复当前对话，查看条件见[工具可用性验证](../research/2026-10-31-observation-presets-validation.md)及[修复记录](../research/2026-11-02-available-actions-fix.md)。
+建筑师使用原生战斗背景，`available_actions` 列出当前可读的界面、对象、药水、遗物及原生允许的浏览工具。地图／牌组覆盖时隐藏底层对白和动作；关闭后恢复当前对话。
 
-五种基础观察预设均支持建筑师牌组覆盖；药水与遗物只读工具按控件实际可见、可悬停条件独立提供。结算页同样独立判断顶栏详情；牌组打开及已结束对局的玩法动作不在结算操作范围。覆盖页验证见[核验记录](../research/2026-11-03-get-observation-divination-confirmation-epilogue.md#已确认缺陷建筑师牌组覆盖)。
+五种基础观察预设均支持建筑师牌组覆盖；药水与遗物只读工具按控件实际可见、可悬停条件独立提供。结算页同样独立判断顶栏详情；牌组打开及已结束对局的玩法动作不在结算操作范围。
 
 ## 验证入口
 
@@ -103,4 +103,4 @@ inspect_run_result.summary同样省略页面提示的description、药水／遗�
 
 Linux 的完整胜负及解锁验证使用独立实例。给 `run_roundtrip.py` 传入 `--windowed` 和 `--ending-scenario`，场景使用 `victory_unlock`、`death` 或 `event_death`。启动器在测试工作目录下创建 `ending-userdata-*`，初始内容为测试设置，终局夹具向该目录写入独立进度。
 
-使用仓库的 MCP 虚拟环境运行 [verify_run_ending.py](../../tests/game/verifiers/verify_run_ending.py)，传入同一场景的 `--scenario` 及新的 `--report`。如启动时指定了 `--work-dir`，通过 `STS2_AGENT_VERIFY_IPC_DIR` 指向对应的 `ipc` 目录。验证覆盖原生解锁、重复读取、章节翻页、返回主菜单及人工退出时间线。读取预设另由 [verify_result_inspection.py](../../tests/game/verifiers/verify_result_inspection.py)核验。完整终局的运行证据见[v0.111.0 迁移记录](../research/2026-11-10-v0.111-migration-investigation.md)。
+使用仓库的 MCP 虚拟环境运行 [verify_run_ending.py](../../tests/game/verifiers/verify_run_ending.py)，传入同一场景的 `--scenario` 及新的 `--report`。如启动时指定了 `--work-dir`，通过 `STS2_AGENT_VERIFY_IPC_DIR` 指向对应的 `ipc` 目录。验证覆盖原生解锁、重复读取、章节翻页、返回主菜单及人工退出时间线。读取预设另由 [verify_result_inspection.py](../../tests/game/verifiers/verify_result_inspection.py)核验。

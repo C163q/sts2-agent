@@ -116,7 +116,7 @@ schema 49 起，战斗对象还必须包含可为 null 的 `hp_preview`。缺字
 
 球正文来自当前 NOrb 的原生 HoverTips，可以包含显式悬停才看见的被动／激发数字；这些数字不回填静态槽位字段。空槽通用帮助由 inspect_ui 提供。剑正文为可见绑定卡牌的原生 PileType.Deck 预览，在副本上刷新数值，不修改原牌缓存、不提供独立铸造数或隐藏卡牌位置。
 
-状态使用当前 PowerModel 实例的动态原生说明，意图使用已显示 NIntent 绑定的模型、目标和拥有者；不读取 Monster.NextMove 或未来招式。标题与正文同时相同才共享提示，不因名称相同合并不同层数或回合数。英语格式化、Escape Artist 倒计时及施加者缓存的边界见[状态说明记录](../research/2026-11-01-power-descriptions.md)。
+状态使用当前 PowerModel 实例的动态原生说明，意图使用已显示 NIntent 绑定的模型、目标和拥有者；不读取 Monster.NextMove 或未来招式。标题与正文同时相同才共享提示，不因名称相同合并不同层数或回合数。
 
 ## 不可悬停与错误
 
@@ -146,4 +146,4 @@ python3 -m tests.game.verifiers.verify_combatants --ipc-dir .tmp/live/ipc --outp
 
 血条预示的普通、致死、复合、额外毒触发与隐藏显示用[hp_preview 清单](../../tests/game/data/gui_suite_hp_preview.json)验证；其场景设置接口同样受测试模式与套件双门控约束。
 
-源码核对与验证证据见[工具审阅](../research/2026-11-03-inspect-combatants-review.md)和[实施记录](../research/2026-11-03-combatants-implementation.md)，适用范围以各记录注明的基线与用例为准。全部状态模板、第三方悬停、多人模式及任意动画组合尚未穷举验证。
+全部状态模板、第三方悬停、多人模式及任意动画组合尚未穷举验证。

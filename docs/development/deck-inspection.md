@@ -77,8 +77,6 @@ python3 scripts/roundtrip_client.py --ipc-dir .tmp/live/ipc close_card_view
 
 原生页面管理见 [DeckView](../../src/Sts2Agent/Observation/DeckView.cs)，读取见 [DeckInspection](../../src/Sts2Agent/Observation/DeckInspection.cs)，公开校验与筛选见 [deck_details](../../src/sts2_mcp/output/deck_details.py)及 [deck_presets](../../src/sts2_mcp/output/deck_presets.py)。
 
-非战斗查看及可用工具一致性的实现与验证范围见[修复记录](../research/2026-11-02-available-actions-fix.md)。
-
 操作发生在游戏线程，等待页面及帧绘制采用异步流程。牌组查看请求等待期间页面被关闭、覆盖或替换会返回 `illegal_action`，不重开页面、不撤销人的操作，也不自动关闭新页面。公开拒绝说明区分入口、升级／排序控件与页面变化；异常诊断仍私有。原生明确保证该请求未交互的拒绝可保留已有 MCP 许可，已打开／修改页面、未知结果、过期或坏响应不能按此恢复，详见[MCP 恢复规则](mcp.md#调用和错误语义)。
 
 原生牌组页就绪且未受更高层覆盖时，基础 `get_state` 提供同一完整列表、view_upgrades 与 sort；MCP get_observation.full/default/summary 的卡牌分别使用 face_full／face_default／summary，不附正文及悬停解释。ID、排序、费用及升级模式与专用详情一致；读取不打开／切换页面，不受之前 inspect_deck 的输出筛选影响。关闭、覆盖或尚未就绪时不返回缓存牌组。screen.status:covered 表示下层房间被覆盖，仍可查看当前牌组；顶栏及下层详情的边界见[观察预设](observation.md#mcp-输出预设)。
@@ -97,10 +95,8 @@ Mod 将界面操作代次加入状态令牌。通过工具打开、显式切换�
 python3 -m tests.game.verifiers.verify_deck --ipc-dir .tmp/live/ipc --output-dir .tmp/live/deck
 ```
 
-独立测试实例使用 `scripts/run_roundtrip.py --windowed --capture --check-deck`，完整参数检查另加 `verify_deck.py --exercise-options`，该参数仅接受仓库的独立 IPC 目录。测试入口准备 28 张牌，包括重复卡、已升级卡和不能升级的诅咒，并补齐原生加牌完成通知。不要为正式游戏设置测试标志。来源、结果与未验证范围见 [设计](../research/2026-10-29-deck-view-design.md) 和 [实施记录](../research/2026-10-29-deck-view-plan.md)。
+独立测试实例使用 `scripts/run_roundtrip.py --windowed --capture --check-deck`，完整参数检查另加 `verify_deck.py --exercise-options`，该参数仅接受仓库的独立 IPC 目录。测试入口准备 28 张牌，包括重复卡、已升级卡和不能升级的诅咒，并补齐原生加牌完成通知。不要为正式游戏设置测试标志。
 
-独立及正式游戏采样的基线与限制见[牌组实施记录](../research/2026-10-29-deck-view-plan.md)及[MCP 接入记录](../research/2026-10-29-mcp-deck-inspection.md)。
+牌组筛选、基础观察及最小关闭的验收使用 [deck_inspection 套件](../../tests/game/data/gui_suite_deck_inspection.json)。
 
-牌组筛选、基础观察及最小关闭的验收使用 [deck_inspection 套件](../../tests/game/data/gui_suite_deck_inspection.json)；字段、许可、实测样本及未覆盖范围见[实施记录](../research/2026-11-04-deck-inspection-implementation.md)。
-
-关闭拒绝的具体原因、许可恢复及成功最小返回由 [card_view_close GUI 清单](../../tests/game/data/gui_suite_card_view_close.json)验证；证据和未验证范围见[关闭恢复实施](../research/2026-11-04-close-card-view-implementation.md)。
+关闭拒绝的具体原因、许可恢复及成功最小返回由 [card_view_close GUI 清单](../../tests/game/data/gui_suite_card_view_close.json)验证。

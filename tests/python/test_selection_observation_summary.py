@@ -12,7 +12,7 @@ from tests.python.test_hand_presets import HandClient
 from tests.python.test_selection_presets import SelectionClient
 from tests.python.test_relic_presets import RelicClient
 
-EXAMPLES = Path(__file__).resolve().parents[2] / 'docs/research/2026-11-02-get-observation-selection-examples'
+EXAMPLES = Path(__file__).resolve().parents[1] / 'data/observation/selection'
 
 
 def example(name):

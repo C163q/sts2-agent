@@ -63,7 +63,7 @@ Windows 使用 PowerShell 执行同一准备脚本。
 python scripts/prepare_roundtrip.py --game-dir $env:Sts2Dir --ritsu-lib-dir $env:RitsuLibDir
 ```
 
-准备脚本核对游戏版本后，在 `.tmp/roundtrip/runtime/` 放置游戏可执行文件、Mod 和完整的 RitsuLib，并写入测试设置。Linux 链接原游戏资源，Windows 复制资源。重新准备前先停止测试实例。游戏安装更新后应重建隔离运行时，以使可执行文件和资源保持同版。运行目录通过 `installation.json` 绑定首次使用的安装位置。更换位置或使用缺少安装记录的非空目录时，先保留验证证据再重建 `.tmp/roundtrip`。
+准备脚本核对游戏版本后，在 `.tmp/roundtrip/runtime/` 放置游戏可执行文件、Mod 和完整的 RitsuLib，并写入测试设置。Linux 链接原游戏资源，Windows 复制资源。每次准备都会整包替换隔离实例中的 RitsuLib，以清理旧包遗留的兼容组件。重新准备前先停止测试实例。游戏安装更新后应重建隔离运行时，以使可执行文件和资源保持同版。运行目录通过 `installation.json` 绑定首次使用的安装位置。更换位置或使用缺少安装记录的非空目录时，先保留验证证据再重建 `.tmp/roundtrip`。
 
 ## 启动与验证
 

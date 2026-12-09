@@ -116,7 +116,7 @@ tool_timeout_sec = 60
 approval_mode = "approve"
 ```
 
-该设置只预先批准这个工具，不改变其他工具或沙箱策略。配置字段见 [官方配置参考](https://learn.chatgpt.com/docs/config-file/config-reference)。历史 Codex 验证的授权方式及环境见[首次接入记录](../research/2026-10-29-mcp-plan.md)。
+该设置只预先批准这个工具，不改变其他工具或沙箱策略。配置字段见 [官方配置参考](https://learn.chatgpt.com/docs/config-file/config-reference)。
 
 其他 agent 使用相同的可执行文件、参数和 stdio 传输配置，配置文件格式由各客户端决定。服务默认等待游戏响应最多 40 秒，可通过 `--timeout` 调整；客户端工具超时应留出余量。
 
@@ -238,8 +238,6 @@ MCP 会话保存最近一次有效观察的状态令牌，并将其用于动作�
 | `notes` | 适用的页面更新、选牌查看／返回或人工输入提示；页面进度见[场景上下文](observation.md#场景上下文) |
 | `purchase_result`、`reward_result` | 原生流程有相应结果时保留，区分成功、失败及未获得 |
 | `card_plays` | 连续出牌及其未完成批次的后续动作返回逐张状态，通过 batch_id 关联；详见[逐张结果](card-play.md#逐张结果) |
-
-实现与单次结果体积对照见[动作回执精简验证](../research/2026-11-01-compact-actions.md)。
 
 回执聚焦动作结果、期间事件和下一交互边界。最新手牌、资源、费用和候选通过 `get_observation` 或专项详情取得；抽牌、随机生成、费用变化与回合切换后，按新决策所需的信息查看。
 

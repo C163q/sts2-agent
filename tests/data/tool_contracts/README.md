@@ -1,6 +1,6 @@
 # 工具行为固定样本
 
-本目录为输出回放测试保存固定输入与期望值。数据来自提交 `a9eb4d7` 的合成单元夹具，用作[重构计划](../../../docs/superpowers/plans/2026-11-03-tool-architecture-refactor.md)的行为基线；状态令牌统一替换为 `fixture-state`。真实游戏证据见各接口的图形验证记录。
+本目录为[输出回放测试](../../python/test_tool_contracts.py)保存固定输入与期望值。数据来自提交 `a9eb4d7` 的合成单元夹具，状态令牌统一替换为 `fixture-state`。
 
 | 文件 | 用途 |
 | --- | --- |

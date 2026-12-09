@@ -8,8 +8,8 @@ from sts2_mcp.output.observation_presets import observation_preset
 from sts2_mcp.output.presets import apply_preset
 
 
-EXAMPLES = Path(__file__).resolve().parents[2] / 'docs/research/2026-11-02-get-observation-browsing-examples'
-REPAIRED = EXAMPLES.parent / '2026-11-02-top-bar-visibility-examples'
+EXAMPLES = Path(__file__).resolve().parents[1] / 'data/observation/browsing'
+REPAIRED = EXAMPLES.parent / 'top_bar'
 VIEWS = ('map', 'deck', 'draw_pile', 'discard_pile', 'exhaust_pile')
 
 

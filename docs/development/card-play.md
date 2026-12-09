@@ -2,7 +2,7 @@
 
 版本与依赖基线见[项目 README](../../README.md#当前版本与前提)。
 
-提供原生单人战斗中的单张出牌、连续入队及只读目标查询；目标判定依据见 [源码调研](../research/2026-10-30-card-play-targeting.md)。
+提供原生单人战斗中的单张出牌、连续入队及只读目标查询；目标判定见 [GameAdapter.CardPlayRules](../../src/Sts2Agent/Adapter/GameAdapter.CardPlayRules.cs)。
 
 含 null 的字段说明与示例按 full 表达；默认输出的空值处理见[公共预设](mcp.md#输出预设)。
 
@@ -75,7 +75,7 @@ cards 为必填非空数组，允许一张；每项仅接受 card_id 与按目�
 
 原生入队检查当时的费用与资源。前项已经扣费而回能或减费尚未生效时，后项可能被原生拒绝。例如 3 能量连续提交 Bullet Time 和多张 1 费牌时，Bullet Time 可以先扣光能量，在其减费效果生效前，后项被拒绝并记为 `not_submitted`。依赖回能或减费的连招应先单独打出前置牌，等回执返回后查看新费用，再提交后续批次。
 
-手牌选择会取消原生后续出牌，包括候选较少而自动选择的情况；发现牌、独立候选及弃牌堆选择通常暂停队列，选完继续。弃 1 张且只剩 1 个候选时，Survivor 和 Dagger Throw 共用的原生选择流程直接弃掉该牌，包括已排队但仍在手中的牌；Dagger Throw 先抽牌，候选数以抽牌后为准。尚未入队的项保持未提交，不保存为之后执行的计划。不能预填后续选择答案。当前迁移验证见[v0.111.0 记录](../research/2026-11-10-v0.111-migration-investigation.md)，旧版原生行为见[连续出牌核验](../research/2026-11-04-play-card-review.md)及[游玩反馈核验](../research/2026-11-09-second-playthrough-feedback.md)。
+手牌选择会取消原生后续出牌，包括候选较少而自动选择的情况；发现牌、独立候选及弃牌堆选择通常暂停队列，选完继续。弃 1 张且只剩 1 个候选时，Survivor 和 Dagger Throw 共用的原生选择流程直接弃掉该牌，包括已排队但仍在手中的牌；Dagger Throw 先抽牌，候选数以抽牌后为准。尚未入队的项保持未提交，不保存为之后执行的计划。不能预填后续选择答案。
 
 ## 逐张结果
 
@@ -126,7 +126,7 @@ cards 为必填非空数组，允许一张；每项仅接受 card_id 与按目�
 .tmp/mcp-venv/bin/python -m tests.game.verifiers.verify_card_play --scenario basic --report .tmp/roundtrip/play-basic.json
 ```
 
-场景入口只在测试模式配置初始条件，不能用于正式对局。其他场景及实际通过范围见 [验证记录](../research/2026-10-30-card-play-validation.md)。构建通过不替代原生游戏、图形显示和 stdio MCP 行为验证。
+场景入口只在测试模式配置初始条件，不能用于正式对局。构建通过不替代原生游戏、图形显示和 stdio MCP 行为验证。
 
 验证动作返回后的可见计数时，另启动新图形实例 `python3 scripts/run_roundtrip.py --windowed --play-scenario basic`，再运行：
 
@@ -134,7 +134,7 @@ cards 为必填非空数组，允许一张；每项仅接受 card_id 与按目�
 .tmp/mcp-venv/bin/python -m tests.game.verifiers.verify_action_settling --report .tmp/settling-check/run.json
 ```
 
-该检查通过真实 MCP 打出打击和防御、结束一个回合，并分别比较返回状态与无输入两秒后的状态，保存六张截图；重复执行须使用新的报告目录。结果及边界见[修复记录](../research/2026-10-30-action-settling.md)。
+该检查通过真实 MCP 打出打击和防御、结束一个回合，并分别比较返回状态与无输入两秒后的状态，保存六张截图；重复执行须使用新的报告目录。
 
 标准库文件客户端提供 `inspect_targets --card-id 7` 和 `play_card --card-id 7 --target-id 3 --expected-state <令牌>`；这些操作仍需 `--ipc-dir`。MCP 会话内部管理令牌，LLM 不接收原始令牌。
 

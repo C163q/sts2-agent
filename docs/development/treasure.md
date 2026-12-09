@@ -74,8 +74,8 @@ python3 scripts/run_roundtrip.py --windowed --treasure-scenario basic
 .tmp/mcp-venv/bin/python -m tests.game.verifiers.verify_treasure --scenario basic --report .tmp/treasure-check/basic.json
 ```
 
-报告和截图目录必须全新。测试真实开箱、领取并前进，只能对新建隔离实例运行。其他夹具、证据与未测范围见[调研记录](../research/2026-10-31-treasure.md)。
+报告和截图目录必须全新。测试真实开箱、领取并前进，只能对新建隔离实例运行。
 
-详情专项可使用 [treasure_inspection_review 套件](../../tests/game/data/gui_suite_treasure_inspection_review.json)，按[图形测试指南](gui-testing.md)传入 --suite 和全新 --output 目录。它验证未开／已开／已领取／空箱、覆盖拒绝与纯读取续接；包含 summary 与基础观察对照，并以双重门控扰动检查不可悬停、禁用、离屏、隐藏、透明和容器裁剪，finally 和局间重置恢复。范围见[实施验证](../research/2026-11-06-treasure-inspection-presets-implementation.md)。
+详情专项可使用 [treasure_inspection_review 套件](../../tests/game/data/gui_suite_treasure_inspection_review.json)，按[图形测试指南](gui-testing.md)传入 --suite 和全新 --output 目录。它验证未开／已开／已领取／空箱、覆盖拒绝与纯读取续接；包含 summary 与基础观察对照，并以双重门控扰动检查不可悬停、禁用、离屏、隐藏、透明和容器裁剪，finally 和局间重置恢复。
 
-动作现状核验使用 [loot_treasure_review 套件](../../tests/game/data/gui_suite_loot_treasure_review.json)，按图形测试指南指定新输出目录。它覆盖默认／分步／空箱、奖励与选择中断、延迟效果、覆盖及拒绝恢复；验证拒绝后直接领取／继续／选择／旅行及原生未提交证明；真实超时或未知结果仍走保守恢复。范围见[开箱动作修复](../research/2026-11-06-treasure-loot-recovery-implementation.md)。
+动作现状核验使用 [loot_treasure_review 套件](../../tests/game/data/gui_suite_loot_treasure_review.json)，按图形测试指南指定新输出目录。它覆盖默认／分步／空箱、奖励与选择中断、延迟效果、覆盖及拒绝恢复；验证拒绝后直接领取／继续／选择／旅行及原生未提交证明；真实超时或未知结果仍走保守恢复。

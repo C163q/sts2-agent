@@ -158,7 +158,7 @@ actions_only/top_bar 按上表的最小范围返回。基础观察独立读取�
 
 战场对象的生命、格挡、状态与意图通过与 [inspect_combatants](combatant-inspection.md) 相同的读取入口取得；该工具支持按对象或静态字段筛选，summary 共用生命显示格式。
 
-`allies: null` 表示战场不可读，`[]` 表示当前可见范围中没有友方召唤物；死亡奥斯提的身体仍可识别，但已隐藏的生命数字保持 `null`，不从模型补出 0。悬浮剑按卡牌稳定 ID 排列，公转不改变顺序或状态令牌；隐藏、零缩放或被实际裁剪的剑不列出；已展示剑不按视口坐标截断，也不借其读取其他隐藏卡牌。剑离开手牌后，只要悬浮对象仍然可见，就仍可通过 [inspect_combatants](combatant-inspection.md) 查看原生卡牌预览；消耗及变牌后随原生对象移除。来源和验证见[奥斯提与君王之剑](../research/2026-11-02-companions.md)。
+`allies: null` 表示战场不可读，`[]` 表示当前可见范围中没有友方召唤物；死亡奥斯提的身体仍可识别，但已隐藏的生命数字保持 `null`，不从模型补出 0。悬浮剑按卡牌稳定 ID 排列，公转不改变顺序或状态令牌；隐藏、零缩放或被实际裁剪的剑不列出；已展示剑不按视口坐标截断，也不借其读取其他隐藏卡牌。剑离开手牌后，只要悬浮对象仍然可见，就仍可通过 [inspect_combatants](combatant-inspection.md) 查看原生卡牌预览；消耗及变牌后随原生对象移除。
 
 充能球数组按屏幕从左到右输出，球对象的 `slot_index` 沿原生队列从右到左编号，0 对应最右槽。空槽、编号与来源路径的完整规则见[充能球顺序](combatant-inspection.md#充能球顺序)。不包含已脱离队列但仍在淡出的旧图像。球种可以按外观识别，普通球未显示的激发数值为 `null`，等离子球不补出模型数字。任一槽位隐藏或被裁剪时，整个 `orb_slots` 为 `null`，避免把未知槽当空槽。已生成球的悬停说明由 [inspect_combatants](combatant-inspection.md) 提供；空槽的通用帮助由 [inspect_ui](ui-inspection.md) 提供。
 
@@ -180,7 +180,7 @@ actions_only/top_bar 按上表的最小范围返回。基础观察独立读取�
 
 `card_values` 仅属于 [查看手牌详情](hand-inspection.md) 的结果，基础战斗观察不输出。手牌数值可能已经包含缩小等修正，但未包含某个敌人的易伤，对准目标后会重新预览。仅查看手牌、不包含敌人意图的结果不附带 `enemy_attack_intents`。
 
-来源与验证范围见 [手牌查看来源调研](../research/2026-10-29-hand-inspection-sources.md#数值预览的上下文)。固定说明不根据当前状态枚举效果、计算目标伤害或调用刷新预览的方法。
+固定说明不根据当前状态枚举效果、计算目标伤害或调用刷新预览的方法。
 
 ## 手牌与身份
 
@@ -201,13 +201,13 @@ actions_only/top_bar 按上表的最小范围返回。基础观察独立读取�
 ```
 
 - `id` 对应卡牌实例，在同一战斗和 Mod 会话中稳定。同名副本使用不同 ID；重新抽到同一实例复用 ID，ID 不因位置改变而重排。普通抽牌按实际发生顺序分配，生成等其他来源在首次可见时分配。身份映射仅使用过去的本地抽牌记录与当前可见卡牌，不输出隐藏牌内容或位置；重启进程不保证相同编号。
-- `name` 为英语基础名加牌面当前可见的升级后缀，例如 `True Grit+`；基础观察、手牌详情、选牌与目标查询共用同一可见牌名规则，不另读隐藏的升级级数。标题不可读时为 `null`；未知或锁定牌仍使用匿名标题。事件记录可以保留已经实际看见的完整名称，隐藏且未识别的名称仍为 `null`。来源与验证见[名称一致性修复](../research/2026-10-30-card-names.md)。
+- `name` 为英语基础名加牌面当前可见的升级后缀，例如 `True Grit+`；基础观察、手牌详情、选牌与目标查询共用同一可见牌名规则，不另读隐藏的升级级数。标题不可读时为 `null`；未知或锁定牌仍使用匿名标题。事件记录可以保留已经实际看见的完整名称，隐藏且未识别的名称仍为 `null`。
 - `type` 为攻击、技能等固有牌型，已识别卡牌直接给出实际值，不要求小标签在画面中展开。`rarity` 为固有稀有度；普通横幅颜色不能单独区分 `basic/common`，这里明确允许按已识别身份补充。`visual_card_pool` 使用实际外观卡池，与真实卡池不同的特殊牌不暴露真实卡池。
 - 未知或锁定牌不输出真实名称、牌型、稀有度或卡池，仍可通过不含内容语义的 ID 定位。
 - `energy_cost/star_cost` 是显示字符串，保留 `X`、`?` 等形式。`energy_cost_color/star_cost_color` 仅在文字出现特殊颜色时输出 `red/green/blue/other`，默认颜色省略字段；不输出 RGB 或费用图标配色。
 - `unplayable_markers` 合并标记位置：`[]`、`["energy"]`、`["star"]` 或二者都有。没有标记不等于可以打出。
 - `outline` 为 `none/cyan/gold/red/other`，只表达当前描边，不据此声明动作合法。
-- `enchantment` 仅在已识别卡牌的原生附魔图标当前可见且与模型身份一致时提供。`name` 是图标身份的英语名称；计数标签可读时才提供整数 `amount`，不以内部 Amount 补齐；`dimmed` 表示图标当前使用原生置灰材质，不是未来效果或可打出性判断。没有可见附魔、未知/锁定卡牌、图标隐藏或视口外时 full 返回 enchantment:null，default/summary 省略普通空值。附魔正文不进入基础观察，仍由手牌完整详情的共享提示提供。来源与边界验证见[卡面附魔记录](../research/2026-11-01-card-enchantments.md)。
+- `enchantment` 仅在已识别卡牌的原生附魔图标当前可见且与模型身份一致时提供。`name` 是图标身份的英语名称；计数标签可读时才提供整数 `amount`，不以内部 Amount 补齐；`dimmed` 表示图标当前使用原生置灰材质，不是未来效果或可打出性判断。没有可见附魔、未知/锁定卡牌、图标隐藏或视口外时 full 返回 enchantment:null，default/summary 省略普通空值。附魔正文不进入基础观察，仍由手牌完整详情的共享提示提供。
 - `affliction` 记录已识别卡牌当前实际显示的 Affliction 覆盖外观，仅有英语 `name`，不补内部层数或置灰字段；可与附魔共存。无可读覆盖时 full 为 null，default/summary 省略普通空值。隐藏、透明、离屏及未知／锁定牌均不提供身份。
 - [手牌详情调用](hand-inspection.md) 一次返回全部当前可见手牌及其效果，沿用这些 ID；基础观察仍不输出完整效果、关键词或目标规则。
 
@@ -244,6 +244,6 @@ python3 scripts/run_roundtrip.py --windowed --capture --check-observation
 python3 -m tests.game.verifiers.verify_roundtrip --ipc-dir .tmp/roundtrip/ipc --report .tmp/roundtrip/player-format-roundtrip.json --observation-output .tmp/player-observation-v3.json
 ```
 
-独立测试入口创建铁甲战士临时战斗并关闭该测试存档的教学。截图和布局、临时 UI 扰动检查仅由测试标志启用；正常游戏不启用测试环境变量。基础采样的历史验证见 [实施说明](../research/2026-10-29-player-observation-plan.md)，更早的图形验证见 [历史记录](../research/2026-10-29-visible-combat-validation.md)。
+独立测试入口创建铁甲战士临时战斗并关闭该测试存档的教学。截图和布局、临时 UI 扰动检查仅由测试标志启用；正常游戏不启用测试环境变量。
 
 原生采样由 GameObservation.Capture 统一管理同步与代次，ObservationSnapshot 同时持有 JSON、令牌及原生身份；详情共用该快照的上下文。公开格式不因此增加私有元数据，见[MCP 成功上下文](mcp.md#成功结果的场景上下文)。占卜的图片需求由响应选项控制，不参与逻辑令牌计算，见[占卜接口](divination.md#工具与图像)。

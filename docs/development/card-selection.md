@@ -4,11 +4,11 @@
 
 版本与依赖基线见[项目 README](../../README.md#当前版本与前提)。
 
-[搜刮工具](rewards.md) 负责打开奖励入口，这些接口操作已经打开的原生选牌界面，不负责点击事件选项；[出牌工具](card-play.md) 和 [药水工具](potion-actions.md) 可触发后续选择。通用接口依据见 [选牌设计](../research/2026-10-30-card-selection-design.md)，手牌升级依据见 [补充调研与验证](../research/2026-10-30-hand-upgrade-selection.md)。
+[搜刮工具](rewards.md) 负责打开奖励入口，这些接口操作已经打开的原生选牌界面，不负责点击事件选项；[出牌工具](card-play.md) 和 [药水工具](potion-actions.md) 可触发后续选择。
 
 ## 观察与信息范围
 
-`get_observation`、动作回执和 `inspect_selection` 中的 `scene` 均表示同一个底层房间或战斗，不随选牌类型改变。例如涅奥牌包选择仍为 `scene:"ancient"`，火堆锻造仍为 `scene:"rest_site"`；当前选择由 `selection.type/status` 表达。`inspect_selection` 默认只扩展当前选择的详情；显式 `view_upgrades` 可切换当前页的升级复选框，不打开其他页面。[一致性验证记录](../research/2026-11-01-selection-scene.md)包含底层场景的验证范围。
+`get_observation`、动作回执和 `inspect_selection` 中的 `scene` 均表示同一个底层房间或战斗，不随选牌类型改变。例如涅奥牌包选择仍为 `scene:"ancient"`，火堆锻造仍为 `scene:"rest_site"`；当前选择由 `selection.type/status` 表达。`inspect_selection` 默认只扩展当前选择的详情；显式 `view_upgrades` 可切换当前页的升级复选框，不打开其他页面。
 
 底层文件及 MCP full 的 `selection` 在没有选择时为 `null`；有选择时包含：
 
@@ -64,7 +64,7 @@
 {"errors": [{"code": "cards_not_in_selection", "card_ids": [80, 70]}]}
 ```
 
-此时 MCP `isError` 为 `false`，客户端须检查 `errors`；没有无效 ID 时省略它。参数校验与 `inspect_hand` 相同：ID 为 0 至 2147483647 的整数，数组元素不接受布尔值、浮点数、字符串或 `null`；筛选参数本身可为 `null`，等同于省略。空筛选和混合错误仍验证完整底层详情并刷新动作许可；原生读取失败保持顶层 `error`，不转换为卡牌缺失。测试范围见[筛选实现记录](../research/2026-11-02-selection-filters.md)。
+此时 MCP `isError` 为 `false`，客户端须检查 `errors`；没有无效 ID 时省略它。参数校验与 `inspect_hand` 相同：ID 为 0 至 2147483647 的整数，数组元素不接受布尔值、浮点数、字符串或 `null`；筛选参数本身可为 `null`，等同于省略。空筛选和混合错误仍验证完整底层详情并刷新动作许可；原生读取失败保持顶层 `error`，不转换为卡牌缺失。
 
 ## 候选升级预览
 
@@ -74,7 +74,7 @@
 
 当前没有可操作的升级复选框时，保留当前数据并附 `errors:[{"code":"upgrade_view_unavailable"}]`，MCP `isError:false`。若同时有筛选错误，两项依次合并；仍按本次 `preset`、`card_ids` 返回有效数据。不传该参数不会产生此错误。选择已被隐藏或切换时仍返回顶层 `illegal_action`，不返回隐藏候选。
 
-标准库客户端可使用 `inspect_selection --view-upgrades` 或 `--no-view-upgrades`。实现依据和验证范围见[选牌升级预览记录](../research/2026-11-02-selection-upgrades.md)。
+标准库客户端可使用 `inspect_selection --view-upgrades` 或 `--no-view-upgrades`。
 
 ## 操作
 
@@ -99,7 +99,7 @@
 | 佩尔之翼 `PaelsWing` | `Sacrifice` | 消耗这一份卡牌奖励，不加入卡牌；每两次献祭由原生流程获得遗物 |
 | 浮木 `Driftwood` | `Reroll` | 当前奖励重新生成候选，不加入卡牌；每份奖励可重掷一次，使用后按钮消失，跳过后重新打开同一奖励也不恢复次数 |
 
-重掷后的卡牌使用新的当前候选 ID；从观察或详情读取后操作，不复用旧候选或已经消失的替代按钮。献祭获得遗物时，普通完成还等待遗物入栏和佩尔之翼的计数动画结束；遇到原生后续选择仍先返回输入边界，不等待依赖选择的父任务。分别持有两个遗物时的实测、截图及组合边界见[验证记录](../research/2026-11-01-reward-alternatives.md)。
+重掷后的卡牌使用新的当前候选 ID；从观察或详情读取后操作，不复用旧候选或已经消失的替代按钮。献祭获得遗物时，普通完成还等待遗物入栏和佩尔之翼的计数动画结束；遇到原生后续选择仍先返回输入边界，不等待依赖选择的父任务。
 
 ## 手牌升级
 

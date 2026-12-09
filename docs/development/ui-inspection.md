@@ -31,7 +31,7 @@ summary 可先列出可查询来源，再用 default 加 sources 读取所需正
 
 ## 返回格式
 
-成功结果包含 `scene`、`screen`、`hover_tips`，场景与页面遵循[统一上下文](observation.md#场景上下文)，与同一画面的基础观察一致。选牌切回战场时另有 `notes.selection`，提示返回选择界面完成选牌。以下仅为单条帮助的结构片段，完整实测示例见[界面工具核验记录](../research/2026-11-03-inspect-ui-review.md#修复后示例与验证入口)：
+成功结果包含 `scene`、`screen`、`hover_tips`，场景与页面遵循[统一上下文](observation.md#场景上下文)，与同一画面的基础观察一致。选牌切回战场时另有 `notes.selection`，提示返回选择界面完成选牌。以下为单条帮助的结构片段：
 
 ```json
 {
@@ -73,4 +73,4 @@ summary 可先列出可查询来源，再用 default 加 sources 读取所需正
 python3 -m tests.game.verifiers.verify_ui --ipc-dir .tmp/live/ipc --output .tmp/live/ui-inspection.json --report .tmp/live/ui-inspection-check.json
 ```
 
-独立实例的 `run_roundtrip.py --windowed --capture --check-ui` 另检查原生可见性、英语文本和缓存不变；不用于正式游戏。早期实现见[实施记录](../research/2026-10-29-ui-inspection-plan.md)，充能球边界见[球槽核对](../research/2026-11-01-capacity-and-orbs.md)。历史未测项不直接代表当前验证范围。
+独立实例的 `run_roundtrip.py --windowed --capture --check-ui` 另检查原生可见性、英语文本和缓存一致性。充能球的位置与来源路径见[充能球顺序](combatant-inspection.md#充能球顺序)。

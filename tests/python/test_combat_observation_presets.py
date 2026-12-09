@@ -16,7 +16,7 @@ from tests.python.test_action_observations import Client
 from tests.python.test_divination import DivinationClient
 
 
-EXAMPLES = Path(__file__).resolve().parents[2] / 'docs/research/2026-11-02-get-observation-examples'
+EXAMPLES = Path(__file__).resolve().parents[1] / 'data/observation/combat'
 
 
 def sample(name='combat'):

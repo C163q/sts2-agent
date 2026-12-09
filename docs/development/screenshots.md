@@ -103,4 +103,4 @@ python3 scripts/run_roundtrip.py --work-dir .tmp/screenshot-check/headless-game
 STS2_AGENT_VERIFY_IPC_DIR="$PWD/.tmp/screenshot-check/headless-game/ipc" .tmp/mcp-venv/bin/python -m tests.game.verifiers.verify_screenshots --scenario headless --report .tmp/screenshot-check/headless/evidence.json
 ```
 
-menu场景使用同样的显式IPC约定和独立图形实例。当前验证结果及限制见[截图恢复实施记录](../research/2026-11-08-screenshot-recovery-implementation.md)；旧[审阅基线](../research/2026-11-08-capture-screenshot-development-notes.md)和[早期验证](../research/2026-10-30-screenshots-validation.md)保留其原始范围。
+menu场景使用同样的显式IPC约定和独立图形实例。

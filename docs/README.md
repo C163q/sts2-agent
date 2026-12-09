@@ -11,8 +11,10 @@
 | [文档规范](documentation.md) | 可跨项目复用的文档编写与维护规则 |
 | [开发与接口文档](development/README.md) | 持续维护构建、配置、Mod 加载、工具协议、错误语义及开发验证流程 |
 | [可见信息边界](observation.md) | 游戏观察的信息范围与取舍原则 |
-| `docs/research/` | 带日期的调查、规格、计划、审阅与验证记录，保留任务要求、证据、适用版本和未验证事项 |
-| `docs/superpowers/` | 按任务编写的设计规格与实施计划 |
+| `docs/research/` | 仍有效的调研、审阅与验证记录 |
+| `docs/superpowers/` | 仍有效的设计规格与实施计划 |
+
+任务结束后，现行规则同步到对应指南，阶段性文档及其附件移入本地 `docs/archive/`，详见[文档生命周期](documentation.md#文档的生命周期)。自动验证使用的固定数据归入 `tests/data/`。
 
 当前兼容版本统一见[项目 README](../README.md#当前版本与前提)。任务记录注明各自的核对版本。
 

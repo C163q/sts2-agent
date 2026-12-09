@@ -2,7 +2,7 @@
 
 版本与依赖基线见[项目 README](../../README.md#当前版本与前提)。
 
-使用及丢弃均提交原生动作；游戏负责扣除药水、效果、记录和触发。依据见 [源码核对](../research/2026-10-30-potion-actions.md)。
+使用及丢弃均提交原生动作；游戏负责扣除药水、效果、记录和触发。
 
 含 null 的字段说明与示例按 full 表达；默认输出的空值处理见[公共预设](mcp.md#输出预设)。
 
@@ -86,10 +86,10 @@ queued 停在当前 choice_required，可以继续选牌或丢弃其他合法槽
 .tmp/mcp-venv/bin/python -m tests.game.verifiers.verify_potion_actions --scenario basic --report .tmp/roundtrip/potion-basic.json
 ```
 
-测试场景只在独立测试模式配置初始状态，不能用于正式对局。标准库客户端提供 `inspect_targets --potion-slot 0`、`use_potion --potion-slot 0 --target-id 2 --expected-state <令牌>` 和 `discard_potion --potion-slot 0 --expected-state <令牌>`；均须传 `--ipc-dir`。MCP 内部管理令牌。实际通过范围及限制见 [验证记录](../research/2026-10-30-potion-actions-validation.md)。
+测试场景只在独立测试模式配置初始状态，不能用于正式对局。标准库客户端提供 `inspect_targets --potion-slot 0`、`use_potion --potion-slot 0 --target-id 2 --expected-state <令牌>` 和 `discard_potion --potion-slot 0 --expected-state <令牌>`；均须传 `--ipc-dir`。MCP 内部管理令牌。
 
 商店观察可显示恶臭药水当前 `usable_here` 提示及实际 `bouncing` 状态。商品页须先用 `close_shop` 关闭，原生目标才可用；假商人触发战斗时，等待新战斗可行动或选择边界，详见[商店接口](shop.md#恶臭药水与假商人)。
 
-[药水动作 GUI 清单](../../tests/game/data/gui_suite_potion_recovery.json)验证明确拒绝后的直接继续、单槽交互、可见使用／获得事件、隐藏边界及地图中的连续用药。实际通过范围、独立审查与完整返回见[修复验证记录](../research/2026-11-05-potion-actions-implementation.md)。
+[药水动作 GUI 清单](../../tests/game/data/gui_suite_potion_recovery.json)验证明确拒绝后的直接继续、单槽交互、可见使用／获得事件、隐藏边界及地图中的连续用药。
 
-[丢弃排队 GUI 清单](../../tests/game/data/gui_suite_potion_discard_queue.json)核对请求状态、实际事件、选择续接与重复提交；原生问题及已确认契约见[丢弃药水审阅](../research/2026-11-05-discard-potion-review.md)。
+[丢弃排队 GUI 清单](../../tests/game/data/gui_suite_potion_discard_queue.json)核对请求状态、实际事件、选择续接与重复提交。
