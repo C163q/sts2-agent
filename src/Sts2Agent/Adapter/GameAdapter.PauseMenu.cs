@@ -42,9 +42,9 @@ internal sealed partial class GameAdapter
         var openedConfirmation = option == "abandon" ? EventConfirmation.Current : null;
         string? Boundary()
         {
-            if (option == "save_and_quit" && NGame.Instance?.MainMenu is { } main
-                && !main.SubmenuStack.SubmenusOpen && VisibleUi.Shown(main) && !RunUi.Transitioning())
-                return NModalContainer.Instance?.OpenModal == null ? "action_completed" : "manual_input_required";
+            if (option == "save_and_quit" && MainMenuView.Current is { View: MainMenuView.RootView } main)
+                return NModalContainer.Instance?.OpenModal != null ? "manual_input_required"
+                    : MainMenuView.Status(main) == "visible" ? "action_completed" : null;
             if (!ReferenceEquals(run, RunManager.Instance.DebugOnlyGetState()))
                 return option == "save_and_quit" && !RunManager.Instance.IsInProgress ? null : "interrupted";
             var modal = NModalContainer.Instance?.OpenModal;

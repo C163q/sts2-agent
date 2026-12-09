@@ -35,6 +35,7 @@ from sts2_mcp.output.event_presets import EVENT_SCHEMA
 from sts2_mcp.output.confirmation_details import CONFIRMATION_SCHEMA
 from sts2_mcp.output.divination_details import TOOL_SCHEMA, DIVINE_SCHEMA
 
+from sts2_mcp.output.main_menu import OPTION_SCHEMA as MAIN_MENU_SCHEMA
 from sts2_mcp.output.character_select import CHARACTER_SCHEMA, ASCENSION_SCHEMA, OPTION_SCHEMA as CHARACTER_SELECT_OPTION_SCHEMA
 from sts2_mcp.output.pause_menu import OPTION_SCHEMA as PAUSE_MENU_OPTION_SCHEMA
 
@@ -107,7 +108,7 @@ SPECS = (
     ToolSpec(
         name='inspect_run_result',
         schema=RESULT_INSPECTION_SCHEMA,
-        description='Read the current result or associated unlock page. summary keeps names and tip titles without effect text; not_ready marks an updating display.',
+        description='Read the current run result, Timeline, or unlock page. summary keeps names and tip titles without effect text; not_ready marks an updating display.',
         annotations=read_only,
         category='inspection',
         effect='read',
@@ -120,7 +121,7 @@ SPECS = (
     ToolSpec(
         name='run_result_option',
         schema=RESULT_OPTION_SCHEMA,
-        description='Click one enabled result button or timeline entry. Stops at the next page; only scene=main_menu confirms return to menu.',
+        description='Click one enabled result or Timeline option, including Back when offered. Stops at the next page.',
         annotations=action,
         category='action',
         effect='action',
@@ -146,6 +147,18 @@ SPECS = (
         reader='transition_details:end_turn_details',
         parser='map_details:travel_arguments',
         parser_operation=False),
+    ToolSpec(
+        name='main_menu_option',
+        schema=MAIN_MENU_SCHEMA,
+        description='Click an enabled main menu option: continue a local single-player save, open Singleplayer or Timeline, choose Standard, or go back from the single-player menu.',
+        annotations=action,
+        category='action',
+        effect='action',
+        requires_permission=True,
+        returns_transition=True,
+        records_events=False,
+        reader='transition_details:end_turn_details',
+        unsubmitted_rejection_unchanged=True),
     ToolSpec(
         name='select_character',
         schema=CHARACTER_SCHEMA,

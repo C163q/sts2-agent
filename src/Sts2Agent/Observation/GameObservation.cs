@@ -148,12 +148,13 @@ internal sealed class GameObservation
         var actions = availableTools(scene, map, epilogue, ending, selection);
         string visibility = ObservationContext.Visibility(scene, map, epilogue, ending);
         if (ending != null) selection = null;
-        var screen = ObservationContext.Screen(scene, visibility, map != null);
+        var menu = scene == "main_menu" && ending == null ? MainMenuView.Current : null;
+        var screen = ObservationContext.Screen(scene, visibility, map != null, ending, menu);
         var combatants = scene == "combat" && CombatObservation.Status() == "visible"
             ? observation.Combatants(player) : null;
         JsonObject body = JsonSerializer.SerializeToNode(new
         {
-            schema_version = 53, language = "en", session, combat_generation = combatGeneration, ui_generation = uiGeneration, potion_generation = potionGeneration,
+            schema_version = 54, language = "en", session, combat_generation = combatGeneration, ui_generation = uiGeneration, potion_generation = potionGeneration,
             rest_site_generation = restSiteGeneration, treasure_generation = treasureGeneration,
             reward_generation = rewardInspection.Generation, shop_generation = shopInspection.Generation, ancient_generation = ancientInspection.Generation,
             event_generation = eventInspection.Generation,
@@ -176,9 +177,13 @@ internal sealed class GameObservation
             divination = ending == null ? DivinationInspection.Read() : null,
             confirmation = ending == null ? EventConfirmation.Read() : null,
             epilogue = ending == null ? EpilogueInspection.Read() : null,
-            run_result = runResultInspection.Read(),
+            run_result = ending is { FromMainMenu: false } ? runResultInspection.Read() : null,
             available_actions = actions
         })!.AsObject();
+        if (menu != null)
+            body["main_menu"] = JsonSerializer.SerializeToNode(MainMenuView.Read(menu));
+        if (ending is { FromMainMenu: true })
+            body[ending.Field] = JsonSerializer.SerializeToNode(runResultInspection.Read());
         if (characterSelect != null)
             body[CharacterSelectView.View] = JsonSerializer.SerializeToNode(CharacterSelectView.Read(characterSelect));
         if (PauseMenuView.Read() is { } pauseMenu)

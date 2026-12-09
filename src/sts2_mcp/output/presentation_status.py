@@ -5,7 +5,7 @@ PAGE_CONTEXTS = {
     'event': ('event', None), 'ancient': ('ancient', None), 'shop': ('shop', None),
     'treasure': ('treasure', None), 'rest_site': ('rest_site', None), 'rewards': ('rewards', None),
     'divination': ('event', 'divination'), 'epilogue': ('epilogue', 'epilogue'),
-    'run_result': ('run_result', 'run_result'),
+    'run_result': ('run_result', 'run_result'), 'timeline': ('main_menu', 'timeline'),
 }
 
 

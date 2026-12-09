@@ -1,8 +1,22 @@
-# 单人角色选择
+# 主菜单与单人角色选择
 
-在游戏中打开单人标准模式的选角页后，调用 `get_observation`。新档案可从主菜单的单人入口直接进入。有对局记录时，从单人模式菜单选择标准模式。
+## 主菜单与单人模式
 
-## 读取和操作
+调用 `get_observation` 读取当前菜单。主界面和单人模式菜单的 `scene` 都是 `main_menu`，`screen.view` 分别为 `main_menu` 和 `singleplayer`。停留在这两级菜单时，观察与动作回执都提供 `main_menu.status` 和 `main_menu.options`。按钮可见时返回 `id`、英文 `text` 和 `enabled`。动画或弹窗期间按页面状态等待或处理弹窗，再重新观察。
+
+| `main_menu_option` 的 `option_id` | 原生行为 |
+| --- | --- |
+| `singleplayer` | 在主菜单选择单人模式。新档案会直达选角页，有对局记录时会打开单人模式菜单 |
+| `continue` | 通过主菜单续玩当前档案中的单人存档，回执等待进入游戏画面。多人存档使用原生单独入口 |
+| `timeline` | 从主菜单打开时间线，当前页使用 `screen.view: "timeline"` |
+| `standard` | 从单人模式菜单进入标准模式的选角页 |
+| `back` | 从单人模式菜单回主菜单 |
+
+按钮何时可用由游戏决定。游戏存有一局单人游戏时，会改为显示继续入口。有待揭晓章节时，游戏可以暂时禁用单人入口。以当前观察的按钮状态为准。
+
+从主菜单打开时间线后的 `scene` 为 `main_menu`，`get_observation` 和 `inspect_run_result` 返回 `timeline`。按 [时间线与章节规则](run-ending.md#结算观察run_result) 用 `run_result_option` 点击已启用的教程、章节、确认与返回选项。时间线的返回按钮可能要等本次待揭晓章节处理完成才可用。
+
+## 角色选择
 
 选角页使用 `scene: "main_menu"` 和 `screen.view: "character_select"`。基础观察的 `full`、`default` 和 `summary` 提供 `character_select`：
 
@@ -23,6 +37,6 @@
 
 ## 实现与核对
 
-[CharacterSelectView.cs](../../src/Sts2Agent/Observation/CharacterSelectView.cs) 从原生选角页读取可见控件，与 [GameAdapter.CharacterSelect.cs](../../src/Sts2Agent/Adapter/GameAdapter.CharacterSelect.cs) 共用可用性判断。[Python 契约](../../src/sts2_mcp/output/character_select.py) 校验角色、进阶、按钮和页面上下文。
+[MainMenuView.cs](../../src/Sts2Agent/Observation/MainMenuView.cs) 与 [GameAdapter.MainMenu.cs](../../src/Sts2Agent/Adapter/GameAdapter.MainMenu.cs) 共用原生主菜单和单人子菜单的按钮判定。[CharacterSelectView.cs](../../src/Sts2Agent/Observation/CharacterSelectView.cs) 从原生选角页读取可见控件，与 [GameAdapter.CharacterSelect.cs](../../src/Sts2Agent/Adapter/GameAdapter.CharacterSelect.cs) 共用可用性判断。[Python 契约](../../src/sts2_mcp/output/character_select.py) 校验角色、进阶、按钮和页面上下文。
 
-在兼容基线游戏的隔离实例中，可使用新档案检查锁定角色、首次教程弹窗和返回主菜单，使用已解锁的隔离档案检查随机角色、进阶上下限和确认开局。用 [构建与隔离实例指南](roundtrip.md#启动与验证) 准备运行环境。
+按 [构建与隔离实例指南](roundtrip.md#启动与验证) 准备验证环境。用新档案检查直达选角和首次教程弹窗，用有进度的隔离档案检查标准模式、时间线解锁、随机角色及进阶上下限。分别保留单人和多人存档，核对主菜单继续按钮的显示与续局目标。

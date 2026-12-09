@@ -131,8 +131,11 @@ def observation_details(state):
     from sts2_mcp.output.character_select import validate_character_select
     validate_character_select(state, result)
     from sts2_mcp.output.run_ending_details import validate_ending, result_details, result_summary
-    if state.get('run_result') is not None:
-        result['run_result'] = result_summary(result_details(state['run_result'],
-            require_complete=state.get('schema_version', 0) >= 47), card_mode='face_full')
+    for key in ('run_result', 'timeline'):
+        if state.get(key) is not None:
+            result[key] = result_summary(result_details(state[key],
+                require_complete=state.get('schema_version', 0) >= 47), card_mode='face_full')
+    from sts2_mcp.output.main_menu import validate_main_menu
+    validate_main_menu(state, result)
     return format_game_cards(validate_presentations(validate_ending(result)), shop_mode="face_full", deck_mode='face_full',
                              pile_mode='face_full', selection_mode='face_full', result_mode='face_full')

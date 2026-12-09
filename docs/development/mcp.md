@@ -81,6 +81,7 @@ tool_timeout_sec = 60
 | 地图与选路 | `inspect_map`、`close_map`、`travel_to_node` | [地图查看与选路](map.md) |
 | 常规房间 | `inspect_rewards`、`claim_reward`、`proceed`、`inspect_rest_site`、`choose_rest_option`、`inspect_treasure`、`loot_treasure`、`open_shop`、`inspect_shop`、`buy_item`、`close_shop` | [常规房间](rooms.md)、[前进与跳过](#前进与跳过) |
 | 先古、事件与占卜 | `inspect_ancient`、`choose_ancient_option`、`advance_dialogue`、`inspect_event`、`choose_event_option`、`respond_to_confirmation`、`set_divination_tool`、`divine` | [先古、事件与占卜](events.md) |
+| 主菜单与单人模式 | `main_menu_option` | [主菜单与单人模式](character-selection.md#主菜单与单人模式) |
 | 单人选角 | `select_character`、`adjust_ascension`、`character_select_option` | [单人角色选择](character-selection.md) |
 | 暂停菜单 | `open_pause_menu`、`pause_menu_option`、`respond_to_confirmation` | [暂停菜单](run-ending.md#暂停菜单) |
 | 终章与结算 | `advance_dialogue`、`proceed`、`inspect_run_result`、`run_result_option` | [终章与一局结算](run-ending.md) |
@@ -138,7 +139,8 @@ tool_timeout_sec = 60
 | `transition` | 停止原因 `stop_reason`、完整性 `complete` 与期间事件 `events`，详见[动作结算与事件](transitions.md) |
 | `selection` | 仅当前存在待处理选牌时出现，只含 `type` 和 `status` |
 | `notes` | 适用的界面更新、选牌导航或人工输入提示 |
-| `character_select` | 动作结束时仍在选角页的[当前选择与控件状态](character-selection.md#读取和操作) |
+| `main_menu` | 动作结束时仍在主菜单或单人模式菜单的[当前按钮](character-selection.md#主菜单与单人模式) |
+| `character_select` | 动作结束时仍在选角页的[当前选择与控件状态](character-selection.md#角色选择) |
 | `card_plays` | 连续出牌（`play_cards`）及未完成批次的后续动作回执中的逐张状态 |
 | `potion_discard` | 仅 `discard_potion` 返回的槽位、名称与排队/丢弃状态 |
 | `purchase_result` / `reward_result` | 仅购买商品或领取奖励时返回的具体结果 |

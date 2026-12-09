@@ -20,7 +20,10 @@ namespace Sts2Agent;
 
 internal sealed class RunResultInspection
 {
-    internal sealed record Context(Control Root, string Phase);
+    internal sealed record Context(Control Root, string Phase, bool FromMainMenu = false)
+    {
+        public string Field => FromMainMenu ? "timeline" : "run_result";
+    }
     private bool leavingResult;
     private NGameOverScreen? lastGameOver;
     private Control? lastRoot;
@@ -66,13 +69,14 @@ internal sealed class RunResultInspection
                 if (VisibleUi.Shown(over.GetNodeOrNull<Control>("%DailyRunLeaderboard"))) return new(over, "leaderboard");
                 return new(over, PrivateFields.Read(over, "_isAnimatingSummary") is true || VisibleUi.Descendants<NScoreLine>(over).Any() ? "summary" : "outcome");
             }
-            if (leavingResult && NGame.Instance?.MainMenu?.SubmenuStack.Peek() is NTimelineScreen timeline && VisibleUi.Shown(timeline))
+            if (NGame.Instance?.MainMenu?.SubmenuStack.Peek() is NTimelineScreen timeline && VisibleUi.Shown(timeline))
             {
-                BindTimeline(timeline);
-                if (VisibleUi.Descendants<NTimelineTutorial>(timeline).FirstOrDefault(VisibleUi.Shown) is { } tutorial) return new(tutorial, "tutorial");
-                if (VisibleUi.Descendants<NUnlockScreen>(timeline).LastOrDefault(VisibleUi.Shown) is { } unlock) return new(unlock, "unlock");
-                if (VisibleUi.Descendants<NEpochInspectScreen>(timeline).FirstOrDefault(VisibleUi.Shown) is { } epoch) return new(epoch, "epoch");
-                return new(timeline, "timeline");
+                if (leavingResult) BindTimeline(timeline);
+                bool fromMainMenu = !leavingResult;
+                if (VisibleUi.Descendants<NTimelineTutorial>(timeline).FirstOrDefault(VisibleUi.Shown) is { } tutorial) return new(tutorial, "tutorial", fromMainMenu);
+                if (VisibleUi.Descendants<NUnlockScreen>(timeline).LastOrDefault(VisibleUi.Shown) is { } unlock) return new(unlock, "unlock", fromMainMenu);
+                if (VisibleUi.Descendants<NEpochInspectScreen>(timeline).FirstOrDefault(VisibleUi.Shown) is { } epoch) return new(epoch, "epoch", fromMainMenu);
+                return new(timeline, "timeline", fromMainMenu);
             }
             return null;
         }
@@ -83,6 +87,7 @@ internal sealed class RunResultInspection
         if (leavingResult && NGame.Instance?.MainMenu is { } menu && !menu.SubmenuStack.SubmenusOpen
             && !RunUi.Transitioning()) Finished();
         var current = Current;
+        if (current == null) epochIds.Clear();
         if (!ReferenceEquals(lastRoot, current?.Root)) { lastRoot = current?.Root; Generation++; }
         if (current?.Root is NTimelineScreen timeline)
             foreach (var slot in VisibleUi.Descendants<NEpochSlot>(timeline).Where(VisibleUi.Shown))
@@ -216,7 +221,7 @@ internal sealed class RunResultInspection
         if (context == null) return NGame.Instance?.MainMenu != null
             ? "No run result is associated with this menu. Use get_observation to read the current screen."
             : "No run result page is available. Use get_observation to continue the current run.";
-        if (!singleplayer) return "Run result access requires a local single-player result.";
+        if (!context.FromMainMenu && !singleplayer) return "Run result access requires a local single-player result.";
         if (NModalContainer.Instance?.OpenModal != null) return "Resolve the covering dialog before using the run result.";
         if (CardDetailView.IsOpen || VisibleUi.Shown(NGame.Instance?.InspectRelicScreen))
             return "Close the native card or relic details panel before using the run result.";

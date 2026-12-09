@@ -50,8 +50,9 @@ def format_game_cards(payload, *, shop_mode="face_full", deck_mode='full', pile_
             for side in ('before', 'after'):
                 if pair[side] is not None:
                     pair[side] = format_card(pair[side], selection_mode)
-    if payload.get('run_result') is not None:
-        payload['run_result']['cards'] = cards(payload['run_result']['cards'], result_mode)
+    for key in ('run_result', 'timeline'):
+        if payload.get(key) is not None:
+            payload[key]['cards'] = cards(payload[key]['cards'], result_mode)
     for item in (payload.get('shop') or {}).get('items') or []:
         if item['kind'] == 'card':
             item['card'] = format_card(item['card'], shop_mode)

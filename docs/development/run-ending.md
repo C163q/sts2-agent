@@ -62,7 +62,7 @@ STS2_AGENT_VERIFY_IPC_DIR="$PWD/.tmp/pause-save/game/ipc" .tmp/mcp-venv/bin/pyth
 
 ## 结算观察（`run_result`）
 
-`run_result` 按当前所处阶段展示已经显现的内容，不提前公开后页数据：
+结算后的观察以 `run_result` 展示当前阶段。通过 [主菜单](character-selection.md#主菜单与单人模式) 打开的时间线使用相同结构，字段名为 `timeline`。两条入口共用 `inspect_run_result` 和 `run_result_option`。
 
 | 字段 | 含义 |
 | --- | --- |

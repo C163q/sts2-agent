@@ -121,12 +121,18 @@ internal sealed partial class GameAdapter
                 return ["respond_to_confirmation"];
             return PauseMenuView.Current is { } menu && PauseMenuView.CanChoose(menu) ? ["pause_menu_option"] : [];
         }
+        if (ending == null && scene == "main_menu")
+        {
+            if (MainMenuView.Current is not { } mainMenu) return [];
+            if (MainMenuView.CanChoose(mainMenu)) actions.Add(MainMenuView.Action);
+            if (testMode && mainMenu.View == MainMenuView.RootView && !RunManager.Instance.IsInProgress)
+                actions.Add("start_test_combat");
+            return actions;
+        }
         if (EndTurnUnavailableReason() == null)
             actions.Add("end_turn");
         if (CanPlayCards() && STS2RitsuLib.RitsuLibFramework.IsActive)
         { actions.Add("play_card"); actions.Add("play_cards"); }
-        if (testMode && scene == "main_menu" && !RunManager.Instance.IsInProgress)
-            actions.Add("start_test_combat");
         if (scene == "combat" && CombatObservation.Status() != "visible")
             actions.Clear();
         if (selection is { Status: "visible" } && RunManager.Instance.IsSingleplayerOrFakeMultiplayer)

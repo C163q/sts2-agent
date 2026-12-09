@@ -4,9 +4,12 @@ from sts2_mcp.output.contracts.endings import OPTION, RESULT, EPILOGUE, PHASES, 
 import re
 
 
+TIMELINE_PHASES = {'timeline', 'epoch', 'unlock', 'tutorial'}
+
+
 OPTION_SCHEMA = {'type': 'object', 'properties': {'option_id': {
     'type': 'string', 'minLength': 1, 'pattern': r'^[a-z][a-z0-9_]*(?::[0-9]+)?$',
-    'description': 'An enabled run_result.options[].id from get_observation or inspect_run_result; use the exact offered value.',
+    'description': 'An enabled option ID from run_result.options or timeline.options.',
 }},
                  'required': ['option_id'], 'additionalProperties': False}
 
@@ -138,7 +141,8 @@ def result_preset(payload, preset):
     if 'error' in payload or preset != 'summary': return payload
     from sts2_mcp.output.null_fields import apply_preset
     result = dict(payload)
-    result['run_result'] = result_summary(payload['run_result'])
+    key = 'timeline' if 'timeline' in payload else 'run_result'
+    result[key] = result_summary(payload[key])
     notes = dict(result.get('notes', {}))
     notes.pop('hover_tips_unavailable', None)
     if notes: result['notes'] = notes
@@ -156,26 +160,33 @@ def epilogue_details(value):
 
 
 def validate_ending(result):
-    for key in ('epilogue', 'run_result'):
+    for key in ('epilogue', 'run_result', 'timeline'):
         if result.get(key) is None:
             if result['scene'] == key or result['screen'].get('view') == key:
                 raise ValueError('Missing ending screen.')
             continue
         result[key] = epilogue_details(result[key]) if key == 'epilogue' else result_details(result[key])
         value = result[key]
-        if result['scene'] != key: raise ValueError('Ending scene mismatch.')
+        scene = 'main_menu' if key == 'timeline' else key
+        if result['scene'] != scene: raise ValueError('Ending scene mismatch.')
+        if key == 'timeline' and (value['phase'] not in TIMELINE_PHASES
+                                  or result.get('top_bar') is not None
+                                  or result['screen'].get('view') != 'timeline'
+                                  or value['status'] == 'covered' and result['screen']['status'] != 'covered'):
+            raise ValueError('Invalid Timeline context.')
         if key == 'run_result' and 'inspect_ui' in result['available_actions'] and result.get('top_bar') is None:
             raise ValueError('Result UI help has no exposed top bar.')
         if value['status'] in {'visible', 'not_ready'}:
             if result['screen'] != {'status': 'visible', 'view': key}: raise ValueError('Ending screen mismatch.')
-            if key == 'run_result':
+            if key in {'run_result', 'timeline'}:
                 if any(result.get(k) is not None for k in ('turn', 'player', 'enemies', 'buttons', 'event',
-                        'selection', 'rewards', 'shop', 'treasure', 'rest_site', 'ancient', 'divination', 'confirmation', 'map')):
+                        'selection', 'rewards', 'shop', 'treasure', 'rest_site', 'ancient', 'divination', 'confirmation', 'map', 'main_menu', 'character_select')):
                     raise ValueError('Exposed underlying result contents.')
                 if result.get('top_bar') is not None and not (set(TOP_BAR) - {'relic_count'}) <= result['top_bar'].keys():
                     raise ValueError('Incomplete result top bar.')
                 enabled = any(o['enabled'] for o in value['options'])
-                tools = {'inspect_run_result', 'inspect_potions', 'inspect_relics', 'inspect_ui'}
+                tools = {'inspect_run_result'}
+                if key == 'run_result': tools |= {'inspect_potions', 'inspect_relics', 'inspect_ui'}
                 if value['status'] == 'visible': tools.add('run_result_option')
                 if value['status'] == 'visible' and value['phase'] == 'history': tools.add('inspect_card_detail')
                 if any(a not in tools for a in result['available_actions']) \
@@ -198,7 +209,7 @@ def validate_ending(result):
                         and set(result['available_actions']) <= {
                             'inspect_deck', 'close_card_view', 'inspect_map', 'inspect_potions', 'inspect_relics', 'inspect_ui'})):
             raise ValueError('Covered or unready ending actions.')
-    if 'run_result_option' in result['available_actions'] and result.get('run_result') is None:
+    if 'run_result_option' in result['available_actions'] and not any(result.get(key) for key in ('run_result', 'timeline')):
         raise ValueError('Missing result actions.')
     return result
 
@@ -206,12 +217,16 @@ def validate_ending(result):
 def inspect_result_details(state):
     from sts2_mcp.output.scene_context import scene_context
     context = scene_context(state)
-    if context != {'scene': 'run_result', 'screen': {'status': 'visible', 'view': 'run_result'}}:
+    key = context['screen'].get('view')
+    scenes = {'run_result': 'run_result', 'timeline': 'main_menu'}
+    if key not in scenes or context != {'scene': scenes[key], 'screen': {'status': 'visible', 'view': key}}:
         raise ValueError('Invalid run result inspection context.')
-    value = result_details(state['run_result'], full=True, require_complete=state.get('schema_version', 0) >= 47)
-    if value['status'] not in {'visible', 'not_ready'}:
+    value = result_details(state[key], full=True, require_complete=state.get('schema_version', 0) >= 47)
+    if (value['status'] not in {'visible', 'not_ready'}
+            or key == 'timeline' and value['phase'] not in TIMELINE_PHASES):
         raise ValueError('Result details are unavailable.')
-    result = {**context, 'run_result': value}
-    unavailable = state['run_result'].get('unavailable_hover_sources', [])
-    if unavailable: result['unavailable_hover_sources'] = list(unavailable)
+    result = {**context, key: value}
+    unavailable = state[key].get('unavailable_hover_sources', [])
+    if unavailable:
+        result['unavailable_hover_sources'] = [key + path.removeprefix('run_result') for path in unavailable]
     return result

@@ -50,7 +50,9 @@ async def verify(args):
                 deadline = time.monotonic() + 30
                 while True:
                     data = await call('get_observation')
-                    if set(data['available_actions']) & GAME_ACTIONS or data['scene'] == 'main_menu': return data
+                    if set(data['available_actions']) & GAME_ACTIONS \
+                            or data['scene'] == 'main_menu' and data['screen']['status'] == 'visible':
+                        return data
                     assert time.monotonic() < deadline, data
                     await asyncio.sleep(.25)
             def complete(data):
@@ -153,20 +155,19 @@ async def verify(args):
                 if args.external_back and option['id'] == 'back':
                     response = await asyncio.to_thread(raw.call, 'external_back_test_result')
                     assert response['ok'], response
-                    assert (await call('get_observation'))['scene'] == 'main_menu'
-                    response = await asyncio.to_thread(raw.call, 'reopen_test_timeline')
-                    assert response['ok'], response
+                    root_menu = await ready()
+                    assert root_menu['scene'] == 'main_menu' and root_menu['screen']['view'] == 'main_menu', root_menu
+                    opened = await call('main_menu_option', {'option_id': 'timeline'}); complete(opened)
                     reopened = await call('get_observation')
-                    assert reopened['scene'] == 'main_menu' and reopened.get('run_result') is None, reopened
-                    await call('run_result_option', {'option_id': 'back'}, error='illegal_action')
-                    response = await asyncio.to_thread(raw.call, 'close_test_timeline')
-                    assert response['ok'], response
-                    data = await call('get_observation')
+                    assert reopened['scene'] == 'main_menu' and reopened['screen']['view'] == 'timeline', reopened
+                    assert reopened['timeline']['phase'] == 'timeline' and reopened.get('run_result') is None, reopened
+                    data = await observe_after_action(call, await call('run_result_option', {'option_id': 'back'}))
                     break
                 data = await observe_after_action(call, await call('run_result_option', {'option_id': option['id']})); complete(data)
-            assert data['scene'] == 'main_menu' and data['available_actions'] == [], data
+            assert data['scene'] == 'main_menu' and data['screen']['view'] == 'main_menu', data
+            assert 'main_menu_option' in data['available_actions'], data
             await capture('06-main-menu')
-            await call('run_result_option', {'option_id': 'continue'}, error='illegal_action' if args.external_back else 'observation_required')
+            await call('run_result_option', {'option_id': 'continue'}, error='illegal_action')
             print(json.dumps({'scenario': args.scenario, 'calls': len(evidence), 'unlock_phases': phases, 'returned_to_menu': True}))
 
 

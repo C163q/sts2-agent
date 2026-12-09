@@ -8,7 +8,9 @@ namespace Sts2Agent;
 internal static class ObservationContext
 {
     public static string Scene(RunResultInspection.Context? ending, EpilogueInspection.Context? epilogue) =>
-        ending != null ? "run_result" : epilogue != null ? "epilogue" : CombatManager.Instance.IsInProgress ? "combat"
+        ending is { FromMainMenu: false } ? "run_result"
+        : NGame.Instance?.MainMenu != null ? "main_menu"
+        : epilogue != null ? "epilogue" : CombatManager.Instance.IsInProgress ? "combat"
         : RewardInspection.Current != null ? "rewards"
         : RestSiteInspection.Current != null ? "rest_site"
         : TreasureInspection.Current != null ? "treasure"
@@ -16,7 +18,7 @@ internal static class ObservationContext
         : ShopInspection.Current != null ? "shop"
         : EventInspection.Current != null ? "event"
         : RunManager.Instance.DebugOnlyGetState()?.CurrentRoom is MapRoom ? "map"
-        : NGame.Instance?.MainMenu != null ? "main_menu" : "unrecognized";
+        : "unrecognized";
 
     public static string Visibility(string scene, object? map,
         EpilogueInspection.Context? epilogue, RunResultInspection.Context? ending)
@@ -37,7 +39,8 @@ internal static class ObservationContext
         return status;
     }
 
-    public static Dictionary<string, string> Screen(string scene, string status, bool mapVisible)
+    public static Dictionary<string, string> Screen(string scene, string status, bool mapVisible,
+        RunResultInspection.Context? ending, MainMenuView.Page? menu)
     {
         if (CardDetailView.Current != null) return new() { ["status"] = "covered", ["view"] = "card_detail" };
         if (EventConfirmation.Current is { } confirmation && EventConfirmation.FromPauseMenu(confirmation))
@@ -46,6 +49,10 @@ internal static class ObservationContext
             return new() { ["status"] = "covered", ["view"] = "pause_menu" };
         if (CharacterSelectView.Current is { } characterSelect)
             return new() { ["status"] = CharacterSelectView.Status(characterSelect), ["view"] = CharacterSelectView.View };
+        if (menu != null)
+            return new() { ["status"] = MainMenuView.Status(menu), ["view"] = menu.View };
+        if (ending is { FromMainMenu: true })
+            return new() { ["status"] = status, ["view"] = ending.Field };
         var screen = CardView.Screen(status);
         if (scene == "run_result" || scene == "epilogue" && !mapVisible && CardView.Current == null)
             screen["view"] = scene;

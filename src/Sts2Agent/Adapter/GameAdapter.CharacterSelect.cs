@@ -3,7 +3,6 @@ using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
 using MegaCrit.Sts2.Core.Nodes.Screens.CharacterSelect;
-using MegaCrit.Sts2.Core.Nodes.Screens.MainMenu;
 using MegaCrit.Sts2.Core.Runs;
 
 namespace Sts2Agent;
@@ -51,9 +50,8 @@ internal sealed partial class GameAdapter
             if (!ReferenceEquals(NGame.Instance?.MainMenu, menu)) return "interrupted";
             if (request.Operation == CharacterSelectView.PageAction)
             {
-                var target = menu.SubmenuStack.Peek();
-                return target == null && VisibleUi.Shown(menu) || target is NSingleplayerSubmenu && VisibleUi.Shown(target)
-                    ? RunUi.Transitioning() ? null : "action_completed" : "interrupted";
+                if (MainMenuView.Current is not { } target) return "interrupted";
+                return MainMenuView.Status(target) == "visible" ? "action_completed" : null;
             }
             if (!ReferenceEquals(page, CharacterSelectView.Current) || !ReferenceEquals(page.Lobby, lobby)) return "interrupted";
             return CharacterSelectView.Status(page) == "visible" ? "action_completed" : null;

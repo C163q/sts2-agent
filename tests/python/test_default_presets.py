@@ -19,6 +19,7 @@ from tests.python.test_action_observations import Client
 
 REQUIRED_ARGUMENTS = {
     'run_result_option': {'option_id': 'continue'},
+    'main_menu_option': {'option_id': 'singleplayer'},
     'select_character': {'character_id': 'ironclad'},
     'adjust_ascension': {'direction': 'increase'},
     'character_select_option': {'option_id': 'embark'},
@@ -109,7 +110,7 @@ class DefaultProjectionTests(unittest.TestCase):
 
     def test_all_gameplay_schemas_and_target_branches_offer_default_full(self):
         tools = tool_definitions(screenshots_enabled=True)
-        self.assertEqual(len(tools), 50)
+        self.assertEqual(len(tools), 51)
         for tool in tools:
             with self.subTest(tool=tool.name):
                 props = tool.inputSchema['properties']
@@ -280,7 +281,7 @@ class DefaultStdioTests(unittest.IsolatedAsyncioTestCase):
             async with ClientSession(read, write) as session:
                 await session.initialize()
                 definitions = (await session.list_tools()).tools
-                self.assertEqual(len(definitions), 49)
+                self.assertEqual(len(definitions), 50)
                 for definition in definitions:
                     args = REQUIRED_ARGUMENTS.get(definition.name, {})
                     for preset in (None, 'default', 'full'):

@@ -35,7 +35,7 @@
   - 只有当前房间本身就是原生地图入口（如换幕后尚未选择先古节点）时，`scene` 才是 `"map"`；
   - `unrecognized` 表示当前画面未匹配已支持场景，也可能正在加载过渡，需结合 `screen` 和 `available_actions` 判断。
 - **`screen.status`**：当前场景的可见状态，取值为 `visible`、`covered`、`hidden`、`not_ready` 或 `not_applicable`。
-- **`screen.view`**：仅在识别到覆盖页或专门视图时出现，取值为 `map`、`deck`、`draw_pile`、`discard_pile`、`exhaust_pile`、`card_detail`、`pause_menu`、`character_select`、`divination`、`confirmation`、`epilogue`、`run_result`。
+- **`screen.view`**：仅在识别到覆盖页或专门视图时出现，取值为 `map`、`deck`、`draw_pile`、`discard_pile`、`exhaust_pile`、`card_detail`、`pause_menu`、`main_menu`、`singleplayer`、`character_select`、`timeline`、`divination`、`confirmation`、`epilogue`、`run_result`。
 
 例如在事件房打开全牌组，无论调 `get_observation` 还是 `inspect_deck`，返回的上下文都是 `scene: "event"`、`screen: {"status": "covered", "view": "deck"}`。
 
@@ -45,7 +45,9 @@
 
 [暂停菜单](run-ending.md#暂停菜单)打开后保留当前房间的 `scene`，以 `screen.view: "pause_menu"` 标记覆盖页。基础观察的 `full`、`default` 和 `summary` 提供 `pause_menu` 及选项状态。放弃确认框使用 `screen.view: "confirmation"`。
 
-[单人角色选择](character-selection.md)以 `screen.view: "character_select"` 标记主菜单下的选角页，基础观察提供游戏当前显示的角色、进阶控件和确认状态。
+[主菜单与单人模式](character-selection.md#主菜单与单人模式)提供当前可见按钮。通过主菜单进入时间线后，基础观察在 `timeline` 中提供当前页信息。
+
+[单人角色选择](character-selection.md#角色选择)以 `screen.view: "character_select"` 标记主菜单下的选角页，基础观察提供游戏当前显示的角色、进阶控件和确认状态。
 
 ### 页面主体的展示状态
 

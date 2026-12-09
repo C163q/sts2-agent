@@ -44,7 +44,7 @@ internal sealed partial class GameAdapter
         {
             if (runResultInspection.InspectionUnavailableReason(context) is { } unavailable)
                 return ResponseBuilder.Error(request.Id, "illegal_action", unavailable, publicMessage: true, uiUnchanged: true);
-            return InspectionSuccess(request, before, new { run_result = runResultInspection.Read(full: true) });
+            return InspectionSuccess(request, before, new Dictionary<string, object?> { [context!.Field] = runResultInspection.Read(full: true) });
         }
         if (runResultInspection.OptionUnavailableReason(context, id!, out var button) is { } reasonUnavailable)
             return FileMailbox.RejectedBeforeSubmission(request.Id, "illegal_action", reasonUnavailable);
@@ -64,7 +64,7 @@ internal sealed partial class GameAdapter
                 return ResponseBuilder.Error(request.Id, "illegal_action",
                     "The timeline or its option changed while scrolling. Use get_observation or inspect_run_result before choosing again.", publicMessage: true);
         }
-        bool returningToMenu = id == "main_menu" || runResultInspection.ReturningToMenu;
+        bool returningToMenu = id == "main_menu" || context!.FromMainMenu || runResultInspection.ReturningToMenu;
         if (id == "main_menu") runResultInspection.Leaving();
         BeginInteraction();
         if (id is "next_chapter" or "previous_chapter")
@@ -75,8 +75,9 @@ internal sealed partial class GameAdapter
         }
         else button!.ForceClick();
         var (after, reason) = await ActionObservation(() => NModalContainer.Instance?.OpenModal != null ? "manual_input_required"
-            : returningToMenu && NGame.Instance?.MainMenu is { } targetMenu && !targetMenu.SubmenuStack.SubmenusOpen
-                && !RunUi.Transitioning() ? "action_completed" : NonCombatBoundary(includeRunOutcome: false));
+            : returningToMenu && MainMenuView.Current is { View: MainMenuView.RootView } menuPage
+                ? MainMenuView.Status(menuPage) == "visible" ? "action_completed" : null
+                : NonCombatBoundary(includeRunOutcome: false));
         if (NGame.Instance?.MainMenu is { } menu && !menu.SubmenuStack.SubmenusOpen && !RunUi.Transitioning())
             runResultInspection.Finished();
         return TransitionSuccess(request, after, reason);

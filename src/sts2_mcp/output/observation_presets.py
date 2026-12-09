@@ -55,8 +55,9 @@ def observation_summary(payload):
         return browsing_summary(result)
     if result.get('selection') is not None:
         result['selection'] = selection_summary(result['selection'])
-    if result.get('run_result') is not None:
-        result['run_result']['cards'] = [card_summary(card) for card in result['run_result']['cards']]
+    for key in ('run_result', 'timeline'):
+        if result.get(key) is not None:
+            result[key]['cards'] = [card_summary(card) for card in result[key]['cards']]
     if payload.get('shop') is not None:
         from sts2_mcp.output.shop_details import shop_summary
         result['shop'] = shop_summary(payload['shop'])
