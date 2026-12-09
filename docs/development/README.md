@@ -1,42 +1,33 @@
 # 开发与接口文档索引
 
-按下表查找运行配置、接口及验证方法。首次参与开发先读[开发流程](../../AGENTS.md#开发流程)，版本与依赖见[项目 README](../../README.md#当前版本与前提)。
+按下表查找安装、构建、工具接口与测试入口。首次参与开发先读[开发流程](../../AGENTS.md#开发流程)，当前兼容版本与依赖见[项目 README](../../README.md#当前版本与前提)。
 
-## 运行与开发
+## 运行、构建与开发
 
-| 需要 | 入口 |
+| 需要 | 文档 |
 | --- | --- |
-| 构建及隔离游戏实例、底层文件协议 | [最小流程验证指南](roundtrip.md) |
-| 正常游戏安装、更新与排错 | [正常游戏加载与读取](live-game.md) |
-| Python 依赖、客户端配置、工具目录及公共调用规则 | [MCP 接入](mcp.md) |
-| 模块职责、变更入口及无需游戏的检查 | [代码结构与验证](architecture.md) |
-| Linux 图形套件、场景配置与证据 | [图形测试](gui-testing.md) |
+| 在 Steam 正式游戏中安装、启动与排错 | [正常游戏安装与运行](live-game.md) |
+| 从源码构建、搭建隔离测试实例及底层文件 IPC 协议 | [构建、隔离实例与底层文件协议](roundtrip.md) |
+| 安装 Python 依赖、配置客户端、工具总目录与公共调用规则 | [本地 MCP 接入与公共调用规则](mcp.md) |
+| 目录职责、请求流程、架构约定及无需游戏的检查 | [代码结构与验证](architecture.md) |
+| 在 Linux 上批量运行端到端图形回归 | [Linux 图形测试套件](gui-testing.md) |
 
-## 观察与动作
+## 观察、动作与场景接口
 
-| 范围 | 入口 |
+| 范围 | 文档 |
 | --- | --- |
-| 信息允许读取到什么程度 | [可见信息边界](../observation.md) |
-| 基础字段、各场景 summary、actions_only 与 top_bar | [游戏基础观察 JSON](observation.md) |
-| 单张／连续出牌、逐张回执及目标查询 | [出牌](card-play.md) |
-| 选择、预览、筛选及查看战场 | [选牌](card-selection.md) |
-| 使用、丢弃及药水目标查询 | [药水动作](potion-actions.md) |
-| 停止原因、画面稳定和共享 transition 事件 | [结束回合与期间事件](end-turn.md) |
-
-## 专门查看
-
-| 范围 | 入口 |
-| --- | --- |
-| 卡牌 | [手牌](hand-inspection.md)、[永久牌组](deck-inspection.md)、[战斗牌堆](pile-inspection.md) |
-| 战斗对象与界面 | [生物、充能球和悬浮剑](combatant-inspection.md)、[界面悬停说明](ui-inspection.md) |
-| 物品 | [药水](potion-inspection.md)、[遗物](relic-inspection.md) |
-| 地图 | [地图查看、子图及选路](map-inspection.md) |
-| 图像存档 | [可选截图工具](screenshots.md) |
-
-## 房间与结算
-
-[奖励](rewards.md)、[休息处](rest-site.md)、[宝箱房](treasure.md)、[商店](shop.md)、[先古之民](ancients.md)、[通用事件及确认框](events.md)、[占卜](divination.md)、[建筑师与结算](run-ending.md)。
+| 允许读取什么、禁止读取什么 | [可见信息边界](../observation.md) |
+| `get_observation` 预设、场景上下文、基础字段与 `notes` | [游戏基础观察](observation.md) |
+| `transition` 停止原因、动画等待与 25+ 种期间事件 | [动作结算、画面稳定与期间事件](transitions.md) |
+| 目标查询、单张/连续出牌、结束回合、使用与丢弃药水 | [战斗与药水操作](combat.md) |
+| 选牌候选、升级/附魔/变牌预览、卡牌包与查看战场 | [选牌与查看战场](card-selection.md) |
+| 手牌、战斗对象（含充能球/血条预示）、界面帮助、药水、遗物、全牌组与战斗牌堆 | [专门查看与牌堆浏览](inspections.md) |
+| 查看当前幕地图、子图筛选、选路与跨幕 | [地图查看与选路](map.md) |
+| 战后奖励、休息处、宝箱房与商店 | [常规房间](rooms.md) |
+| 先古之民、通用事件、事件确认弹窗与占卜小游戏 | [先古之民、事件与占卜](events.md) |
+| 第三幕建筑师对话、胜负结算、时间线解锁与返回主菜单 | [终章与一局结算](run-ending.md) |
+| 按需启用本地视口 PNG 截图存档 | [可选截图工具](screenshots.md) |
 
 ## 后续事项
 
-- [用户后续待办](TODO.md)：按用户明确授权维护与实施。
+- [用户后续待办](TODO.md)：仅按用户明确要求维护与实施。

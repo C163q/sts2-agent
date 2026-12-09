@@ -18,12 +18,11 @@
 
 | 范围 | 能力与说明 |
 | --- | --- |
-| 观察与查询 | [读取当前画面](docs/development/observation.md)，包括毒／灾厄血条预示；按需查看手牌、战斗对象、药水、遗物及界面帮助；专项工具见[查看说明](docs/development/README.md#专门查看) |
-| 战斗 | [单张或连续出牌、查询目标](docs/development/card-play.md)，[结束回合并读取期间变化](docs/development/end-turn.md)，[使用或丢弃药水](docs/development/potion-actions.md) |
-| 选牌与浏览 | [选择、确认或跳过卡牌](docs/development/card-selection.md)，查看[全牌组](docs/development/deck-inspection.md)和[战斗牌堆](docs/development/pile-inspection.md) |
-| 地图与奖励 | [查看地图并选路](docs/development/map-inspection.md)，[领取、跳过战后奖励及前进](docs/development/rewards.md) |
-| 房间交互 | 操作[休息处](docs/development/rest-site.md)、[宝箱房](docs/development/treasure.md)、[商店](docs/development/shop.md)与[先古之民房间](docs/development/ancients.md)，包括相应选择、交易和对话 |
-| 事件 | 阅读并选择[事件选项、处理确认弹窗](docs/development/events.md)，操作[占卜小游戏](docs/development/divination.md)；占卜支持文字棋盘和按需附图 |
+| 观察与查询 | [读取当前画面](docs/development/observation.md)，按需查看手牌、战斗对象（含充能球与毒／灾厄血条预示）、药水、遗物及界面帮助，详见[专门查看与牌堆浏览](docs/development/inspections.md) |
+| 战斗与药水 | [目标查询、单张或连续出牌、结束回合与使用／丢弃药水](docs/development/combat.md)，以及[动作结算与期间事件](docs/development/transitions.md) |
+| 选牌与浏览 | [选牌、确认、跳过与查看战场](docs/development/card-selection.md)，以及[全牌组与战斗牌堆浏览](docs/development/inspections.md#牌组与战斗牌堆浏览) |
+| 地图与房间 | [查看地图与选路](docs/development/map.md)，操作[战后奖励、休息处、宝箱房与商店](docs/development/rooms.md) |
+| 先古与事件 | [先古之民对话与馈赠、通用事件、确认弹窗及占卜小游戏](docs/development/events.md)（占卜支持文字棋盘与按需附图） |
 | 一局结算 | [建筑师对话、胜负结算、解锁及返回主菜单](docs/development/run-ending.md) |
 
 可按需启用[截图存档工具](docs/development/screenshots.md)。各环节的操作条件与验证范围见对应说明；遇到尚未支持的界面或弹窗时，需要人工处理。

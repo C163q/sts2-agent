@@ -1,139 +1,156 @@
-# 最小流程验证指南
+# 构建、隔离实例与底层文件协议
 
-本指南说明 Mod 的构建、独立实例验证及底层文件接口。版本与依赖见[项目 README](../../README.md#当前版本与前提)，agent 接入见[本地 MCP server](mcp.md)。
+本文面向开发者，说明如何从源码构建 Mod、运行不污染个人存档的独立游戏实例，以及 Mod 与 Python 客户端之间的底层文件 IPC 协议。正常游玩安装见[正常游戏指南](live-game.md)，agent 接入见[MCP 接入指南](mcp.md)。
 
 ## 前提与构建
 
-- 自行安装 Linux 或 Windows x64 版《杀戮尖塔 2》。游戏路径通过 `Sts2Dir` 和 `--game-dir` 传入，构建从安装目录识别对应平台的程序集。
-- 按 [global.json](../../global.json) 安装 .NET 10 SDK，并在 .NET 安装根目录的 `packs/` 下提供 .NET 9 目标框架引用包（`Microsoft.NETCore.App.Ref` 9.0.x）。Mod 编译为 `net9.0`，由游戏自带的 .NET 9 运行时加载。
-- 安装[兼容版本](../../README.md#当前版本与前提)中的 Python。文件客户端和本文的验证脚本使用标准库，MCP 服务还需安装[接入依赖](mcp.md#安装与游戏前提)。
-- `RitsuLibDir` 指向兼容 RitsuLib 的完整目录，可直接使用 Steam 创意工坊安装。目录须直接包含 `RitsuLib.References.props`、`mod_manifest.json`、根 DLL、`assets.zip`、`shared/` 和匹配的 `compat/` 子目录。
-- 构建引用上述本地库与游戏自带程序集，不下载 NuGet 包；[NuGet.Config](../../src/Sts2Agent/NuGet.Config)不启用远程源。
+开始构建前需要准备好四样东西（具体版本号见[项目 README](../../README.md#当前版本与前提)）：
 
-构建目标和依赖版本见[兼容基线](../../README.md#当前版本与前提)。RitsuLib 对游戏 `v0.111.1` 沿用 `compat/0.111.0`。手工获取时，从[作者发布页](https://github.com/BAKAOLC/STS2-RitsuLib/releases/tag/v0.6.15)选择包含该目标的完整兼容包，解压后将目录设为 `RitsuLibDir`。
+1. **游戏本体**：已安装的 Linux 或 Windows x64 版《杀戮尖塔 2》。游戏路径由配置传入，构建时会自动识别对应平台的程序集。
+2. **.NET 10 SDK 与 .NET 9 引用包**：按 [global.json](../../global.json) 安装 .NET 10 SDK，并在 .NET 安装目录的 `packs/` 下提供 `Microsoft.NETCore.App.Ref` 9.0.x。Mod 编译目标为 `net9.0`，由游戏自带的 .NET 9 运行时加载。构建过程只引用本地程序集，不访问远程 NuGet 源（见 [NuGet.Config](../../src/Sts2Agent/NuGet.Config)）。
+3. **RitsuLib 目录**：指向完整的 RitsuLib 目录（可直接复用 Steam 创意工坊目录），内含 `RitsuLib.References.props`、`mod_manifest.json`、根 DLL、`assets.zip`、`shared/` 及匹配的 `compat/` 目录（当前 `v0.111.1` 使用 `compat/0.111.0`）。手工获取见 [RitsuLib v0.6.15 发布页](https://github.com/BAKAOLC/STS2-RitsuLib/releases/tag/v0.6.15)。
+4. **Python**：文件客户端和隔离实例脚本仅使用标准库；运行 MCP 服务或测试套件需额外安装[MCP 依赖](mcp.md#安装与游戏前提)。
 
 ### 路径配置
 
-在 Linux 仓库根目录复制[配置示例](../../.env.example)。
+Linux 在仓库根目录复制并编辑 `.env`，将 `Sts2Dir` 和 `RitsuLibDir` 设为本机绝对路径，然后加载到当前终端：
 
 ```sh
 cp .env.example .env
-```
-
-根据机器环境编辑 `.env`，将 `Sts2Dir` 填为游戏安装目录的绝对路径，`RitsuLibDir` 填为完整兼容运行时的目录。在执行构建、准备或安装命令的终端中加载配置：
-
-```sh
+# 编辑 .env 后加载
 . ./.env
 ```
 
-在 Windows PowerShell 中设置同名环境变量，并将示例路径替换为实际路径。
+Windows PowerShell 直接设置同名环境变量（替换为实际路径）：
 
 ```powershell
 $env:Sts2Dir = 'C:\Program Files (x86)\Steam\steamapps\common\Slay the Spire 2'
 $env:RitsuLibDir = 'C:\Program Files (x86)\Steam\steamapps\workshop\content\2868840\3747602295'
 ```
 
-### 构建
+### 构建 Mod
 
-在 Linux 仓库根目录构建 Mod。
+Linux：
 
 ```sh
-env DOTNET_CLI_HOME=/tmp/sts2-agent-dotnet NUGET_PACKAGES=/tmp/sts2-agent-nuget DOTNET_CLI_TELEMETRY_OPTOUT=1 dotnet build src/Sts2Agent/Sts2Agent.csproj -p:Sts2Dir="${Sts2Dir:?请先配置并加载 .env}" -p:RitsuLibDir="${RitsuLibDir:?请先配置并加载 .env}"
+env DOTNET_CLI_HOME=/tmp/sts2-agent-dotnet NUGET_PACKAGES=/tmp/sts2-agent-nuget DOTNET_CLI_TELEMETRY_OPTOUT=1 \
+  dotnet build src/Sts2Agent/Sts2Agent.csproj \
+  -p:Sts2Dir="${Sts2Dir:?请先配置并加载 .env}" \
+  -p:RitsuLibDir="${RitsuLibDir:?请先配置并加载 .env}"
 ```
 
-在 Windows 仓库根目录的 PowerShell 中构建。
+Windows PowerShell：
 
 ```powershell
 dotnet build src/Sts2Agent/Sts2Agent.csproj
 ```
 
-正常游玩继续按[安装指南](live-game.md#安装文件)操作。
-
 ### 准备隔离运行时
 
-Linux 在已加载 `.env` 的终端执行准备脚本。
+为了避免测试污染个人存档，验证时使用独立复制到 `.tmp/roundtrip/runtime/` 的隔离运行时：
 
 ```sh
+# Linux（Windows 将 python3 换为 python，参数传 $env:Sts2Dir 和 $env:RitsuLibDir）
 python3 scripts/prepare_roundtrip.py --game-dir "${Sts2Dir:?请先配置并加载 .env}" --ritsu-lib-dir "${RitsuLibDir:?请先配置并加载 .env}"
 ```
 
-Windows 使用 PowerShell 执行同一准备脚本。
+可选参数 `--language zhs`（默认 `eng`）用于验证中文游戏界面下的英文输出。
 
-```powershell
-python scripts/prepare_roundtrip.py --game-dir $env:Sts2Dir --ritsu-lib-dir $env:RitsuLibDir
-```
+准备脚本会核对游戏版本，复制 Mod 和完整的 RitsuLib（每次都会整包替换，清理旧残留），并写入测试配置（Linux 软链原游戏资源，Windows 复制资源）。注意：
+- 重新准备前先关闭正在运行的测试实例；
+- 游戏本体升级后应重新准备，避免可执行文件与资源版本错配；
+- 目录通过 `installation.json` 绑定首次使用的游戏路径，切换路径时请先保留证据再清理 `.tmp/roundtrip`。
 
-准备脚本核对游戏版本后，在 `.tmp/roundtrip/runtime/` 放置游戏可执行文件、Mod 和完整的 RitsuLib，并写入测试设置。Linux 链接原游戏资源，Windows 复制资源。每次准备都会整包替换隔离实例中的 RitsuLib，以清理旧包遗留的兼容组件。重新准备前先停止测试实例。游戏安装更新后应重建隔离运行时，以使可执行文件和资源保持同版。运行目录通过 `installation.json` 绑定首次使用的安装位置。更换位置或使用缺少安装记录的非空目录时，先保留验证证据再重建 `.tmp/roundtrip`。
-
-## 启动与验证
-
-以下命令用于单用例验证。Linux 批量回归使用[图形测试套件](gui-testing.md)。在 Windows 将命令中的 `python3` 换成 `python`，图形验证从已登录的桌面终端启动并加 `--windowed`。
-
-终端一执行：
-
-```sh
-python3 scripts/run_roundtrip.py
-```
-
-启动脚本为游戏进程设置独立的 `XDG_DATA_HOME`（Linux）或 `APPDATA`（Windows），配合 `override.cfg` 将用户数据放在 `.tmp/roundtrip/userdata/sts2_agent-roundtrip/`。`--force-steam off` 禁用 Steam 初始化。日志写入 `.tmp/roundtrip/stdout.log` 和 `.tmp/roundtrip/game.log`。按 Ctrl+C 停止。
-
-终端二执行：
-
-```sh
-python3 -m tests.game.verifiers.verify_roundtrip --ipc-dir .tmp/roundtrip/ipc --report .tmp/roundtrip/evidence.json
-```
-
-验证脚本要求从新启动实例的主菜单执行，检查非法动作，创建不保存对局的铁甲战士史莱姆测试战斗，结束一次回合，再核对恰好推进一回合、状态读回、旧状态拒绝及重复请求不再次执行。脚本成功时输出 `PASS`；原始请求结果保存在指定的 JSON 报告中。启动后若仍处于加载阶段，可等待日志出现主菜单完成提示再执行验证。再次运行完整验证前应先重启测试实例。
-
-需要直接观察时：
-
-```sh
-python3 scripts/roundtrip_client.py --ipc-dir .tmp/roundtrip/ipc get_state
-```
-
-准备脚本的安装路径隔离回归检查可单独运行，无须启动游戏：
+准备脚本本身的隔离检查可脱离游戏单独运行：
 
 ```sh
 python3 -m tests.python.test_prepare_roundtrip
 ```
 
+## 启动与验证
+
+以下命令适合单个场景的手动验证；Linux 批量回归优先用[图形测试套件](gui-testing.md)。Windows 将 `python3` 换为 `python`，并在已登录的桌面终端加 `--windowed` 启动。
+
+**终端一：启动独立实例**
+
+```sh
+python3 scripts/run_roundtrip.py
+```
+
+脚本会隔离用户数据目录（`.tmp/roundtrip/userdata/sts2_agent-roundtrip/`），关闭 Steam 初始化（`--force-steam off`），设置 `STS2_AGENT_IPC_DIR` 和 `STS2_AGENT_TEST_MODE=1`，并将日志写入 `.tmp/roundtrip/stdout.log` 与 `.tmp/roundtrip/game.log`。常用选项：
+
+- `--windowed`：以图形窗口启动（核对画面、截图和渲染帧后采样必须加此项；无头模式仅用于验证协议和逻辑流程，可能输出音频/渲染器警告）。
+- `--work-dir <目录>`：使用独立的 IPC、日志和存档目录。
+- `--<类别>-scenario <名称>`：配置特定测试场景（如 `--play-scenario basic`、`--turn-scenario tyranny`，完整列表见 [test_scenarios.json](../../tests/game/data/test_scenarios.json)）。
+- `--check-*`：启用对应的只读/原生自检入口（仅限隔离测试目录，不要用于正式游戏）。
+
+**终端二：运行最小往返验证**
+
+等游戏日志显示主菜单加载完成后执行：
+
+```sh
+python3 -m tests.game.verifiers.verify_roundtrip --ipc-dir .tmp/roundtrip/ipc --report .tmp/roundtrip/evidence.json
+```
+
+该脚本会从主菜单测试非法动作拦截、创建一场不存档的铁甲战士测试战斗、结束一回合，并验证回合推进、旧状态拒绝和重复请求幂等性。通过后输出 `PASS`。再次运行前需重启测试实例。
+
+平时调试也可以直接用命令行客户端读取状态：
+
+```sh
+python3 scripts/roundtrip_client.py --ipc-dir .tmp/roundtrip/ipc get_state
+```
+
+涉及胜负结算与解锁的测试，需按[终章验证入口](run-ending.md#验证入口)单独启动独立实例。
+
 ## 原型接口
 
-`STS2_AGENT_IPC_DIR` 指定文件通信目录；未设置时，Mod 仅报告加载成功，不启用工具接口。准备脚本与启动脚本面向独立验证实例，启动脚本会设置该变量并启用 `STS2_AGENT_TEST_MODE=1`。
+Mod 与外部进程通过本地目录（`STS2_AGENT_IPC_DIR`）交换 JSON 文件，后台线程每约 20ms 轮询请求，所有游戏读取与动作提交都在 Godot 主线程串行执行。该目录仅供本机可信进程使用。
 
-公开玩法工具目录及每项参数见[MCP 工具范围](mcp.md#工具范围)和对应接口指南。文件操作通常同名，但有以下差异：
+### 请求与响应文件
 
-| 范围 | 文件接口 |
+- **请求**：写入 `requests/<id>.json`（`<id>` 为 32 位小写无连字符 UUID）。客户端必须先写 `.tmp` 再原子重命名为 `.json`，避免 Mod 读到半截文件。
+  - 常见字段：`id`、`operation`、`expected_state`（需要状态校验的动作）、`arguments`（操作参数）、`response_options`（内部响应选项，目前支持 `{"include_divination_image": bool}`）。
+- **响应**：Mod 原子写入 `responses/<id>.json`。
+  - 成功：`{"id": "...", "ok": true, "state": {...}, "execution": {...}}`。
+  - 失败：`{"id": "...", "ok": false, "error": {"code": "...", "message": "...", ...}, "execution": {...}}`。
+- **请求去重**：相同 `id` 且缓存响应仍在时直接返回原响应，不会二次执行；一旦删除响应文件，就不再保证去重。
+
+### 控制字段与执行记录
+
+为了防止依据过时画面误操作，以及准确判断出错后能否继续沿用旧观察，底层协议包含几组仅限内部使用的控制字段（不会直接交给 LLM）：
+
+- **`snapshot_id`（状态令牌）**：由当前可见观察、进程会话，以及战斗、界面操作、选择、药水、房间、弹窗等代次共同计算得出。任何动作提交前都会在主线程核对令牌是否仍然匹配。
+- **`execution`（执行记录）**：响应根部的三个布尔值，记录本次请求在游戏内实际走到了哪一步：
+  - `ui_interaction_started`：是否已经开始点击或滚动界面；
+  - `action_submission_observed`：是否已观察到原生游戏动作提交；
+  - `state_captured`：是否已完成一次完整快照采样。
+  它们只记录“已经发生过的事”，全为 `false` 不代表能反推“游戏一定没变化”。
+- **明确拒绝标记**：当请求在真正动手前就被适配器安全拒绝时，错误对象可附带：
+  - `error.public_message`：允许直接展示给模型的公开原因（原始 `error.message` 仅作诊断日志）；
+  - `error.action_submitted: false`（游戏动作）或 `error.ui_unchanged: true`（页面工具）：表明本次请求尚未提交动作或尚未改动 UI。MCP 会话会交叉核对这些标记与 `execution`，若出现矛盾直接按坏响应拒收。
+
+### 底层错误码
+
+| 错误码 | 含义 |
 | --- | --- |
-| 基础观察 | 使用 `get_state`，对应 MCP 的 `get_observation` |
-| 游戏动作 | 使用 `--raw` 读取最新 `state.snapshot_id`，以 `--expected-state` 提交。文件请求字段为 `expected_state`，MCP 会话自行管理令牌 |
-| 详情及浏览页面 | 无须 `expected_state`，仍检查当前场景、遮挡、参数及原生合法性 |
-| 输出预设及筛选 | 不接受 MCP 的 `preset`、`card_ids`、`relic_indices` 或地图 `max_steps`；底层文件响应保留完整空值。CLI 的 --preset、--card-ids、--sources、--slot-indices 支持范围见各工具指南，均在 Python 层投影 |
-| 原生参数 | 牌堆 pile、牌组排序／升级模式，以及 `inspect_selection.view_upgrades` 按各工具定义传入 arguments；牌组／牌堆 CLI 的 --preset 只在 Python 投影，不传入 Mod |
-| 兼容操作 | `close_deck` 仅关闭牌组，不注册为 MCP；公开工具使用 `close_card_view` |
-| 截图 | 文件 `capture_screenshot` 返回图像载荷；可选 MCP 工具负责文件名和存盘，见[截图接口](screenshots.md)；普通 CLI 不公开此操作 |
-| 测试入口 | `start_test_combat` 仅测试模式、主菜单且无进行中对局可用，需要令牌；不是公开玩法工具。套件专用入口见[图形测试](gui-testing.md#生命周期与证据) |
+| `stale_state` | 缺少状态令牌，或令牌已过期 |
+| `illegal_action` | 当前页面或游戏状态下不允许该操作 |
+| `invalid_request` | 请求格式、字段或参数不合法 |
+| `expired_request` | 请求在排队等待执行前已过期 |
+| `timeout` | 等待动作完成或等待响应超时，执行结果未知（文件桥排队超时 30 秒、响应等待 35 秒，客户端默认 40 秒） |
+| `game_error` | 游戏内部调用抛错，执行结果未知 |
 
-请求写入 `requests/<id>.json`，其中 `id` 是不带连字符的 UUID；先写临时文件再原子重命名为 `.json`。请求体包含 `id`、`operation`；动作另带 `expected_state`，有参数操作的选项放在 `arguments` 对象中。响应写入 `responses/<id>.json`，成功包含 `ok: true` 和 `state`，失败包含 `ok: false` 和 `error.code`、`error.message`。
+遇到 `timeout` 或 `game_error` 时，操作可能仍在继续，**禁止换一个新 ID 自动重试动作**，应先重新读取当前状态。
 
-明确拒绝可带 `error.public_message`，表示经适配器确认可公开的原因；普通 message 保留诊断用途。游戏动作在尚未提交且 UI 未变化的前置拒绝中可带 `error.action_submitted:false`；页面工具在本请求尚未交互时可带 `error.ui_unchanged:true`。恢复策略由[工具登记](../../src/sts2_mcp/tool_registry.py)声明，MCP 核对标记类型及其与执行事实是否一致，完整条件见[MCP 错误处理](mcp.md#调用和错误语义)。保证作用于本请求，外部输入仍可能改变状态。控制字段留在内部协议，LLM 仅接收公开原因与恢复指引。
+### 文件接口与 MCP 工具的差异
 
-战斗对象、药水和遗物详情支持内部 `arguments.level:full/summary`，默认 full；summary 仅读取静态展示。具体原生参数、不可悬停来源与公开投影分别见[战斗对象](combatant-inspection.md#文件入口与验证)、[药水](potion-inspection.md#文件客户端)和[遗物](relic-inspection.md)。
+大多数文件操作与[MCP 工具](mcp.md#工具范围)同名，主要差异如下：
 
-内部请求包装可带 `response_options:{"include_divination_image":false}`，与游戏 `arguments` 分开。省略时按文件协议的默认行为捕获当前可见占卜棋盘；显式布尔值控制是否附加 PNG，结构化采样和逻辑令牌保持一致。未知选项、重复键和非布尔值会被拒绝。MCP 仅在 `inspect_event({"include_image":true})` 时请求占卜图片；基础观察、动作回执和关闭页面结果均使用文字输出。普通文件 CLI 的 close_card_view 显式关闭棋盘媒体；其他调用沿用文件协议默认行为，`--raw` 也保留该默认行为。媒体参数由[请求规范化](../../src/sts2_mcp/request_arguments.py)与[文件客户端](../../src/sts2_mcp/roundtrip_client.py)处理。
-
-适配器响应根部另有私有 `execution` 正向事实：`ui_interaction_started` 表示开始过 UI 交互，`action_submission_observed` 表示观察到原生动作提交，`state_captured` 表示完成过完整快照采样。后者不保证采样晚于最后一次动作或当前仍有效；所有 false 只表示未记录正向事实，不是“未执行”证明。异常、媒体或序列化失败保留已经记录的事实。MCP 会话校验这些控制字段，不转发给模型，也不据此自动重试或续权；矛盾的未提交标记作为坏响应拒绝。
-
-新协议详情携带同次快照的 `schema_version/snapshot_id/scene/screen`；前两项为私有控制信息，公开上下文见[MCP 约定](mcp.md#成功结果的场景上下文)。
-
-- 文件读写和等待在后台进行，状态读取与动作提交在 Godot 主线程进行；当前串行处理请求。
-- `snapshot_id` 根据当前观察、进程会话及战斗、界面操作、选择（`selection_generation`）、药水和模态弹窗的代次生成。动作在主线程核对令牌和合法性后提交；选牌跨帧滚动时，还会在点击前核对候选、已选和数量规则。退出牌组页后使用新观察的令牌。占卜用次数、工具、格子和可操作状态核对令牌，图像及临时对白独立变化。见[占卜接口](divination.md)。
-- 相同请求 ID 且缓存响应仍在时返回原结果。重复请求不分配新 ID；删除响应缓存后不再保证同一 ID 不会再次执行。
-- `stale_state` 表示缺少或不匹配的状态令牌，`illegal_action` 表示当前不可执行，`invalid_request` 表示请求格式有误，`expired_request` 表示执行前已过期，`game_error` 表示游戏调用异常。
-- `timeout` 或客户端超时后，动作是否已执行可能不确定。应先重新观察，不能自动换一个 ID 重试动作。创建测试场景过程中发生错误也可能已经部分推进游戏。
-
-## 验证边界
-
-无头实例用于检查文件协议和动作流程，可能出现 FMOD 音频或渲染器警告。使用 `--windowed` 核对画面和截图。多人、断线恢复和异常退出恢复尚未验证。通信目录用于可信本地进程。
-
-涉及胜负、结算及解锁时，按[终章验证](run-ending.md#验证入口)启动专用隔离实例。
+| 方面 | 底层文件接口 / `roundtrip_client.py` | MCP 服务 |
+| --- | --- | --- |
+| 基础观察操作名 | `get_state` | `get_observation` |
+| 状态令牌 | 动作需手动从 `--raw` 获取 `snapshot_id` 并传 `--expected-state` | 由 `GameSession` 自动管理，对模型透明 |
+| 输出范围与空值 | 底层响应保留完整空值；CLI 非 `--raw` 下，`inspect_deck`/`inspect_pile`/`close_card_view`/`play_cards` 默认走 `default` 投影，`inspect_combatants`/`inspect_potions` 默认 `full` 且支持 `--preset`；`--raw` 返回原始包装；命令失败统一以非零退出码结束 | 统一默认 `preset: "default"`；动作返回精简回执 |
+| 内部细节参数 | `inspect_combatants` / `inspect_potions` / `inspect_relics` 接受内部 `level: "full" \| "summary"` | 通过 `preset` 控制，不暴露 `level` |
+| 占卜图片控制 | 省略 `response_options` 时默认带图（`close_card_view` 的非 `--raw` CLI 除外） | 仅 `inspect_event({"include_image": true})` 时请求图片 |
+| 私有与兼容操作 | 保留旧别名 `close_deck`；测试模式下开放 `start_test_combat` 及套件接口；`capture_screenshot` 仅内部调用 | 不暴露私有测试接口与 `close_deck` |

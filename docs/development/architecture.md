@@ -1,116 +1,100 @@
 # 代码结构与验证
 
-当前版本与依赖基线见[项目 README](../../README.md#当前版本与前提)，接口目录见[开发文档索引](README.md)。游戏内 Mod、外部文件客户端与 MCP server 保持分离，不在游戏线程调用模型或等待文件请求。
+本项目将**游戏内 Mod（C#）**、**本地文件客户端（Python 标准库）**和**MCP 服务（Python）**分层隔离：Mod 只在游戏主线程读取可见状态、执行原生动作；文件等待与 LLM 通信全部留在外部进程，不阻塞游戏线程。
 
-## 请求处理流程
+兼容版本与依赖见[项目 README](../../README.md#当前版本与前提)，全部接口专题见[开发文档索引](README.md)。
 
-1. [GameTools](../../src/sts2_mcp/game_tools.py) 接收工具参数，[request_arguments](../../src/sts2_mcp/request_arguments.py) 按登记契约拆分原生参数、输出选项和执行类别。
-2. [GameSession](../../src/sts2_mcp/game_session.py) 串行发送请求、管理控制锁与动作许可；[文件客户端](../../src/sts2_mcp/roundtrip_client.py) 等待响应。
-3. 游戏侧 [RequestDispatcher](../../src/Sts2Agent/Adapter/RequestDispatcher.cs) 将请求交给对应读取或动作流程，在游戏线程核对页面、快照与合法性，沿原生流程执行。
-4. [response_pipeline](../../src/sts2_mcp/output/response_pipeline.py) 校验成功响应，组合公开解释，再由工具投影预设和筛选；完整结果通过校验后才刷新许可。
+## 一次请求的处理流程
 
-“状态令牌”用于核对观察是否仍有效；“动作许可”是 MCP 会话对可继续提交动作的记录。底层请求字段见[文件协议](roundtrip.md#原型接口)，公开恢复行为见[MCP 调用语义](mcp.md#调用和错误语义)。
+```mermaid
+flowchart LR
+    A["LLM 客户端"] <-->|"stdio / MCP"| B["GameTools + GameSession"]
+    B <-->|"本地 JSON 文件"| C["FileMailbox (后台线程)"]
+    C <-->|"主线程队列"| D["RequestDispatcher + GameAdapter"]
+    D <-->|"原生 API / UI"| E["Slay the Spire 2"]
+```
 
-## 代码职责
+1. **参数校验与拆分**：[GameTools](../../src/sts2_mcp/game_tools.py) 接收 MCP 参数，[request_arguments.py](../../src/sts2_mcp/request_arguments.py) 依据 [tool_registry.py](../../src/sts2_mcp/tool_registry.py) 的登记信息，校验公共与领域参数，并拆出三样东西：发给 Mod 的原生参数、Python 侧的输出参数（`preset`、筛选条件），以及执行类别（只读、页面切换、动作、截图）。
+2. **串行会话与令牌管理**：[GameSession](../../src/sts2_mcp/game_session.py) 保证单连接串行发请求、持有该 IPC 目录的独占控制锁（[controller_lease.py](../../src/sts2_mcp/controller_lease.py)），并为动作自动附上最近一次有效观察的 `snapshot_id`。底层文件读写交给 [roundtrip_client.py](../../src/sts2_mcp/roundtrip_client.py) 在工作线程中等待。
+3. **游戏主线程执行**：Mod 后台 [FileMailbox](../../src/Sts2Agent/Infrastructure/FileMailbox.cs) 轮询请求并排入主线程队列；[RequestDispatcher](../../src/Sts2Agent/Adapter/RequestDispatcher.cs) 分派给 [GameAdapter](../../src/Sts2Agent/Adapter/GameAdapter.cs)，在游戏线程复核当前页面、快照令牌和合法性，再沿游戏原生流程读取或执行。
+4. **响应校验与输出精简**：[response_pipeline.py](../../src/sts2_mcp/output/response_pipeline.py) 先完整校验原生响应的字段和类型，再由 [public_output.py](../../src/sts2_mcp/output/public_output.py) 合并共享悬停提示和 `notes`，最后按 `preset` 与筛选条件裁剪。**必须完整校验并生成最终结果后，才会刷新下一次动作的操作许可。**
 
-| 位置 | 职责与主要入口 |
+## 目录职责
+
+C# 工程由根目录 [Sts2Agent.sln](../../Sts2Agent.sln) 管理，Mod 源码统一使用 `Sts2Agent` 命名空间，按职责分目录存放。Python 源码位于 `src/sts2_mcp/`，`scripts/` 中的入口会自动引导路径，无需额外配置 `PYTHONPATH` 或安装包。
+
+### 游戏内 Mod（`src/Sts2Agent/`）
+
+| 目录 | 职责与关键入口 |
 | --- | --- |
-| [Infrastructure/](../../src/Sts2Agent/Infrastructure/) | `BridgeMod` 初始化与主线程任务泵；`PrivateFields` 区分必需绑定与可选多类型字段；`Request/ResponseOptions` 定义文件请求，`RequestExecution` 保存正向事实；`FileMailbox` 负责原子文件协议、队列、缓存及超时 |
-| [Adapter/](../../src/Sts2Agent/Adapter/) | `RequestDispatcher` 保留玩法优先分派；`GameAdapter` 组合采样与场景处理，Views／Settling 管理浏览与等待；`AvailableTools` 与调用入口共用可用性条件，`Resources` 包装游戏动作的共享记录作用域与执行事实；`ResponseBuilder` 组装上下文、transition 和协议 JSON，Responses partial 决定原生媒体 |
-| [Observation/](../../src/Sts2Agent/Observation/) | `GameObservation` 管理采样、同步与代次，`ObservationSnapshot` 绑定状态、令牌和原生身份；可见数据及专项详情由领域读取器组合；`RunContext` 提供共用本局上下文，`VisibleUi`、`RunUi` 维护显示边界，`CardAppearance/CardPresentation` 共用实卡外观及完整牌面，`BrowsedCard` 保留隔离克隆上下文，`CombatResources` 读取独立 HUD；`CardView/DeckView/MapView` 管理原生浏览页面，`ViewportCapture` 读取帧后图像 |
-| [Actions/](../../src/Sts2Agent/Actions/) | 原生选择、目标与界面操作辅助；`ActionSettling/CombatMotion` 等等待有限流程，`EventTaskTracker/ShopTransactions/NavigationTasks` 跟踪原生任务，不替代游戏效果 |
-| [Events/](../../src/Sts2Agent/Events/) | `TransitionResult` 统一 complete 与事件附加，`ActionEventScope` 管理单动作缓冲；资源、物品、永久卡牌、战斗及充能球记录器采集公开变化，`CombatJournalScope` 管理战斗生命周期与交接 |
-| [Localization/](../../src/Sts2Agent/Localization/) | 独立英语读取和格式化；`HoverTextSources` 共用悬停解释去重与规范来源顺序；事件及结算文本保留原生来源，不切换全局语言或重新生成随机文本 |
-| [Testing/](../../src/Sts2Agent/Testing/) | TestRequestDispatcher 管理隔离测试分派；夹具、原生检查及测试生命周期；随 Mod 编译，仅在相应测试门控开启时调用 |
-| [roundtrip_client.py](../../src/sts2_mcp/roundtrip_client.py) | 标准库文件客户端与 CLI；默认玩法输出，`--raw` 保留诊断协议 |
-| [game_tools.py](../../src/sts2_mcp/game_tools.py)、[game_session.py](../../src/sts2_mcp/game_session.py)、[controller_lease.py](../../src/sts2_mcp/controller_lease.py) | 串行游戏会话、动作令牌、每个 IPC 目录的进程控制锁；文件请求在线程中等待 |
-| [tool_registry.py](../../src/sts2_mcp/tool_registry.py)、[request_arguments.py](../../src/sts2_mcp/request_arguments.py)、[mcp_catalog.py](../../src/sts2_mcp/mcp_catalog.py)、[mcp_server.py](../../src/sts2_mcp/mcp_server.py) | ToolSpec 单一登记、公共参数规范化、工具描述与 schema、stdio 分派及结果封装 |
-| [stdio_transport.py](../../src/sts2_mcp/stdio_transport.py) | SDK stdio 流的 Linux 和 Windows 管道适配，读写线程协作取消，退出条件见[服务退出](mcp.md#服务退出) |
-| [output/](../../src/sts2_mcp/output/) | `contracts/` 定义纯字段结构，`*_details` 校验领域数据，`inspection_details` 按原生操作分派，`response_pipeline.decode_success` 统一生产成功解码；`public_output` 整合共享解释与 notes，`game_output/player_output` 保留直接调用兼容；`error_output` 管理公开错误，`null_fields` 维护空值规则，`presets` 保留空值过滤兼容导入，`card_format` 统一牌面内容模式，`resource_summary` 共用资源摘要；`observation_presets/selection_summary/top_bar_summary` 提供容器摘要，`action_output` 精简动作回执 |
-| [mcp_config.py](../../src/sts2_mcp/mcp_config.py)、[screenshot_tool.py](../../src/sts2_mcp/screenshot_tool.py) | 截图配置和独占文件保存；`output/media.py` 提供媒体承载及 PNG 格式校验，占卜另校验图像像素及棋盘一致性 |
-| [scripts/](../../scripts/) | 常用 CLI、运行时准备／启动及 `_bootstrap.py` 源码路径引导 |
-| [tests/python/](../../tests/python/)、[tests/csharp/](../../tests/csharp/) | 无需游戏的自动检查；C# 纯检查不依赖游戏程序集 |
-| [tests/game/](../../tests/game/) | `suite.py` 编排游戏验证，`verifiers/` 为显式执行的验证器，`support/` 和 `data/` 为共享代码与场景清单 |
+| [Infrastructure/](../../src/Sts2Agent/Infrastructure/) | Mod 入口与主线程任务泵（`BridgeMod`）、原子文件通信与超时缓存（`FileMailbox`）、请求/执行记录结构（`RequestExecution`）、统一反射辅助（`PrivateFields`） |
+| [Adapter/](../../src/Sts2Agent/Adapter/) | 请求分派（`RequestDispatcher`）、按场景拆分的 `GameAdapter.*.cs`（可用工具列表与执行入口共用同一套判定条件）、响应组装（`ResponseBuilder`） |
+| [Observation/](../../src/Sts2Agent/Observation/) | 基础观察与代次管理（`GameObservation`、`ObservationSnapshot`）、统一场景/遮挡判断（`ObservationContext`）、可见性边界（`VisibleUi`、`RunUi`）、各领域读取器（`*Inspection.cs`、`HealthBarPreview`）、原生浏览页控制（`CardView`/`DeckView`/`MapView`）和帧后截屏（`ViewportCapture`） |
+| [Actions/](../../src/Sts2Agent/Actions/) | 原生交互辅助与有限动画等待（`ActionSettling`、`CombatMotion`、`PresentationMotion`、`CardPlayFailureCapture` 及选牌/商店/事件/导航任务跟踪），不直接篡改游戏状态 |
+| [Events/](../../src/Sts2Agent/Events/) | 动作期间的共享有界事件缓冲（`TurnEventBuffer`、`ActionEventScope`）、各类公开变化记录器（资源、物品、永久牌组、战斗、充能球、遗物计数）和战斗生命周期交接（`CombatJournalScope`） |
+| [Localization/](../../src/Sts2Agent/Localization/) | 脱离游戏全局语言的独立英文文本读取、格式化与悬停提示去重 |
+| [Testing/](../../src/Sts2Agent/Testing/) | 隔离测试分派（`TestRequestDispatcher`）、测试场景夹具与自检入口，仅在开启测试环境变量时生效 |
 
-原生 `ObservationContext` 统一场景、遮挡与页面判断；`GameAdapter.Inspections` 将详情与其快照上下文绑定，内容读取器不另行定义 scene。
+### Python 外部层与测试
 
-Python 内部使用完整包导入，常用入口仍为 `scripts/mcp_server.py`，无须设置 `PYTHONPATH` 或安装项目包。`roundtrip_client.player_result`、`mcp_server.GameTools/ControllerLease` 保留兼容导入。
+| 目录 / 文件 | 职责与关键入口 |
+| --- | --- |
+| [tool_registry.py](../../src/sts2_mcp/tool_registry.py) | 所有 MCP 工具的唯一登记表（`SPECS`）：名称、原生操作、schema、参数解析、解码器、预设投影、权限与恢复策略均从此派生 |
+| [mcp_server.py](../../src/sts2_mcp/mcp_server.py)、[mcp_catalog.py](../../src/sts2_mcp/mcp_catalog.py)、[stdio_transport.py](../../src/sts2_mcp/stdio_transport.py) | stdio MCP 服务入口、全局说明、Linux/Windows 可取消管道适配与优雅退出 |
+| [game_tools.py](../../src/sts2_mcp/game_tools.py)、[game_session.py](../../src/sts2_mcp/game_session.py)、[controller_lease.py](../../src/sts2_mcp/controller_lease.py) | 工具调用入口、串行会话、动作许可与进程独占锁 |
+| [roundtrip_client.py](../../src/sts2_mcp/roundtrip_client.py) | 零第三方依赖的文件客户端与调试 CLI |
+| [output/](../../src/sts2_mcp/output/) | 字段契约（`contracts/`）、领域校验（`*_details.py`）、成功解码流水线（`response_pipeline.py`）、共享提示与 `notes` 组装（`public_output.py`）、空值/预设/筛选/精简动作回执（`null_fields.py`、`filtering.py`、`card_format.py`、`observation_presets.py`、`action_output.py`）、公开错误与媒体校验（`error_output.py`、`media.py`） |
+| [mcp_config.py](../../src/sts2_mcp/mcp_config.py)、[screenshot_tool.py](../../src/sts2_mcp/screenshot_tool.py) | 可选截图配置加载与独占落盘 |
+| [scripts/](../../scripts/) | 常用启动与验证脚本（`mcp_server.py`、`roundtrip_client.py`、`prepare_roundtrip.py`、`run_roundtrip.py`、`gui_suite.py`） |
+| [tests/python/](../../tests/python/)、[tests/csharp/](../../tests/csharp/) | 无需游戏的单元测试与 C# 纯逻辑检查 |
+| [tests/game/](../../tests/game/) | 真实游戏验证：`suite.py`（图形套件编排）、`verifiers/`（验证脚本）、`data/`（套件清单与场景白名单） |
 
-C# 使用根 [Sts2Agent.sln](../../Sts2Agent.sln)，包含 Mod 和纯检查项目。目录按职责分组，命名空间仍为 `Sts2Agent`；文件移动不拆分程序集。结构变化须同步构建路径、启动配置和验证入口。
+## 关键架构约定
 
-## 变更入口
+开发或修改功能时，注意保持以下几个跨模块边界：
 
-1. 核对目标游戏 API、当前 UI 和[可见信息边界](../observation.md)，确认调用的是原生动作或实际可读内容。
-2. 在对应 `Observation/Actions/Events` 实现采样、流程或记录，通过 `Adapter` 接入游戏线程、状态校验和生命周期。事件效果复用原生同步器、选牌、奖励与战斗，不逐事件重写规则。
-3. 外部层补齐响应校验、字段投影、参数 schema 和公共工具分类；会话许可在 `GameSession` 处理。工具提示只保留用途和独特限制，字段契约放在对应开发指南，公共规则见[MCP 接入](mcp.md)。
-4. 同步验证与文档，检查是否存在职责混杂或逻辑重复；重构需求按[协作约定](../../AGENTS.md)报告。
+- **统一场景与上下文**：原生侧由 [ObservationContext](../../src/Sts2Agent/Observation/ObservationContext.cs) 统一决定 `scene` 和 `screen`，专项详情直接复用同次快照的上下文，绝不按工具名自行改写 `scene`。
+- **工具登记唯一来源**：新增或修改工具时，在 `tool_registry.py` 的 `SPECS` 中声明其 schema、解析器、解码器、预设和拒绝恢复策略，不要在调用处通过函数签名或注解猜测行为。
+- **单向输出依赖**：`output/` 中各领域读取器只能依赖 `contracts/` 或更基础的辅助模块，不能反向导入总装配层；`tests/python/test_output_architecture.py` 会自动检查循环依赖与边界。
+- **先完整校验，后裁剪与授权**：无论 `preset` 是 `summary` 还是传入了空筛选 `[]`，都会先校验完整的原生响应，校验和投影全部成功后才发布新的操作许可。
+- **展示与悬停分离**：控件是否“显示在画面上”与“当前能否触发悬停说明”分开判断；`VisibleUi` 按区域区分屏幕内控件、无需视口截断的图标和可滚动列表。详情与基础观察共用同一静态读取入口，避免两边口径打架。
+- **严谨的反射读取**：通过 `PrivateFields.Read` 访问必需的私有字段，字段绑定缺失时直接失败；`Optional` 仅用于处理多类型 UI 的已知差异，不得用来掩盖游戏升级导致的 API 缺失。
 
-基础观察和动作结果检查必需顶层字段，嵌套对象按已提供字段投影并检查类型；完整校验先于 summary、筛选与空值投影。具体字段由各领域契约定义。
+## 变更功能的一般步骤
 
-游戏采样须依据实际 UI、遮挡和生命周期判断可读性，按字段契约保留未知值。英语读取追踪原生变量和本地化引用来源，转写当前已生成的内容。
-
-动作等待须覆盖仍会改变观察的有限原生流程，包括飞牌的前置预览、资源显示和生物退场；不能仅凭队列为空或 JSON 短暂不变判断完成。具体停止原因及事件字段统一见[结束回合与期间事件](end-turn.md)。令牌、取消、重试与控制锁统一见[MCP 调用规则](mcp.md#调用和错误语义)，底层协议见[往返指南](roundtrip.md#原型接口)。
+1. 先核对目标版本游戏程序集、实际 UI 表现和[可见信息边界](../observation.md)，确认操作走原生流程、数据符合可见范围。
+2. 在 `src/Sts2Agent/` 的 `Observation/`、`Actions/` 或 `Events/` 实现采样、等待或记录，通过 `Adapter/` 接入主线程、可用工具列表和状态令牌校验。
+3. 在 `src/sts2_mcp/` 补齐契约、响应校验、预设/筛选和 `tool_registry.py` 登记。工具描述只写用途和独特注意事项，公共规则统一维护在[MCP 接入指南](mcp.md)。
+4. 跑完下方适用的自动检查和游戏内验证，并同步相关持续维护文档。
 
 ## 无需游戏的验证
 
-安装 [MCP 依赖](mcp.md#安装与游戏前提)后，在仓库根目录运行全部 Python 检查：
+安装 [MCP 依赖](mcp.md#安装与游戏前提)后，在仓库根目录运行全部 Python 单元测试（使用本地假响应和真实子进程 stdio，不碰游戏存档）：
 
 ```sh
+# Linux（Windows 使用 .\.tmp\mcp-venv\Scripts\python.exe）
 .tmp/mcp-venv/bin/python -m unittest discover -s tests -t . -p 'test_*.py'
 ```
 
-覆盖投影、参数、错误、令牌、取消／超时、控制权及真实子进程 stdio。游戏响应来自临时文件服务或固定载荷，不操作正式存档。只检查输出边界可运行：
+只检查输出边界和架构依赖：
 
 ```sh
 .tmp/mcp-venv/bin/python -m unittest discover -s tests -t . -p 'test_output_boundaries.py'
+.tmp/mcp-venv/bin/python -m unittest discover -s tests -t . -p 'test_output_architecture.py'
 ```
 
-Windows 使用 `.\.tmp\mcp-venv\Scripts\python.exe` 执行相同的检查。
-
-C# 停止条件与缓冲的纯检查使用系统安装的 .NET 9 运行时：
+运行 C# 停止条件与事件缓冲纯逻辑检查（不依赖游戏程序集，需已安装 .NET 9 运行时）：
 
 ```sh
 dotnet run --project tests/csharp/Sts2Agent.Checks/Sts2Agent.Checks.csproj
 ```
 
-Mod 构建需要自行安装游戏程序集，见[构建前提](roundtrip.md#前提与构建)。编译及纯检查不能替代游戏内加载、线程和页面行为验证。
+编译 Mod 需要配置本机游戏与 RitsuLib 路径，见[构建指南](roundtrip.md#前提与构建)。
 
 ## 游戏内验证
 
-[图形测试套件](gui-testing.md)管理自有游戏进程、分局及证据；[往返指南](roundtrip.md)说明独立实例。具体工具的验证入口见对应开发指南，不将测试夹具用于正式对局。
+编译和纯单元测试不能替代真实游戏内的加载、线程、动画和 UI 表现验证。改动游戏 API、动画等待或页面生命周期后，必须跑真实游戏验证：
 
-动作稳定性检查在真实 MCP 回执后继续采样底层令牌，再用原 MCP 许可行动；诊断读取不刷新该许可。新增异步显示链路时，应覆盖前置阶段、可见字段及选择暂停边界。
-
-游戏 API 或生命周期变化须验证加载和相关行为。只修改外部输出时，可先检查错误输入、真实 stdio 及合法游戏样本回放，但须明确是否重新运行真实游戏。历史检查数量和样本只在带日期的验证记录中维护。
-
-## Python 输出依赖
-
-生产 MCP 与非 raw 文件客户端均使用 `response_pipeline.decode_success(operation, state, native_arguments)`：先由 operation reader 完整校验并只保留声明内容，再用 `public_output.assemble_details` 整合共享解释和 notes；后续媒体附加、会话许可及筛选／preset 各自处理。领域读取器只向纯契约或更小的读取器依赖，不反向导入总装配。`tests/python/test_output_architecture.py` 检查包括函数内导入在内的循环依赖及边界。
-
-文件客户端设置 `include_observation=True`，在原生响应确有完整观察时，保留经过观察校验的完整状态，再合并该操作的专项详情；这维护其既有动作／关闭页面输出范围。MCP 仍按专用工具范围返回，游戏动作随后投影为精简回执。`--raw` 不走公开解码。
-
-`player_result` 及兼容导入供已有片段调用和验证代码使用；生产入口按 operation 选择完整校验器，卡牌内容模式由领域契约与调用处显式选择。浏览工具的文件预设组合位于 `output/browse_output.py`。
-
-## 工具登记与参数
-
-`tool_registry.SPECS` 为公开名称、原生 operation、参数 schema／解析绑定、预设、reader／投影绑定与执行规则的唯一登记。目录、GameTools 方法、公开工具分类及成功解码从该表派生；reader 的模块／函数显式绑定，在解码时解析，避免领域分类反向导入总装配。截图独立登记且无玩法 preset；文件客户端的测试入口及 close_deck 别名保持私有兼容。
-
-`request_arguments.normalize_request` 先检查公共类型、范围、枚举、必填与跨字段条件，再调用领域解析器；输出原生参数、投影参数及独立执行类别，不通过 handler 签名或 readOnlyHint 猜测行为。`inspect_selection` 省略 view_upgrades 时为读取，显式传入时为页面操作；`set_divination_tool` 为可直接调用的视图切换，成功返回 actions_only，揭开由 divine 记录动作。媒体需求通过内部 response_options 接入。
-
-`output/filtering.py` 共用可选筛选校验、位置选择与悬停关联裁剪；精确 UI 路径、战斗对象前缀、卡牌身份及遗物位置仍保持各自含义。公共筛选省略／null 表示全部，[] 表示空集合；遗物提示和结果映射均引用未筛选列表。完整解码先于筛选、摘要与最终 null 过滤。
-
-## 会话与执行证据
-
-GameTools 仅负责公开入口、参数拒绝与规范化请求；GameSession.execute 统一控制锁、串行请求、成功校验、媒体、投影和许可更新，transport Client 仍独立等待文件。PermissionState 的令牌／代次在请求开始时捕获，动作不能借用排队后产生的许可；取消撤销许可并阻止在途结果重新授权。
-
-`GameResponse` 在内部保存成功、已提交、未知、“未提交且 UI 未变”或明确只读取图的证据。动作的已审查前置拒绝以登记表为准；截图本地保存拒绝另要求有效图像、完整未交互取图证据及与旧许可相同的token。恢复判断使用已核实的执行证据。成功投影完成后才发布许可，错误保留／失效规则统一见[MCP调用语义](mcp.md#调用和错误语义)。
-
-## 展示与悬停读取
-
-战斗对象的可见生命、格挡、状态、意图及同伴共享关系由 CombatantInspection.Read 的 Summary 级统一读取，get_observation 另行组合资源与手牌字段；Full 只在同一对象顺序上增加悬停说明。生命摘要也使用公共格式入口。原生校验、Python 对象筛选和公共空值过滤分别负责不同阶段，见[战斗对象契约](combatant-inspection.md)。
-
-[HealthBarPreview](../../src/Sts2Agent/Observation/HealthBarPreview.cs) 保存原生血条渲染使用的毒／灾厄预示，供两种观察共用；[CardPlayFailureCapture](../../src/Sts2Agent/Actions/CardPlayFailureCapture.cs) 保存实际执行检查拒绝的公开说明，供批量逐张结果使用。两者随 Mod 初始化安装原生采集入口。
-
-`VisibleUi.OnScreen` 用于屏幕内控件和战场身体，`Displayed` 用于无需按视口截断的展示图标，`Browsable` 用于已打开的原生滚动列表。调用处按对象所在区域选择读取条件。`RelicInspection.Static` 供顶栏与详情共用静态字段；`PotionInspection.DisplayedHolders/Static` 共用槽位展示与静态字段，详情另检悬停条件；动作定位保留独立的位置及输入门控。置灰、可见性与可悬停性分别判断。具体边界见[遗物](relic-inspection.md#读取边界)和[战斗对象](combatant-inspection.md#读取边界)。
-
-通用反射读取由 `PrivateFields` 负责：`Read` 缺少必需字段时明确失败，字段值本身可合法为 null。`Optional` 仅用于选牌多类型界面的 prefs／已选卡／完成源、动画字段探测及结算多类型按钮的提示探测；这些调用的类型差异仍由领域代码负责。不得用 Optional 掩盖目标 API 绑定缺失。实节点与浏览克隆继续分别通过 CardPresentation／BrowsedCard 读取，共用 CardAppearance 的外观组装，保留克隆牌堆及目标上下文和比较侧别。
+- **Linux 批量回归**：使用[图形测试套件](gui-testing.md)，按改动范围选择对应清单。
+- **单场景或 Windows 验证**：按[隔离实例指南](roundtrip.md#启动与验证)启动独立游戏窗口，再运行对应专题文档中列出的验证脚本。
+- **稳定性验证要点**：涉及新异步动画或页面切换时，确认动作返回后的状态令牌在静置 2 秒内不会自然漂移，且能直接用原 MCP 许可继续下一个动作。

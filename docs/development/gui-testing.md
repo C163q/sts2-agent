@@ -1,40 +1,41 @@
-# 复用进程的图形测试
+# Linux 图形测试套件
 
-Linux 图形套件在一个独立游戏窗口中运行多个测试局。同一用例的各步骤共享该局，通过 stdio 连接 MCP 服务并执行原生操作。Windows 可按[MCP 验证](mcp.md#验证与范围)单独运行游戏内动作链。
+`scripts/gui_suite.py` 用于在 Linux 上启动一个独立的图形游戏窗口，按 JSON 清单顺序执行多局端到端测试。同一用例内的多个步骤共享同一对局，通过真实 stdio 连接 MCP 服务并执行原生操作，适合改动后的批量回归。
 
-## 准备与执行
+Windows 目前按[MCP 动作链验证](mcp.md#验证与范围)单独运行单个验证器。
 
-先编译并准备隔离运行时。见[构建与准备](roundtrip.md#前提与构建)。
+## 运行方式
 
-在仓库根目录使用已安装[MCP 依赖](mcp.md#安装与游戏前提)的 Python 执行：
-
-```sh
-.tmp/mcp-venv/bin/python scripts/gui_suite.py --output .tmp/gui-suite-example
-```
-
-`--output` 必须尚不存在。默认使用 [gui_suite_smoke.json](../../tests/game/data/gui_suite_smoke.json)，当前用例和步骤以该清单为准。失败立即停止，不自动重试动作；保留现场证据后关闭本次拥有的进程。
-
-专项清单通过 `--suite` 指定，例如：
+先按[构建指南](roundtrip.md#前提与构建)编译 Mod 并准备好隔离运行时，再使用已安装[MCP 依赖](mcp.md#安装与游戏前提)的 Python 执行：
 
 ```sh
-.tmp/mcp-venv/bin/python scripts/gui_suite.py --suite tests/game/data/gui_suite_selection_upgrades.json --output .tmp/gui-selection-upgrades
+# 运行默认冒烟套件（tests/game/data/gui_suite_smoke.json）
+.tmp/mcp-venv/bin/python scripts/gui_suite.py --output .tmp/gui-suite-smoke
+
+# 指定专项清单
+.tmp/mcp-venv/bin/python scripts/gui_suite.py \
+  --suite tests/game/data/gui_suite_selection_upgrades.json \
+  --output .tmp/gui-selection-upgrades
 ```
 
-按改动范围选用清单。具体用例、场景和步骤以 JSON 为准。
+- `--output` 必须是一个尚不存在的新目录。
+- 任一步骤失败会立刻停止，不自动重试动作，保留全部日志和截图证据后自动关闭测试进程。
+- 所有测试使用独立的 IPC 目录和测试存档，不会影响 Steam 正式存档；同次启动的多个用例虽会开启新局，但共享该独立进程与隔离测试进度。
 
-| 范围 | 入口 |
+常用清单入口（全部清单位于 [tests/game/data/](../../tests/game/data/)）：
+
+| 验证范围 | 清单 |
 | --- | --- |
-| 连续动作、同局续接和战斗界面 | [gui_suite_v0_111_bootstrap.json](../../tests/game/data/gui_suite_v0_111_bootstrap.json) |
-| 战斗效果及后续选牌 | [gui_suite_v0_111_combat.json](../../tests/game/data/gui_suite_v0_111_combat.json)及[出牌验证](card-play.md#范围与验证) |
-| 战后奖励、地图和遗物附魔 | [gui_suite_v0_111_navigation.json](../../tests/game/data/gui_suite_v0_111_navigation.json)及[地图验证](map-inspection.md#调用与验证) |
-| 建筑师与结算 | [结算验证](run-ending.md#验证入口) |
-| 其他专项 | [接口索引](README.md)下各专题的验证入口，或[完整清单目录](../../tests/game/data/) |
+| 默认快速冒烟 | [gui_suite_smoke.json](../../tests/game/data/gui_suite_smoke.json) |
+| 连续动作、同局续接与战斗界面 | [gui_suite_v0_111_bootstrap.json](../../tests/game/data/gui_suite_v0_111_bootstrap.json) |
+| 战斗出牌与后续选牌 | [gui_suite_v0_111_combat.json](../../tests/game/data/gui_suite_v0_111_combat.json) |
+| 战后奖励、地图与遗物附魔 | [gui_suite_v0_111_navigation.json](../../tests/game/data/gui_suite_v0_111_navigation.json) |
+| 覆盖页顶栏与可浏览列表边界 | [gui_suite_top_bar_views.json](../../tests/game/data/gui_suite_top_bar_views.json)、[gui_suite_browsable_content.json](../../tests/game/data/gui_suite_browsable_content.json) |
+| 建筑师与一局结算 | 见[终章验证入口](run-ending.md#验证入口)（完整胜负与解锁须独立启动实例） |
 
-套件用独立 IPC 和测试存档运行。同次启动的不同测试局共享测试进度及进程缓存。结算解锁及 `--check-*` 检查需要单独启动 [隔离实例](roundtrip.md#启动与验证)。
+## 清单格式
 
-## 清单与同局步骤
-
-清单格式示例：
+清单是一个 JSON 数组，每个顶层元素代表一个测试用例（会创建一局新游戏），`steps` 中的步骤在**同一局内连续执行**：
 
 ```json
 [
@@ -56,35 +57,24 @@ Linux 图形套件在一个独立游戏窗口中运行多个测试局。同一�
 ]
 ```
 
-每个顶层用例配置场景并创建一次新局；步骤连续执行，不重建或重置状态。各步骤默认新连 MCP 并先取得自己的许可。编排器核对同局步骤的 PID、会话及局身份，下一用例须有新的局身份。
+编写或修改清单时的规则（校验逻辑见 [tests/game/suite.py](../../tests/game/suite.py)）：
 
-- `scenarios` 使用[场景白名单](../../tests/game/data/test_scenarios.json)，对应 `run_roundtrip.py --<名称>-scenario`；`ending` 拒绝用于复用套件。
-- 用例名唯一，不能为保留名 `game`；每例步骤名也须唯一。用例和步骤名只接受字母、数字、下划线及连字符。
-- `verifier` 和允许的场景组合由 [suite.py 的 SUPPORTED_VERIFIERS 与 load_cases](../../tests/game/suite.py)校验；不能仅把旧脚本写进清单就认定支持进程复用。
-- `args` 只接受 `[]` 或 `["--scenario", "场景名"]`；`--scenario` 是验证器的断言分支，须配合对应夹具。报告和 IPC 路径由套件管理；成功步骤必须产生非空 JSON 证据。
+- `name` 在同级必须唯一，只允许字母、数字、下划线和连字符；用例名不能为保留名 `game`。
+- `scenarios` 只能使用 [test_scenarios.json](../../tests/game/data/test_scenarios.json) 中的白名单名称（对应 `run_roundtrip.py --<名称>-scenario`）。`ending` 场景会写入进度解锁，禁止放入复用进程的套件。
+- `verifier` 必须在 `suite.py` 的 `SUPPORTED_VERIFIERS` 白名单中登记；`args` 只支持 `[]` 或 `["--scenario", "<分支名>"]`。
+- IPC 路径与报告路径由编排器统一注入；每个步骤默认新建 MCP 连接，并必须写出非空 JSON 证据。编排器会核对同局步骤的进程 PID、会话和局身份，以及下一用例是否确实切换了新对局。
 
-修改场景或验证器时，核对上述注册表、清单及测试。
+## 生命周期、夹具与输出证据
 
-## 生命周期与证据
+套件启动游戏时会同时开启 `STS2_AGENT_TEST_MODE=1` 和 `STS2_AGENT_TEST_SUITE=1`，仅在底层文件 IPC 开放 `configure_test_run`、`reset_test_run` 和 `get_test_session` 三个私有控制操作，以及用于测试遮挡、不可悬停、滚动失败和媒体故障等边界条件的临时 UI 夹具。这些接口均不会暴露到 MCP 工具目录中。
 
-套件通过 `STS2_AGENT_TEST_MODE=1` 与 `STS2_AGENT_TEST_SUITE=1` 双重门控提供仅文件 IPC 可用的 `configure_test_run`、`reset_test_run`、`get_test_session`。前两项需要最新状态令牌，配置只允许在没有对局的主菜单执行。
+局间切换通过原生 `NGame.ReturnToMainMenu` / `RunManager.CleanUp` 清理状态、等待特效回收并撤销临时夹具；若无法确认清理完成，套件会直接中止并销毁进程，不伪造状态继续复用。
 
-局间使用原生 `NGame.ReturnToMainMenu`／`RunManager.CleanUp`，等待夹具任务结束、释放引用并移除专用补丁。测试准备结束及退出本局前，等待普通／快速消耗特效自行退场，以完成持有卡牌节点的延迟回收。重复归还池节点的原生错误会令套件失败。无法确认清理完成时将进程标为不可复用并关闭；不直接重写玩家状态伪造新局。这不是正常游玩的“放弃对局”工具。
+运行结束后，输出目录包含以下内容：
 
-| 输出 | 内容 |
+| 路径 | 内容 |
 | --- | --- |
-| `report.json` | 总结果、PID／会话、局身份、耗时及本次测试 Mod 的 SHA-256 |
-| `suite.json` | 本次采用的清单副本 |
-| `game/` | 自有进程的 IPC、完整日志与测试存档 |
-| `<用例>/<步骤>/` | `verifier.log`、`evidence.json`、配置、截图及该步骤游戏日志 |
-
-每次使用新目录，保留启动及执行失败的日志。套件关闭自有游戏进程，验证器超时时清理其进程组。
-
-## 显示与故障夹具
-
-显示／悬停、顶栏、候选按钮与眼睛、商店焦点、奖励滚动、媒体故障等扰动仅在测试模式与套件双重门控下开放。夹具在 finally 或局间重置恢复 UI、引用和故障状态；其证据用于核对注入条件下的响应，自然游玩覆盖以对应验证记录注明的场景为准。
-
-- [top_bar_views](../../tests/game/data/gui_suite_top_bar_views.json) 核对覆盖页、选择、换幕和弹窗下的实际顶栏，以及隐藏／透明／离屏和数字来源。
-- [browsable_content](../../tests/game/data/gui_suite_browsable_content.json) 核对完整列表、画外奖励定位、滚动、透明和容器裁剪边界。
-- 当前基线禁用 View Run；历史页夹具构造隔离记录、实例化原生 NRunHistory 并验证读取与返回。verify_run_result_observation 的 history 场景复用该夹具，死亡和完整胜利解锁仍独立启动。
-- native_responses 核对文件媒体默认值、显式无图、取图失败的执行事实及 UI 变化后的错误；display_readers 核对静态展示与悬停入口分离。
+| `report.json` | 总体结果、进程 PID 与会话、各局身份、耗时及本次测试 Mod 的 SHA-256 |
+| `suite.json` | 本次实际执行的清单副本 |
+| `game/` | 独立游戏进程的 IPC 目录、完整日志和测试存档 |
+| `<用例>/<步骤>/` | `verifier.log`、`evidence.json`、该步截图与对应游戏日志片段 |
