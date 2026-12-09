@@ -81,7 +81,7 @@ internal sealed class CardSelection(Control owner, string kind, object key)
             if (game == null || global == null || !VisibleUi.Shown(Owner)
                 || global.CapstoneContainer.InUse && Kind != "view_cards" || VisibleUi.Shown(global.MapScreen)
                 || NModalContainer.Instance?.OpenModal != null
-                || VisibleUi.Shown(game.InspectCardScreen) || VisibleUi.Shown(game.InspectRelicScreen)
+                || CardDetailView.IsOpen || VisibleUi.Shown(game.InspectRelicScreen)
                 || game.Transition.InTransition
                 || (VisibleUi.Shown(game.Transition) && game.Transition.Material is ShaderMaterial material
                     && material.GetShaderParameter("threshold").AsSingle() > 0.000001f)

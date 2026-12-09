@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 from copy import deepcopy
 from importlib import import_module
+from sts2_mcp.output.card_detail import INPUTS as CARD_DETAIL_INPUTS, SCHEMA as CARD_DETAIL_SCHEMA
 
 from sts2_mcp.output.ui_presets import UI_SCHEMA
 from sts2_mcp.output.observation_presets import OBSERVATION_SCHEMA
@@ -66,6 +67,7 @@ class ToolSpec:
     native_renames: tuple = ()
     reader_argument: str | None = None
     changes_view_with_arguments: bool = False
+    permission_with_arguments: bool = False
     refreshes_permission: bool = True
     media: bool = False
     unsubmitted_rejection_unchanged: bool = False
@@ -633,10 +635,27 @@ SPECS = (
         reader_argument='pile',
         unchanged_view_rejections=True),
     ToolSpec(
+        name='inspect_card_detail',
+        schema=CARD_DETAIL_SCHEMA,
+        description='Read the open native card detail, or pass one control: card_id or item_id to open, '
+            'view_upgrades to set the checkbox, or direction to turn one page. Close with close_card_view.',
+        annotations=view,
+        category='inspection',
+        effect='read',
+        requires_permission=False,
+        changes_view_with_arguments=True,
+        permission_with_arguments=True,
+        returns_transition=False,
+        records_events=False,
+        reader='card_detail:inspect_card_detail',
+        projector='card_detail:detail_summary',
+        native_keys=tuple(CARD_DETAIL_INPUTS),
+        unchanged_view_rejections=True),
+    ToolSpec(
         name='close_card_view',
         schema=NO_ARGUMENTS,
-        description="Close the top deck/draw/discard/exhaust browsing page and return actions_only context. "
-            "Preserves an underlying map; cannot close card selections or other screens.",
+        description="Close the top card detail or deck/draw/discard/exhaust page and return actions_only context. "
+            "Preserves the underlying page.",
         annotations=view,
         category='view',
         effect='view',

@@ -51,7 +51,7 @@ internal sealed class RunResourceJournal : IDisposable
             // Known native choices can keep the top bar drawn while their input boundary opens or closes.
             return global != null && game != null && VisibleUi.OnScreen(global.TopBar) && !RunUi.Transitioning()
                 && !global.CapstoneContainer.InUse && !VisibleUi.Shown(global.MapScreen)
-                && !VisibleUi.Shown(game.InspectCardScreen) && !VisibleUi.Shown(game.InspectRelicScreen)
+                && !CardDetailView.IsOpen && !VisibleUi.Shown(game.InspectRelicScreen)
                 && NModalContainer.Instance?.OpenModal == null
                 && global.Overlays.Peek() is NCardGridSelectionScreen or NChooseACardSelectionScreen
                     or NCardRewardSelectionScreen or NChooseABundleSelectionScreen;
@@ -80,7 +80,7 @@ internal sealed class RunResourceJournal : IDisposable
                 && ReferenceEquals(run, RunManager.Instance.DebugOnlyGetState())
                 && global != null && game != null && VisibleUi.OnScreen(global.TopBar)
                 && !global.CapstoneContainer.InUse && NModalContainer.Instance?.OpenModal == null
-                && !VisibleUi.Shown(game.InspectCardScreen) && !VisibleUi.Shown(game.InspectRelicScreen)
+                && !CardDetailView.IsOpen && !VisibleUi.Shown(game.InspectRelicScreen)
                 && (global.Overlays.ScreenCount == 0 || RunUi.OnlyRewardOverlays());
         }
     }

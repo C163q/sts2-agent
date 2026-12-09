@@ -71,7 +71,8 @@ class NormalizedRequest:
     @property
     def operation(self): return self.spec.native_operation
     @property
-    def requires_permission(self): return self.spec.requires_permission
+    def requires_permission(self):
+        return self.spec.requires_permission or bool(self.spec.permission_with_arguments and self.native_arguments)
     @property
     def returns_transition(self): return self.spec.returns_transition
     @property

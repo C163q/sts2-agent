@@ -56,7 +56,7 @@ internal static class EventConfirmation
         && RunContext.Singleplayer && !RunUi.Transitioning() && NGame.Instance?.MainMenu == null
         && NRun.Instance?.GlobalUi is { } global && !global.CapstoneContainer.InUse && global.Overlays.ScreenCount == 0
         && !global.MapScreen.IsOpen && !global.MapScreen.IsTraveling
-        && !VisibleUi.Shown(NGame.Instance!.InspectCardScreen) && !VisibleUi.Shown(NGame.Instance.InspectRelicScreen)
+        && !CardDetailView.IsOpen && !VisibleUi.Shown(NGame.Instance?.InspectRelicScreen)
         && VisibleUi.Text(Contents(popup), "Header") is { Length: > 0 }
         && VisibleUi.Text(Contents(popup), "Description") is { Length: > 0 }
         && VisibleUi.Text(Contents(popup).YesButton, "%Label") is { Length: > 0 }

@@ -20,7 +20,7 @@
 | --- | --- |
 | 观察与查询 | [读取当前画面](docs/development/observation.md)，按需查看手牌、战斗对象（含充能球与毒／灾厄血条预示）、药水、遗物及界面帮助，详见[专门查看与牌堆浏览](docs/development/inspections.md) |
 | 战斗与药水 | [目标查询、单张或连续出牌、结束回合与使用／丢弃药水](docs/development/combat.md)，以及[动作结算与期间事件](docs/development/transitions.md) |
-| 选牌与浏览 | [选牌、确认、跳过与查看战场](docs/development/card-selection.md)，以及[全牌组与战斗牌堆浏览](docs/development/inspections.md#牌组与战斗牌堆浏览) |
+| 选牌与浏览 | [选牌、确认、跳过与查看战场](docs/development/card-selection.md)、[卡牌详情和升级预览](docs/development/inspections.md#卡牌详情inspect_card_detail)、[全牌组与战斗牌堆浏览](docs/development/inspections.md#牌组与战斗牌堆浏览) |
 | 地图与房间 | [查看地图与选路](docs/development/map.md)，操作[战后奖励、休息处、宝箱房与商店](docs/development/rooms.md) |
 | 先古与事件 | [先古之民对话与馈赠、通用事件、确认弹窗及占卜小游戏](docs/development/events.md)（占卜支持文字棋盘与按需附图） |
 | 一局结算 | [建筑师对话、胜负结算、解锁及返回主菜单](docs/development/run-ending.md) |
@@ -32,8 +32,8 @@
 | 项目 | 当前版本或要求 |
 | --- | --- |
 | 游戏 | Linux 或 Windows x64 `v0.111.1`，Steam 正式分支，构建 `cc1f9462` |
-| 本项目 Mod | `0.87.1` |
-| MCP 服务 | `0.89.1` |
+| 本项目 Mod | `0.88.0` |
+| MCP 服务 | `0.90.0` |
 | RitsuLib | `0.6.15`，使用 `compat/0.111.0` 运行时，获取方式见[构建指南](docs/development/roundtrip.md#前提与构建) |
 | .NET | 10 LTS SDK，用于从源码构建 Mod |
 | Python | Linux 3.10 或以上，Windows 3.12 或以上。按[MCP 接入指南](docs/development/mcp.md#安装与游戏前提)安装依赖 |

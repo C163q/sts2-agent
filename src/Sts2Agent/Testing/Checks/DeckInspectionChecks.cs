@@ -123,10 +123,44 @@ internal static class DeckInspectionChecks
                     results.Add(new { name = mode + "_blocks_close_deck", passed = !closed.RootElement.GetProperty("ok").GetBoolean()
                         && closed.RootElement.GetProperty("error").GetProperty("code").GetString() == "illegal_action" && untouched });
                 }
+                if (mode == "covered")
+                {
+                    if (CardDetailView.Current is not { } detail
+                        || NCapstoneContainer.Instance?.CurrentCapstoneScreen is not NDeckViewScreen deck)
+                        throw new InvalidOperationException("Expected the externally opened card detail over the deck.");
+                    var detailDeadline = DateTime.UtcNow.AddSeconds(3);
+                    while (!CardDetailView.Ready(detail) && DateTime.UtcNow < detailDeadline)
+                        await game.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+                    using var observed = JsonDocument.Parse(adapter.Observe());
+                    var state = observed.RootElement;
+                    results.Add(new { name = "native_detail_is_observed_without_an_inspection_request", passed =
+                        state.GetProperty("screen").GetProperty("view").GetString() == "card_detail"
+                        && state.GetProperty("card_detail").GetProperty("status").GetString() == "visible"
+                        && !state.TryGetProperty("deck", out _) });
+
+                    bool reopened = false;
+                    void Reopen()
+                    {
+                        if (CardDetailView.IsOpen) return;
+                        tree.ProcessFrame -= Reopen;
+                        reopened = true;
+                        var cards = DeckView.Cards(deck).ToList();
+                        game.GetInspectCardScreen().Open(cards, cards.Count - 1);
+                    }
+                    tree.ProcessFrame += Reopen;
+                    try
+                    {
+                        using var closing = JsonDocument.Parse(await adapter.Execute(new Request(Guid.NewGuid().ToString("N"), "close_card_view", null)));
+                        results.Add(new { name = "native_detail_replacement_interrupts_close", passed = reopened && CardDetailView.IsOpen
+                            && !closing.RootElement.GetProperty("ok").GetBoolean()
+                            && closing.RootElement.GetProperty("error").GetProperty("code").GetString() == "illegal_action" });
+                    }
+                    finally { if (!reopened) tree.ProcessFrame -= Reopen; }
+                }
             }
             finally
             {
-                tree.ProcessFrame -= Interrupt;
+                if (!interrupted) tree.ProcessFrame -= Interrupt;
                 if (VisibleUi.Shown(game.InspectCardScreen)) game.GetInspectCardScreen().Close();
                 NCapstoneContainer.Instance?.Close();
             }

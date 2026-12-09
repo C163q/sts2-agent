@@ -1,6 +1,7 @@
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.UI;
 using MegaCrit.Sts2.Core.HoverTips;
+using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Cards;
 using MegaCrit.Sts2.Core.Runs;
 
@@ -27,6 +28,10 @@ internal sealed class SelectionInspection(CombatObservation observation)
     private static readonly System.Reflection.MethodInfo CardVisibility = HarmonyLib.AccessTools.Method(
         typeof(NCardGrid), "GetCardVisibility");
 
+    public static bool Identified(NCardGrid grid, CardModel model, NCard? node) =>
+        CardVisibility.Invoke(grid, [model]) is ModelVisibility.Visible
+        && (node == null || node.Visibility == ModelVisibility.Visible);
+
     public object? Read(CardSelection? selection, bool full = false)
     {
         if (selection == null) return null;
@@ -41,9 +46,7 @@ internal sealed class SelectionInspection(CombatObservation observation)
                 {
                     var node = selection.Grid.GetCardHolder(model)?.CardNode;
                     Dictionary<string, object?> card;
-                    bool identified = CardVisibility.Invoke(selection.Grid, [model]) is ModelVisibility.Visible
-                        && (node == null || node.Visibility == ModelVisibility.Visible);
-                    if (!identified)
+                    if (!Identified(selection.Grid, model, node))
                     {
                         if (node is { Visibility: not ModelVisibility.Visible } && CombatObservation.CardVisible(node))
                             card = Card(node, full, expanded: true);

@@ -105,7 +105,7 @@ class DefaultProjectionTests(unittest.TestCase):
 
     def test_all_gameplay_schemas_and_target_branches_offer_default_full(self):
         tools = tool_definitions(screenshots_enabled=True)
-        self.assertEqual(len(tools), 44)
+        self.assertEqual(len(tools), 45)
         for tool in tools:
             with self.subTest(tool=tool.name):
                 props = tool.inputSchema['properties']
@@ -276,7 +276,7 @@ class DefaultStdioTests(unittest.IsolatedAsyncioTestCase):
             async with ClientSession(read, write) as session:
                 await session.initialize()
                 definitions = (await session.list_tools()).tools
-                self.assertEqual(len(definitions), 43)
+                self.assertEqual(len(definitions), 44)
                 for definition in definitions:
                     args = REQUIRED_ARGUMENTS.get(definition.name, {})
                     for preset in (None, 'default', 'full'):

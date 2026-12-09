@@ -111,6 +111,9 @@ internal sealed partial class GameAdapter
         EpilogueInspection.Context? epilogue, RunResultInspection.Context? ending, CardSelection? selection)
     {
         List<string> actions = [];
+        if (CardDetailView.IsOpen)
+            return CardDetailView.Current is { } detail && CardDetailView.Ready(detail)
+                ? ["inspect_card_detail", "close_card_view"] : [];
         if (EndTurnUnavailableReason() == null)
             actions.Add("end_turn");
         if (CanPlayCards() && STS2RitsuLib.RitsuLibFramework.IsActive)
@@ -185,6 +188,7 @@ internal sealed partial class GameAdapter
         {
             actions.Clear();
             if (runResultInspection.Ready(ending)) actions.Add("run_result_option");
+            if (CanOpenCardDetail(selection, ending)) actions.Add("inspect_card_detail");
         }
 
         if (ProceedUnavailableReason(out _) == null) actions.Add("proceed");
@@ -232,6 +236,7 @@ internal sealed partial class GameAdapter
         if (DivinationInspection.Current is { } board ? DivinationInspection.InspectionUnavailableReason(board) == null
             : EventInspection.InspectionUnavailableReason(EventInspection.Current) == null)
             actions.Add("inspect_event");
+        if (CanOpenCardDetail(selection, ending)) actions.Add("inspect_card_detail");
         return actions.Distinct().ToList();
     }
 }

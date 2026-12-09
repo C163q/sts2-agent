@@ -1,6 +1,6 @@
 # 专门查看与牌堆浏览
 
-基础观察只提供画面概览与静态牌面；需要阅读卡牌正文、状态/意图/遗物/药水悬停说明，或翻看全牌组与战斗牌堆时，使用本文列出的 8 个工具。
+基础观察提供画面概览与静态牌面。本文介绍如何读取卡牌正文及悬停说明，以及如何打开原生卡牌详情、牌组与战斗牌堆。
 
 所有工具共用[MCP 公共输出与筛选规则](mcp.md#公共输出规则)：成功读取均会刷新内部操作许可，可直接继续合法动作；参数非法或明确未改动界面的拒绝保留原有许可。
 
@@ -10,8 +10,8 @@
 
 跨工具的卡牌数据由 [card_format.py](../../src/sts2_mcp/output/card_format.py) 统一处理，分三种形态：
 
-- **牌面格式**（用于 `get_observation` 的 `full`/`default`）：包含 ID、名称、牌型、稀有度、外观卡池、显示费用与颜色、不可打出标记、描边、可见附魔与 Affliction，**不含正文与悬停解释**。
-- **完整格式**（用于 `inspect_hand` / `inspect_deck` / `inspect_pile` / `inspect_selection` 的 `full`/`default`）：在牌面基础上增加 `description`（完整英文正文，保留换行与动态数值，图标转为 `<Energy>` / `<Star>` 或 `<Icon:文件名>`），并把附带悬停解释集中去重到根级 `hover_tips[]`（`inspect_selection` 中的卡包 `bundles[].cards` 与预览比较两侧例外，解释保留在各自卡牌内）。
+- **牌面格式**（用于 `get_observation` 的 `full`/`default`）：包含页面提供的 ID、名称、牌型、稀有度、外观卡池、显示费用与颜色、不可打出标记、描边、可见附魔与 Affliction。正文与悬停解释由对应的详情工具提供。
+- **完整格式**（用于卡牌查看工具的 `full`/`default`）：在牌面基础上增加 `description`（完整英文正文，保留换行与动态数值，图标转为 `<Energy>` / `<Star>` 或 `<Icon:文件名>`）。手牌、牌组、牌堆及常规选牌列表的共享解释集中到根级 `hover_tips[]`，单张详情、卡包和前后对照的解释随牌面返回。
 - **摘要格式**（用于各工具 `summary`）：只保留 `id`、`name`、`type`、`energy_cost`、非空 `star_cost`、特殊费用颜色、非空 `unplayable_markers`、非 `none` 的 `outline`、可见 `enchantment` 和 `affliction`。
 
 ### 悬停解释去重与不可悬停提示
@@ -119,6 +119,24 @@
 
 ---
 
+## 卡牌详情（`inspect_card_detail`）
+
+打开原生放大卡牌浮层，返回当前卡牌的牌面、英文正文和关键词说明。省略控制参数时读取已展开的详情。打开和切换使用当前观察许可，每次传一个控制参数。
+
+| 参数 | 用法 |
+| --- | --- |
+| `item_id` | 打开当前商店库存中的一张商品卡，使用商品的整数 ID |
+| `card_id` | 打开牌组的 `deck:N`、当前选牌候选的整数 ID 或对局历史中可点击牌组条目的 `card:N` |
+| `view_upgrades` | 将当前详情的升级复选框设为 `true` 或 `false` |
+| `direction` | 用 `previous` 或 `next` 点击一次可用的翻页按钮 |
+| `preset` | `default` 或 `full` 提供正文和提示，`summary` 返回共用卡牌摘要 |
+
+全牌组、网格选牌候选、事件卡牌列表（`view_cards`）和已展开的对局历史支持按原生列表翻页。商品卡、奖励候选、选一张和卡牌包确认页各打开一张。普通手牌、手牌选牌、抽牌堆／弃牌堆／消耗堆浏览页没有原生详情入口。选牌动作本身的前后对照仍通过 [inspect_selection](card-selection.md) 查看。
+
+`card_detail` 的 `card` 为当前放大的牌面，`view_upgrades` 为复选框状态（无升级控件时为 `null`），`can_view_upgrades`、`can_previous`、`can_next` 表示当前可用控件。已升级的牌打开时默认显示升级版，切换到原版只影响详情页。翻页后的复选框状态由原生页面设置。使用 `close_card_view` 返回原页面。
+
+实现见 [CardDetailView.cs](../../src/Sts2Agent/Observation/CardDetailView.cs) 和 [GameAdapter.CardDetail.cs](../../src/Sts2Agent/Adapter/GameAdapter.CardDetail.cs)，图形回归见 [gui_suite_card_detail.json](../../tests/game/data/gui_suite_card_detail.json)。
+
 ## 牌组与战斗牌堆浏览
 
 全牌组、抽牌堆、弃牌堆、消耗牌堆共用游戏的**单一卡牌浏览层**：调用会真实打开或复用原生页面，一次返回完整可浏览列表，并**保持页面打开**，直到调用 `close_card_view()`（或人工返回）关闭。
@@ -145,6 +163,6 @@
 
 ### 关闭卡牌页（`close_card_view`）
 
-点击顶层卡牌浏览页的原生返回按钮，等待画面稳定（最多 2 秒），返回与 `get_observation({"preset": "actions_only"})` 相同的上下文（刷新操作许可）。仅支持关闭牌组和三类战斗牌堆，不能用来关闭选牌界面或地图。
+关闭顶层的卡牌详情、牌组或战斗牌堆，等待画面稳定（最多 2 秒），返回与 `get_observation({"preset": "actions_only"})` 相同的上下文并刷新操作许可。详情关闭后回到其来源页。牌组或牌堆关闭后露出其下层画面。
 
 - **代码与验证**：[DeckView.cs](../../src/Sts2Agent/Observation/DeckView.cs)、[DeckInspection.cs](../../src/Sts2Agent/Observation/DeckInspection.cs)、[PileInspection.cs](../../src/Sts2Agent/Observation/PileInspection.cs)、[GameAdapter.Views.cs](../../src/Sts2Agent/Adapter/GameAdapter.Views.cs)、[deck_details.py](../../src/sts2_mcp/output/deck_details.py)、[pile_details.py](../../src/sts2_mcp/output/pile_details.py)。套件：[gui_suite_deck_inspection.json](../../tests/game/data/gui_suite_deck_inspection.json)、[gui_suite_pile_inspection.json](../../tests/game/data/gui_suite_pile_inspection.json)、[gui_suite_card_view_close.json](../../tests/game/data/gui_suite_card_view_close.json)。CLI 支持 `--preset`、`--card-ids`、`--view-upgrades`、`--sort-by`、`--descending`/`--ascending`、`--pile`。

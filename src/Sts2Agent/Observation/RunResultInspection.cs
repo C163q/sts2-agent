@@ -90,7 +90,7 @@ internal sealed class RunResultInspection
     }
 
     public static bool Exposed(Context context) => VisibleUi.Shown(context.Root) && !RunUi.Transitioning()
-        && NModalContainer.Instance?.OpenModal == null && !VisibleUi.Shown(NGame.Instance?.InspectCardScreen)
+        && NModalContainer.Instance?.OpenModal == null && !CardDetailView.IsOpen
         && !VisibleUi.Shown(NGame.Instance?.InspectRelicScreen);
 
     private static bool TextReady(Node root) => VisibleUi.Descendants<RichTextLabel>(root).Where(VisibleUi.Browsable).All(l => l.VisibleRatio >= .999f);
@@ -178,8 +178,26 @@ internal sealed class RunResultInspection
     private static object Badge(NBadge badge) => EnglishEventText.Read(() => new {
         name = PrivateFields.Read(badge, "_title") is LocString title ? EnglishCardText.Plain(title.GetFormattedText()) : "",
         rarity = Path.GetFileNameWithoutExtension(badge.GetNode<TextureRect>("%BadgeHolder").Texture.ResourcePath).Replace("badge_", "") });
-    private static object[] Cards(Node root, bool hover, List<string> unavailable) => VisibleUi.Descendants<NCard>(root)
-        .Where(c => CombatObservation.CardVisible(c, VisibleUi.Browsable) && c.Visibility == ModelVisibility.Visible && c.Model != null).Select((card, index) =>
+    private static IEnumerable<NCard> DisplayedCards(Node root) => VisibleUi.Descendants<NCard>(root)
+        .Where(c => CombatObservation.CardVisible(c, VisibleUi.Browsable) && c.Visibility == ModelVisibility.Visible && c.Model != null);
+
+    public static IEnumerable<NDeckHistoryEntry> HistoryCards(Node root) => VisibleUi.Descendants<NDeckHistoryEntry>(root)
+        .Where(entry => VisibleUi.Browsable(entry) && VisibleUi.Browsable(entry.GetNode<Label>("%Label")));
+
+    private static object[] HistoryCardFaces(Node root) => EnglishCardText.Read(() => HistoryCards(root).Select((entry, index) =>
+    {
+        var card = entry.Card;
+        return (object)new
+        {
+            id = $"card:{index}", name = EnglishCardText.Plain(card.Title),
+            type = EnglishCardText.Plain(card.Type.ToLocString().GetFormattedText()),
+            rarity = card.Rarity.ToString().ToLowerInvariant(), visual_card_pool = card.VisualCardPool.Title,
+            energy_cost = (string?)null, star_cost = (string?)null, description = (string?)null,
+            enchantment = (object?)null, affliction = (object?)null, hover_tips = Array.Empty<HoverTipText>()
+        };
+    }).ToArray());
+
+    private static object[] Cards(Node root, bool hover, List<string> unavailable) => DisplayedCards(root).Select((card, index) =>
         EnglishEventText.Read(() => {
             var result = BrowsedCard.Read(card.Model!, $"card:{index}", PileType.None, upgrades: false, full: true, appearance: true);
             var description = card.GetNodeOrNull<CanvasItem>("%DescriptionLabel");
@@ -200,7 +218,7 @@ internal sealed class RunResultInspection
             : "No run result page is available. Use get_observation to continue the current run.";
         if (!singleplayer) return "Run result access requires a local single-player result.";
         if (NModalContainer.Instance?.OpenModal != null) return "Resolve the covering dialog before using the run result.";
-        if (VisibleUi.Shown(NGame.Instance?.InspectCardScreen) || VisibleUi.Shown(NGame.Instance?.InspectRelicScreen))
+        if (CardDetailView.IsOpen || VisibleUi.Shown(NGame.Instance?.InspectRelicScreen))
             return "Close the native card or relic details panel before using the run result.";
         if (RunUi.Transitioning()) return "Wait for the screen transition before using the run result.";
         return Exposed(context) ? null : "The run result page is currently covered or hidden.";
@@ -245,7 +263,8 @@ internal sealed class RunResultInspection
                     count = int.TryParse(Text(item.GetNode<CanvasItem>("%Label")), out int count) ? count : 0 }).ToArray(),
             ["options"] = options.Select(option => new { id = option.id,
                 text = ButtonText(option.button), enabled = ready && Clickable(option.button) }).ToArray() };
-        result["cards"] = exposed ? Cards(root, hover, unavailable) : Array.Empty<object>();
+        result["cards"] = !exposed ? Array.Empty<object>() : context.Phase == "history"
+            ? HistoryCardFaces(root) : Cards(root, hover, unavailable);
         result["relics"] = exposed ? VisibleUi.Descendants<NRelicBasicHolder>(root)
             .Where(holder => VisibleUi.Browsable(holder) && VisibleUi.Browsable(holder.Relic.Icon)).Select((holder, index) => {
                 if (!full) return EnglishEventText.Read(() => (object)new { name = EnglishCardText.Plain(holder.Relic.Model.Title.GetFormattedText()) });

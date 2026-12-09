@@ -77,7 +77,7 @@ tool_timeout_sec = 60
 | 基础观察 | `get_observation` | [基础观察](observation.md) |
 | 战斗与药水 | `inspect_targets`、`play_card`、`play_cards`、`end_turn`、`use_potion`、`discard_potion` | [战斗与药水操作](combat.md)、[动作结算与事件](transitions.md) |
 | 选牌与查看战场 | `inspect_selection`、`select_card`、`selection_option`、`set_selection_view` | [选牌与查看战场](card-selection.md) |
-| 专门查看与浏览 | `inspect_hand`、`inspect_combatants`、`inspect_ui`、`inspect_potions`、`inspect_relics`、`inspect_deck`、`inspect_pile`、`close_card_view` | [专门查看与牌堆浏览](inspections.md) |
+| 专门查看与浏览 | `inspect_hand`、`inspect_combatants`、`inspect_ui`、`inspect_potions`、`inspect_relics`、`inspect_deck`、`inspect_pile`、`inspect_card_detail`、`close_card_view` | [专门查看与牌堆浏览](inspections.md) |
 | 地图与选路 | `inspect_map`、`close_map`、`travel_to_node` | [地图查看与选路](map.md) |
 | 常规房间 | `inspect_rewards`、`claim_reward`、`proceed`、`inspect_rest_site`、`choose_rest_option`、`inspect_treasure`、`loot_treasure`、`open_shop`、`inspect_shop`、`buy_item`、`close_shop` | [常规房间](rooms.md)、[前进与跳过](#前进与跳过) |
 | 先古、事件与占卜 | `inspect_ancient`、`choose_ancient_option`、`advance_dialogue`、`inspect_event`、`choose_event_option`、`respond_to_confirmation`、`set_divination_tool`、`divine` | [先古、事件与占卜](events.md) |
@@ -165,6 +165,8 @@ tool_timeout_sec = 60
    - `play_cards` 结果中不含 `unknown`，且 `discard_potion` 结果不是 `unknown` 或 `not_discarded`。
 3. **不延续许可的情况**：首次进入胜负结算（`run_won` / `run_lost`）、`complete: false`、需要人工输入、遇到 `unsupported` 选牌、无可执行动作，或者请求超时/取消/异常时，会撤销当前许可。此时需先调用观察或对应详情工具读取当前画面，再决定下一步（结算页后续翻页或解锁返回 `action_completed` 且满足上述条件时，可继续延续许可）。
 4. **截图不影响许可**：`capture_screenshot` 不会生成新许可；如果截图前后画面令牌没变，会保留原有的操作许可。
+
+带控制参数的 `inspect_card_detail` 使用最新许可定位来源卡牌或当前浮层控件。详情读取、切换和关闭成功后会刷新许可。
 
 单个连接内的所有工具调用严格串行执行。排队等待的请求只能使用它发起时已有的许可，不能借用前面请求在排队期间刚产生的新许可。
 

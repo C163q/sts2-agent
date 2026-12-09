@@ -175,8 +175,10 @@ def validate_ending(result):
                 if result.get('top_bar') is not None and not (set(TOP_BAR) - {'relic_count'}) <= result['top_bar'].keys():
                     raise ValueError('Incomplete result top bar.')
                 enabled = any(o['enabled'] for o in value['options'])
-                if any(a not in ({'inspect_run_result', 'inspect_potions', 'inspect_relics', 'inspect_ui'}
-                        | ({'run_result_option'} if value['status'] == 'visible' else set())) for a in result['available_actions']) \
+                tools = {'inspect_run_result', 'inspect_potions', 'inspect_relics', 'inspect_ui'}
+                if value['status'] == 'visible': tools.add('run_result_option')
+                if value['status'] == 'visible' and value['phase'] == 'history': tools.add('inspect_card_detail')
+                if any(a not in tools for a in result['available_actions']) \
                         or 'run_result_option' in result['available_actions'] and not enabled:
                     raise ValueError('Unavailable result action.')
             else:
@@ -186,7 +188,8 @@ def validate_ending(result):
                 if any(a not in (EPILOGUE_TOOLS if value['status'] == 'visible' else EPILOGUE_TOOLS - {'advance_dialogue', 'proceed'}) for a in result['available_actions']):
                     raise ValueError('Unexpected dialogue action.')
         elif result['available_actions'] and not (
-                key == 'run_result' and value['status'] == 'not_ready'
+                result.get('card_detail') is not None and value['status'] == 'covered'
+                or key == 'run_result' and value['status'] == 'not_ready'
                     and result['screen'] == {'status': 'visible', 'view': 'run_result'}
                     and set(result['available_actions']) <= {'inspect_potions', 'inspect_relics', 'inspect_ui', 'inspect_run_result'}
                 or key == 'epilogue' and (result.get('map') is not None

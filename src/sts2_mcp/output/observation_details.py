@@ -21,6 +21,13 @@ def observation_details(state):
     from sts2_mcp.output.pile_details import pile_observation
     result.update(pile_observation(state))
     result['available_actions'] = public_tools(result['available_actions'])
+    from sts2_mcp.output.card_detail import card_detail_page
+    result.update(card_detail_page(state))
+    if 'card_detail' in result:
+        if any(result.get(key) is not None for key in (
+            'turn', 'player', 'enemies', 'allies', 'top_bar', 'buttons', 'confirmation', 'map', 'deck', 'cards'
+        )) or (result.get('selection') or {}).get('status') not in (None, 'covered'):
+            raise ValueError('Card detail covers the underlying screen.')
     for unit in [result['player'], *(result['enemies'] or []), *(result.get('allies') or [])]:
         if unit is not None:
             unit.update(preview_fields(unit, required=state.get('schema_version', 0) >= 49))

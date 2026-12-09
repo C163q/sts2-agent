@@ -50,6 +50,7 @@ internal sealed class GameObservation
     private int mapGeneration;
     private object? lastConfirmation;
     private int confirmationGeneration;
+    private object? lastCardDetail;
     private readonly EventInspection eventInspection = new();
     private readonly AncientInspection ancientInspection = new();
     private readonly ShopInspection shopInspection = new();
@@ -122,6 +123,13 @@ internal sealed class GameObservation
         runResultInspection.Synchronize();
         var ending = runResultInspection.Current;
         var epilogue = EpilogueInspection.Current;
+        var detail = CardDetailView.Current;
+        var detailCards = detail == null ? null : CardDetailView.Cards(detail);
+        if (!ReferenceEquals(lastCardDetail, detailCards))
+        {
+            lastCardDetail = detailCards;
+            uiGeneration++;
+        }
         var map = ending == null ? MapInspection.Summary(run) : null;
         var selection = CardSelection.Current;
         if (!ReferenceEquals(selection?.Key, lastSelection))
@@ -138,7 +146,7 @@ internal sealed class GameObservation
             ? observation.Combatants(player) : null;
         JsonObject body = JsonSerializer.SerializeToNode(new
         {
-            schema_version = 50, language = "en", session, combat_generation = combatGeneration, ui_generation = uiGeneration, potion_generation = potionGeneration,
+            schema_version = 51, language = "en", session, combat_generation = combatGeneration, ui_generation = uiGeneration, potion_generation = potionGeneration,
             rest_site_generation = restSiteGeneration, treasure_generation = treasureGeneration,
             reward_generation = rewardInspection.Generation, shop_generation = shopInspection.Generation, ancient_generation = ancientInspection.Generation,
             event_generation = eventInspection.Generation,
@@ -164,6 +172,8 @@ internal sealed class GameObservation
             run_result = runResultInspection.Read(),
             available_actions = actions
         })!.AsObject();
+        if (detail != null)
+            body["card_detail"] = JsonSerializer.SerializeToNode(CardDetailView.Read(detail));
         if (player != null && DeckView.Current is { } deckScreen && DeckView.Ready(deckScreen))
         {
             var view = Deck.Read(deckScreen, player, full: false);
@@ -180,7 +190,8 @@ internal sealed class GameObservation
             body["cards"] = JsonSerializer.SerializeToNode(view.cards);
             body["message"] = view.message;
         }
-        return ObservationSnapshot.Create(body.ToJsonString(), DivinationInspection.Current != null, combat, player, selection?.Key);
+        return ObservationSnapshot.Create(body.ToJsonString(), DivinationInspection.Current != null, combat, player,
+            selection?.Key, detail == null ? null : CardDetailView.Index(detail));
     }
 
 }

@@ -85,7 +85,7 @@ internal static class RunUi
                 || OnlyRewardOverlays() && global.Overlays.Peek() is NRewardsScreen rewards && VisibleUi.Shown(rewards)
                 || DivinationInspection.OnlyOverlay)
             && !global.MapScreen.IsTraveling && NModalContainer.Instance?.OpenModal == null
-            && !VisibleUi.Shown(game.InspectCardScreen) && !VisibleUi.Shown(game.InspectRelicScreen)
+            && !CardDetailView.IsOpen && !VisibleUi.Shown(game.InspectRelicScreen)
             && !Transitioning();
     }
 

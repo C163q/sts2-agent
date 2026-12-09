@@ -57,7 +57,7 @@ def assemble_details(details, *, operation=None):
         result["selection"]["cards"], result["hover_tips"] = share_hand_tips(result["selection"]["cards"])
     notes = {}
     from sts2_mcp.output.presentation_status import PAGE_CONTEXTS
-    pending = [key for key in PAGE_CONTEXTS if (result.get(key) or {}).get('status') == 'not_ready']
+    pending = [key for key in (*PAGE_CONTEXTS, 'card_detail') if (result.get(key) or {}).get('status') == 'not_ready']
     if pending:
         notes['presentation'] = {'message': 'Page updating; displayed content and available actions may be incomplete. Read again after it settles.',
                                  'sources': pending}
@@ -85,7 +85,7 @@ def assemble_details(details, *, operation=None):
         notes["selection"] = 'Use set_selection_view(view="battlefield") (eye icon) to view combat.'
     elif selection_view == "battlefield":
         notes["selection"] = 'Selection pending; return with set_selection_view(view="selection") before choosing.'
-    elif selection_view == "covered":
+    elif selection_view == "covered" and result.get('card_detail') is None:
         notes["selection"] = 'Selection pending; close this view to return.'
     elif selection_view == "unsupported":
         notes["selection"] = 'This selection requires manual input; automatic selection is unavailable.'

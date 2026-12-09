@@ -5,13 +5,16 @@ import unittest
 
 from sts2_mcp.game_tools import GameTools
 from sts2_mcp.tool_registry import TOOLS
-from tests.python.test_tool_contracts import DATA, ContractReply
+from tests.python.test_tool_contracts import DATA, ADDED_TOOL_ARGUMENTS, ContractReply
 
 
 def requests():
     cases = json.loads((DATA / 'cases.json').read_text())
-    return {case['tool']: case for case in cases if case['arguments'].get('preset') == 'full'
-            and not case.get('error') and 'unknown_field' not in case['arguments']}
+    result = {case['tool']: case for case in cases if case['arguments'].get('preset') == 'full'
+              and not case.get('error') and 'unknown_field' not in case['arguments']}
+    for name, arguments in ADDED_TOOL_ARGUMENTS.items():
+        result.setdefault(name, {'arguments': arguments})
+    return result
 
 
 class SessionPolicyTests(unittest.IsolatedAsyncioTestCase):
@@ -184,6 +187,7 @@ class SessionPolicyTests(unittest.IsolatedAsyncioTestCase):
         cases = requests()
         variants = [(name, case['arguments']) for name, case in cases.items() if TOOLS[name].effect == 'view']
         variants.append(('inspect_selection', {'view_upgrades': False}))
+        variants.append(('inspect_card_detail', {'direction': 'next'}))
         for name, arguments in variants:
             with self.subTest(tool=name):
                 client = ContractReply({}, {'code': 'illegal_action', 'action_submitted': False})

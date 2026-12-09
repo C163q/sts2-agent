@@ -1,0 +1,11 @@
+[
+  {"name":"deck","scenarios":{"play":"pommel_strike"},"steps":[{"name":"verify","verifier":"verify_card_detail.py","args":["--scenario","deck"]}]},
+  {"name":"shop","scenarios":{"shop":"basic"},"steps":[{"name":"verify","verifier":"verify_card_detail.py","args":["--scenario","shop"]}]},
+  {"name":"grid","scenarios":{"selection":"grid_scroll"},"steps":[{"name":"verify","verifier":"verify_card_detail.py","args":["--scenario","grid"]}]},
+  {"name":"reward","scenarios":{"selection":"reward"},"steps":[{"name":"verify","verifier":"verify_card_detail.py","args":["--scenario","reward"]}]},
+  {"name":"choose_one","scenarios":{"selection":"forced_two"},"steps":[{"name":"verify","verifier":"verify_card_detail.py","args":["--scenario","choose_one"]}]},
+  {"name":"combat_pile","scenarios":{"selection":"combat_pile"},"steps":[{"name":"verify","verifier":"verify_card_detail.py","args":["--scenario","combat_pile"]}]},
+  {"name":"bundle","scenarios":{"ancient":"bundle"},"steps":[{"name":"verify","verifier":"verify_card_detail.py","args":["--scenario","bundle"]}]},
+  {"name":"view_cards","scenarios":{"ancient":"pandora"},"steps":[{"name":"verify","verifier":"verify_card_detail.py","args":["--scenario","view_cards"]}]},
+  {"name":"history","scenarios":{"navigation":"boss3"},"steps":[{"name":"verify","verifier":"verify_card_detail.py","args":["--scenario","history"]}]}
+]

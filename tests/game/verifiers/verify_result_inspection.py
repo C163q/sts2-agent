@@ -67,7 +67,11 @@ async def verify(args):
             assert compact['hover_tips']==[{key:tip[key]for key in('source','title')}for tip in body['hover_tips']]
             for card in compact['cards']:assert 'description'not in card and 'hover_tips'not in card,card
             for kind in('relics','potions'):assert compact[kind]==[{'name':item['name']}for item in body[kind]]
-            for card in body['cards']:assert card.get('description'),card
+            for card in body['cards']:
+                if body['phase'] == 'history':
+                    assert card['description'] is None and card['energy_cost'] is None and card['hover_tips'] == [], card
+                else:
+                    assert card.get('description'), card
             for preset in('full','default','summary'):
                 basic=await call('get_observation',{'preset':preset},label=label+'_observation_'+preset)
                 actual=basic['run_result']

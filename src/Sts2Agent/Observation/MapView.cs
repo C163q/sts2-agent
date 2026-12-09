@@ -33,7 +33,7 @@ internal static class MapView
             return false;
         bool rewardsOnly = RunUi.OnlyRewardOverlays();
         return (global.Overlays.ScreenCount == 0 || rewardsOnly || DivinationInspection.OnlyOverlay || CardSelection.BattlefieldOverlay) && NModalContainer.Instance?.OpenModal == null
-            && !VisibleUi.Shown(game.InspectCardScreen) && !VisibleUi.Shown(game.InspectRelicScreen)
+            && !CardDetailView.IsOpen && !VisibleUi.Shown(game.InspectRelicScreen)
             && !game.Transition.InTransition
             && !(VisibleUi.Shown(game.Transition) && game.Transition.Material is ShaderMaterial material
                 && material.GetShaderParameter("threshold").AsSingle() > 0.000001f)

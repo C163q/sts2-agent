@@ -1,6 +1,4 @@
-using Godot;
 using MegaCrit.Sts2.Core.Models;
-using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.Cards.Holders;
 
 namespace Sts2Agent;
@@ -25,23 +23,8 @@ internal static class SelectionActions
             && selection.Prefs.RequireManualConfirmation == confirmation;
         NCardHolder? holder = selection.Holders.FirstOrDefault(holder => ReferenceEquals(holder.CardModel, model));
         if (selection.Grid is { } grid && (holder == null || !CardSelection.Clickable(holder)))
-        {
-            // Follow the native grid layout, then let its virtualized rows catch up before clicking.
-            int index = Array.IndexOf(selection.Cards, model);
-            int columns = (int)HarmonyLib.AccessTools.Property(grid.GetType(), "Columns").GetValue(grid)!;
-            var size = (Vector2)PrivateFields.Read(grid, "_cardSize")!;
-            float padding = (float)HarmonyLib.AccessTools.Property(grid.GetType(), "CardPadding").GetValue(grid)!;
-            grid.SetScrollPosition(-index / columns * (size.Y + padding));
-            for (int i = 0; i < 10; i++)
-            {
-                // SetScrollPosition jumps directly and bypasses the native drag-update allocation.
-                HarmonyLib.AccessTools.Method(grid.GetType(), "AllocateCardHolders").Invoke(grid, null);
-                await frame();
-                if (!Unchanged()) throw new InvalidOperationException("The selection changed while scrolling.");
-                holder = grid.GetCardHolder(model);
-                if (holder != null && CardSelection.Clickable(holder)) break;
-            }
-        }
+            holder = await CardGridInteraction.ScrollTo(grid, model, Array.IndexOf(candidates, model),
+                frame, Unchanged, CardSelection.Clickable);
         if (!Unchanged() || !selection.CanSelect || holder == null || !CardSelection.Clickable(holder))
             throw new InvalidOperationException("The candidate is not clickable.");
         // The native holder emits this signal for mouse/controller selection.

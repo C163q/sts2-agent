@@ -47,7 +47,7 @@
 | `score_lines` | 当前可见计分行：`[{label, value}]` |
 | `badges` | 当前可见徽章名称与等级（`bronze`/`silver`/`gold`） |
 | `discoveries` | 本局发现计数（`cards`/`relics`/`potions`/`enemies`/`epochs`）；悬停列表沿用原生最多列 10 项后省略的截断 |
-| `cards` / `relics` / `potions` | 当前已揭示的解锁物品（基础观察给卡牌牌面与物品名，`inspect_run_result` 的 `full`/`default` 给完整正文与解释，`summary` 省略效果说明与悬停提示正文） |
+| `cards` / `relics` / `potions` | 当前已揭示的解锁物品，或历史页的牌组条目和物品。解锁物品的正文由 `inspect_run_result` 提供。历史牌组条目提供卡名与牌面属性，使用其 `card:N` 打开[卡牌详情](inspections.md#卡牌详情inspect_card_detail)。 |
 | `options` | 当前可操作按钮或时间线章节条目：`[{id, text, enabled}]`，调用 `run_result_option` 时原样传 `id` |
 
 几个实用细节：

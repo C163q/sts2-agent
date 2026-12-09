@@ -47,6 +47,8 @@ def observation_summary(payload):
     from sts2_mcp.output.selection_summary import selection_summary
     from sts2_mcp.output.top_bar_summary import top_bar_summary
     result = apply_preset(payload, 'default')
+    from sts2_mcp.output.card_detail import detail_summary
+    result = detail_summary(result, 'summary')
     if result.get('top_bar') is not None:
         result['top_bar'] = top_bar_summary(result['top_bar'])
     if payload['screen'].get('view') in {'map', 'deck', 'draw_pile', 'discard_pile', 'exhaust_pile'}:

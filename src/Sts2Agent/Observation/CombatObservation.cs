@@ -60,7 +60,7 @@ internal sealed class CombatObservation
             || (global.Overlays.ScreenCount > 0 && !CardSelection.BattlefieldOverlay)
             || CardSelection.Current is { Owner: NPlayerHand, Peeking: false }
             || NModalContainer.Instance?.OpenModal != null
-            || VisibleUi.Shown(NGame.Instance?.InspectCardScreen)
+            || CardDetailView.IsOpen
             || VisibleUi.Shown(NGame.Instance?.InspectRelicScreen)
             || NGame.Instance!.Transition.InTransition
             || (VisibleUi.Shown(NGame.Instance.Transition)
@@ -170,9 +170,16 @@ internal sealed class CombatObservation
 
     internal Dictionary<string, object?> Card(NCard card)
     {
+        var result = CardFace(card, english);
+        if (card.Visibility == ModelVisibility.Visible && result["name"] is string name
+            && card.Model is { } model && CardVisible(card)) RememberCardName(model, name);
+        result["id"] = cardIds.Get(card.Model!);
+        return result;
+    }
+
+    internal static Dictionary<string, object?> CardFace(NCard card, EnglishText english)
+    {
         bool identified = card.Visibility == ModelVisibility.Visible;
-        string? name = english.CardName(card);
-        if (identified && name != null && card.Model is { } model && CardVisible(card)) RememberCardName(model, name);
         var highlight = card.CardHighlight;
         bool glow = VisibleUi.OnScreen(highlight) && highlight.Material is ShaderMaterial shader
             && shader.GetShaderParameter("width").AsSingle() > 0;
@@ -185,7 +192,7 @@ internal sealed class CombatObservation
             markers.Add("star");
         var result = new Dictionary<string, object?>
         {
-            ["id"] = cardIds.Get(card.Model!), ["name"] = name,
+            ["name"] = english.CardName(card),
             ["type"] = identified ? english.Name(card.Model!.Type.ToLocString()) : null,
             ["rarity"] = identified ? card.Model!.Rarity.ToString().ToLowerInvariant() : null,
             ["visual_card_pool"] = identified ? card.Model!.VisualCardPool.Title : null,

@@ -31,15 +31,17 @@
 基础观察、动作回执和所有返回 `scene` 的详情工具共用同一套上下文定义（实现见 [ObservationContext.cs](../../src/Sts2Agent/Observation/ObservationContext.cs)）：
 
 - **`scene`**：当前所处的战斗、房间或结算场景，取值为 `combat`、`rewards`、`rest_site`、`treasure`、`shop`、`ancient`、`event`、`map`、`epilogue`、`run_result`、`main_menu` 或 `unrecognized`。
-  - 打开地图、牌组或牌堆**不会**改写 `scene`（例如战斗中看牌组，`scene` 依然是 `"combat"`）；
+  - 地图、牌组、牌堆和卡牌详情使用原场景的 `scene`（例如战斗中看牌组，`scene` 依然是 `"combat"`）；
   - 只有当前房间本身就是原生地图入口（如换幕后尚未选择先古节点）时，`scene` 才是 `"map"`；
   - `unrecognized` 表示当前画面未匹配已支持场景，也可能正在加载过渡，需结合 `screen` 和 `available_actions` 判断。
 - **`screen.status`**：当前场景的可见状态，取值为 `visible`、`covered`、`hidden`、`not_ready` 或 `not_applicable`。
-- **`screen.view`**：仅在识别到覆盖页或专门视图时出现，取值为 `map`、`deck`、`draw_pile`、`discard_pile`、`exhaust_pile`、`divination`、`confirmation`、`epilogue`、`run_result`。
+- **`screen.view`**：仅在识别到覆盖页或专门视图时出现，取值为 `map`、`deck`、`draw_pile`、`discard_pile`、`exhaust_pile`、`card_detail`、`divination`、`confirmation`、`epilogue`、`run_result`。
 
 例如在事件房打开全牌组，无论调 `get_observation` 还是 `inspect_deck`，返回的上下文都是 `scene: "event"`、`screen: {"status": "covered", "view": "deck"}`。
 
 地图、牌组或牌堆覆盖下层房间时，`screen.status` 为 `"covered"`，但顶部栏如果仍然暴露在屏幕上，依然会照常读取。
+
+卡牌详情浮层覆盖场景和顶栏。基础观察按当前预设提供 `card_detail` 的牌面与控件状态，来源页按遮挡处理，`available_actions` 由浮层当前状态决定。手动和工具打开使用同一观察入口。
 
 ### 页面主体的展示状态
 
@@ -92,6 +94,7 @@
 | `run_result` | 一局结算 | 阶段、横幅、正文、分数、徽章、发现统计、物品名/牌面、提示标题与按钮 | [inspect_run_result](run-ending.md) |
 | `map` | 已展开地图 | 整幕按类型分组的节点 ID（`nodes_by_type`）、当前节点与可选节点（不含连线） | [inspect_map](map.md) |
 | `deck` | 已打开全牌组 | 完整静态牌面列表、当前排序与升级预览状态（不含正文与悬停解释） | [inspect_deck](inspections.md#牌组与战斗牌堆浏览) |
+| `card_detail` | 卡牌详情浮层 | 当前放大的单张牌面、升级复选框和翻页控件状态 | [inspect_card_detail](inspections.md#卡牌详情inspect_card_detail) |
 | `pile`、`cards`、`message` | 已打开战斗牌堆 | 当前牌堆类型、完整静态牌面列表与页底帮助（`summary` 省略 `message`；不含正文与悬停解释） | [inspect_pile](inspections.md#牌组与战斗牌堆浏览) |
 
 ## 基础观察中的卡牌字段（牌面格式）

@@ -14,7 +14,8 @@ from sts2_mcp.mcp_catalog import tool_definitions
 
 
 DATA = Path(__file__).resolve().parents[1] / 'data/tool_contracts'
-ADDED_TOOL_ARGUMENTS = {'play_cards': {'cards': [{'card_id': 7, 'target_id': 3}], 'preset': 'full'}}
+ADDED_TOOL_ARGUMENTS = {'play_cards': {'cards': [{'card_id': 7, 'target_id': 3}], 'preset': 'full'},
+                       'inspect_card_detail': {'preset': 'full'}}
 DISCARD_UNKNOWN = {'slot_index': 0, 'name': 'Block Potion', 'status': 'unknown'}
 
 

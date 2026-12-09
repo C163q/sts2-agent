@@ -11,6 +11,7 @@ internal sealed class DeckInspection
         Dictionary<string, object?>[] deck);
     private readonly CardIdentityMap<CardModel> ids = new();
     private object? run;
+    internal string CardId(CardModel card) => "deck:" + ids.Get(card);
 
     public View Read(NDeckViewScreen screen, Player player, string? snapshotId = null, bool full = true)
     {
@@ -21,7 +22,7 @@ internal sealed class DeckInspection
         }
         bool upgrades = DeckView.Grid(screen).IsShowingUpgrades;
         return EnglishCardText.Read(() => new View(snapshotId, upgrades, DeckView.Sorting(screen),
-            DeckView.Cards(screen).Select(card => BrowsedCard.Read(card, "deck:" + ids.Get(card),
+            DeckView.Cards(screen).Select(card => BrowsedCard.Read(card, CardId(card),
                 PileType.Deck, upgrades, full, appearance: true)).ToArray()));
     }
 }

@@ -114,7 +114,7 @@ class GameSession:
                     if not request.refreshes_permission:
                         if previous.token == response.token:
                             self.permission.replace(previous.token)
-                    elif not request.requires_permission or can_continue(payload):
+                    elif not request.returns_transition or not request.requires_permission or can_continue(payload):
                         self.permission.replace(response.token)
                 return result
         except asyncio.CancelledError:

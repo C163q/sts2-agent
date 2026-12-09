@@ -39,6 +39,7 @@ internal static class ObservationContext
 
     public static Dictionary<string, string> Screen(string scene, string status, bool mapVisible)
     {
+        if (CardDetailView.Current != null) return new() { ["status"] = "covered", ["view"] = "card_detail" };
         var screen = CardView.Screen(status);
         if (scene == "run_result" || scene == "epilogue" && !mapVisible && CardView.Current == null)
             screen["view"] = scene;

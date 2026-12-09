@@ -149,8 +149,8 @@ Mod 与外部进程通过本地目录（`STS2_AGENT_IPC_DIR`）交换 JSON 文�
 | 方面 | 底层文件接口 / `roundtrip_client.py` | MCP 服务 |
 | --- | --- | --- |
 | 基础观察操作名 | `get_state` | `get_observation` |
-| 状态令牌 | 动作需手动从 `--raw` 获取 `snapshot_id` 并传 `--expected-state` | 由 `GameSession` 自动管理，对模型透明 |
-| 输出范围与空值 | 底层响应保留完整空值；CLI 非 `--raw` 下，`inspect_deck`/`inspect_pile`/`close_card_view`/`play_cards` 默认走 `default` 投影，`inspect_combatants`/`inspect_potions` 默认 `full` 且支持 `--preset`；`--raw` 返回原始包装；命令失败统一以非零退出码结束 | 统一默认 `preset: "default"`；动作返回精简回执 |
+| 状态令牌 | 游戏动作及卡牌详情的打开、切换需从 `--raw` 获取 `snapshot_id` 并传 `--expected-state` | 由 `GameSession` 自动管理，对模型透明 |
+| 输出范围与空值 | 底层响应保留完整空值；CLI 非 `--raw` 下，牌组、牌堆、卡牌详情、关闭卡牌页及连续出牌默认使用 `default`，`inspect_combatants`/`inspect_potions` 默认 `full`；`--raw` 返回原始包装；命令失败以非零退出码结束 | 统一默认 `preset: "default"`；动作返回精简回执 |
 | 内部细节参数 | `inspect_combatants` / `inspect_potions` / `inspect_relics` 接受内部 `level: "full" \| "summary"` | 通过 `preset` 控制，不暴露 `level` |
 | 占卜图片控制 | 省略 `response_options` 时默认带图（`close_card_view` 的非 `--raw` CLI 除外） | 仅 `inspect_event({"include_image": true})` 时请求图片 |
 | 私有与兼容操作 | 保留旧别名 `close_deck`；测试模式下开放 `start_test_combat` 及套件接口；`capture_screenshot` 仅内部调用 | 不暴露私有测试接口与 `close_deck` |
