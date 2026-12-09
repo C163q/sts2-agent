@@ -6,6 +6,10 @@ import uuid
 from pathlib import Path
 
 
+RITSU_LIB_COMPAT_TARGET = "0.111.0"
+RITSU_LIB_ASSETS = {"0.6.15": "assets.zip", "0.6.18": "assets.rpak"}
+
+
 def main():
     parser = argparse.ArgumentParser(description="准备独立的游戏验证目录。")
     parser.add_argument("--game-dir", required=True, type=Path)
@@ -26,17 +30,22 @@ def main():
     if not (build / "Sts2Agent.dll").is_file():
         parser.error("请先构建 src/Sts2Agent/Sts2Agent.csproj。")
     if not args.ritsu_lib_dir:
-        parser.error("请配置 RitsuLibDir 或 --ritsu-lib-dir，指向完整的 RitsuLib 0.6.15 运行时。")
+        parser.error("请配置 RitsuLibDir 或 --ritsu-lib-dir，指向完整的 RitsuLib 运行时。")
     library = args.ritsu_lib_dir.expanduser().resolve()
-    required = ("mod_manifest.json", "RitsuLib.References.props", "assets.zip", "STS2-RitsuLib.dll",
-                "ritsulib-variants.manifest", "compat/0.111.0/STS2-RitsuLib.dll",
-                "compat/0.111.0/STS2-RitsuLib.Runtime.dll", "shared/STS2-RitsuLib.Shared.dll",
+    compat = f"compat/{RITSU_LIB_COMPAT_TARGET}"
+    required = ("mod_manifest.json", "RitsuLib.References.props", "STS2-RitsuLib.dll",
+                "ritsulib-variants.manifest", f"{compat}/STS2-RitsuLib.dll",
+                f"{compat}/STS2-RitsuLib.Runtime.dll", "shared/STS2-RitsuLib.Shared.dll",
                 "shared/STS2-RitsuLib.Ui.dll", "shared/STS2-RitsuLib.Settings.dll")
     if any(not (library / name).is_file() for name in required):
-        parser.error("RitsuLib 目录不完整或缺少 0.111.0 兼容目标。")
+        parser.error(f"RitsuLib 目录不完整或缺少 {compat}。")
     manifest = json.loads((library / "mod_manifest.json").read_text(encoding="utf-8"))
-    if manifest.get("id") != "STS2-RitsuLib" or manifest.get("version") != "0.6.15":
-        parser.error("本原型要求 RitsuLib 0.6.15。")
+    version = manifest.get("version")
+    if manifest.get("id") != "STS2-RitsuLib" or not isinstance(version, str) or version not in RITSU_LIB_ASSETS:
+        parser.error(f"请使用已验证的 RitsuLib 版本（{'、'.join(RITSU_LIB_ASSETS)}）。")
+    assets = RITSU_LIB_ASSETS[version]
+    if not (library / assets).is_file():
+        parser.error(f"RitsuLib {version} 缺少资源文件 {assets}。")
     installation = runtime.parent / "installation.json"
     if installation.exists():
         previous = json.loads(installation.read_text())
@@ -89,7 +98,7 @@ def main():
     installation.write_text(json.dumps({
         "game_dir": str(game), "runtime": str(runtime),
         "release": release,
-        "ritsulib": {"version": "0.6.15", "api": "0.111.0", "source": str(library)},
+        "ritsulib": {"version": version, "api": RITSU_LIB_COMPAT_TARGET, "source": str(library)},
     }, indent=2) + "\n")
     print(runtime)
 

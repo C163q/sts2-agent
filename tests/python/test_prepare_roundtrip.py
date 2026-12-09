@@ -9,7 +9,7 @@ from pathlib import Path
 
 
 class PrepareRoundtripTests(unittest.TestCase):
-    def test_changed_installation_is_rejected_before_mutating_runtime(self):
+    def test_prepare_validates_and_replaces_isolated_runtime(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             script = root / "scripts" / "prepare_roundtrip.py"
@@ -76,16 +76,28 @@ class PrepareRoundtripTests(unittest.TestCase):
                 self.assertEqual(resource.resolve(), games[0] / "resource.dat")
             self.assertEqual((work / "installation.json").read_text(), record)
 
-            # A dependency upgrade must replace compatibility DLLs absent from the new package.
             installed_library = work / "runtime/mods/STS2-RitsuLib"
             obsolete = installed_library / "compat/0.110.0/STS2-RitsuLib.dll"
             obsolete.parent.mkdir()
             obsolete.write_text("previous runtime")
+            (library / "mod_manifest.json").write_text(json.dumps({"id": "STS2-RitsuLib", "version": "0.6.18"}))
+            incomplete = subprocess.run([sys.executable, str(script), "--game-dir", str(games[0]),
+                                         "--ritsu-lib-dir", str(library)], capture_output=True)
+            self.assertNotEqual(incomplete.returncode, 0, incomplete.stdout)
+            self.assertTrue(obsolete.is_file())
+            self.assertEqual((work / "installation.json").read_text(), record)
+
+            (library / "assets.zip").rename(library / "assets.rpak")
             updated = subprocess.run([sys.executable, str(script), "--game-dir", str(games[0]),
                                       "--ritsu-lib-dir", str(library)], capture_output=True)
             self.assertEqual(updated.returncode, 0, updated.stderr)
             self.assertFalse(obsolete.exists())
-            self.assertTrue((installed_library / "compat/0.111.0/STS2-RitsuLib.dll").is_file())
+            self.assertFalse((installed_library / "assets.zip").exists())
+            self.assertTrue((installed_library / "assets.rpak").is_file())
+            self.assertTrue((installed_library / "compat/0.111.0/STS2-RitsuLib.Runtime.dll").is_file())
+            self.assertEqual(json.loads((work / "installation.json").read_text())["ritsulib"], {
+                "version": "0.6.18", "api": "0.111.0", "source": str(library.resolve()),
+            })
 
 
 if __name__ == "__main__":
