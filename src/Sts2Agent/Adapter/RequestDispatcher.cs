@@ -36,7 +36,8 @@ internal sealed partial class GameAdapter
         var snapshot = Capture();
         string before = snapshot.Json;
         JsonElement beforeState = snapshot.State;
-        if (request.Operation is not ("set_test_capture_failure" or "inspect_potions" or "inspect_relics" or "inspect_combatants" or "inspect_card_detail" or "inspect_deck" or "inspect_pile" or "inspect_selection" or "select_card" or "selection_option" or "set_selection_view" or "inspect_targets" or "play_card" or "play_cards" or "use_potion" or "discard_potion" or "claim_reward" or "choose_rest_option" or "loot_treasure" or "buy_item" or "choose_ancient_option" or "choose_event_option" or "set_divination_tool" or "divine" or "respond_to_confirmation" or "travel_to_node" or "run_result_option" or "pause_menu_option")
+        if (request.Operation is not ("set_test_capture_failure" or "inspect_potions" or "inspect_relics" or "inspect_combatants" or "inspect_card_detail" or "inspect_deck" or "inspect_pile" or "inspect_selection" or "select_card" or "selection_option" or "set_selection_view" or "inspect_targets" or "play_card" or "play_cards" or "use_potion" or "discard_potion" or "claim_reward" or "choose_rest_option" or "loot_treasure" or "buy_item" or "choose_ancient_option" or "choose_event_option" or "set_divination_tool" or "divine" or "respond_to_confirmation" or "travel_to_node" or "run_result_option" or "pause_menu_option"
+            or CharacterSelectView.SelectAction or CharacterSelectView.AscensionAction or CharacterSelectView.PageAction)
             && request.Arguments is { } arguments && arguments.EnumerateObject().Any())
             return request.Operation is "proceed" or "open_shop" or "close_shop" or "advance_dialogue" or "open_pause_menu"
                 ? FileMailbox.RejectedBeforeSubmission(request.Id, "invalid_request",
@@ -70,6 +71,11 @@ internal sealed partial class GameAdapter
             }));
         }
         if (await TestRequestAfterCapture(request, beforeState) is { } testResponse) return testResponse;
+        if (request.Operation is CharacterSelectView.SelectAction or CharacterSelectView.AscensionAction or CharacterSelectView.PageAction)
+            return await CharacterSelectRequest(request, beforeState);
+        if (CharacterSelectView.Current != null)
+            return FileMailbox.RejectedBeforeSubmission(request.Id, "illegal_action",
+                "Return from character selection before using this tool.");
         if (request.Operation == "respond_to_confirmation")
             return await ConfirmationRequest(request, beforeState);
         if (request.Operation is "open_pause_menu" or "pause_menu_option")

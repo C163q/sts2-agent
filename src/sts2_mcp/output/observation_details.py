@@ -128,6 +128,8 @@ def observation_details(state):
         raise ValueError('Missing abandonment confirmation.')
     from sts2_mcp.output.pause_menu import validate_pause_menu
     validate_pause_menu(state, result)
+    from sts2_mcp.output.character_select import validate_character_select
+    validate_character_select(state, result)
     from sts2_mcp.output.run_ending_details import validate_ending, result_details, result_summary
     if state.get('run_result') is not None:
         result['run_result'] = result_summary(result_details(state['run_result'],

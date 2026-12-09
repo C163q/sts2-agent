@@ -17,7 +17,10 @@ DATA = Path(__file__).resolve().parents[1] / 'data/tool_contracts'
 ADDED_TOOL_ARGUMENTS = {'play_cards': {'cards': [{'card_id': 7, 'target_id': 3}], 'preset': 'full'},
                        'inspect_card_detail': {'preset': 'full'},
                        'open_pause_menu': {'preset': 'full'},
-                       'pause_menu_option': {'option_id': 'resume', 'preset': 'full'}}
+                       'pause_menu_option': {'option_id': 'resume', 'preset': 'full'},
+                       'select_character': {'character_id': 'ironclad', 'preset': 'full'},
+                       'adjust_ascension': {'direction': 'increase', 'preset': 'full'},
+                       'character_select_option': {'option_id': 'embark', 'preset': 'full'}}
 DISCARD_UNKNOWN = {'slot_index': 0, 'name': 'Block Potion', 'status': 'unknown'}
 
 
@@ -117,7 +120,11 @@ class ToolContractTests(unittest.IsolatedAsyncioTestCase):
         for tool in catalog:
             if tool.name in ADDED_TOOL_ARGUMENTS:
                 # New tools have independent contracts; the pre-refactor fixtures stay frozen.
-                module = 'pause_menu' if tool.name in {'open_pause_menu', 'pause_menu_option'} else tool.name
+                module = {
+                    'open_pause_menu': 'pause_menu', 'pause_menu_option': 'pause_menu',
+                    'select_character': 'character_select', 'adjust_ascension': 'character_select',
+                    'character_select_option': 'character_select',
+                }.get(tool.name, tool.name)
                 self.assertTrue(Path(__file__).with_name(f'test_{module}.py').is_file())
                 continue
             successful = [case for case in cases if case['tool'] == tool.name and 'error' not in expected[case['expected_ref']]]

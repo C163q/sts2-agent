@@ -57,7 +57,7 @@ def assemble_details(details, *, operation=None):
         result["selection"]["cards"], result["hover_tips"] = share_hand_tips(result["selection"]["cards"])
     notes = {}
     from sts2_mcp.output.presentation_status import PAGE_CONTEXTS
-    pending = [key for key in (*PAGE_CONTEXTS, 'card_detail', 'pause_menu') if (result.get(key) or {}).get('status') == 'not_ready']
+    pending = [key for key in (*PAGE_CONTEXTS, 'card_detail', 'pause_menu', 'character_select') if (result.get(key) or {}).get('status') == 'not_ready']
     if pending:
         notes['presentation'] = {'message': 'Page updating; displayed content and available actions may be incomplete. Read again after it settles.',
                                  'sources': pending}

@@ -44,6 +44,8 @@ internal static class ObservationContext
             return new() { ["status"] = EventConfirmation.Exposed(confirmation) ? "visible" : "covered", ["view"] = "confirmation" };
         if (PauseMenuView.Current != null && MegaCrit.Sts2.Core.Nodes.CommonUi.NModalContainer.Instance?.OpenModal == null)
             return new() { ["status"] = "covered", ["view"] = "pause_menu" };
+        if (CharacterSelectView.Current is { } characterSelect)
+            return new() { ["status"] = CharacterSelectView.Status(characterSelect), ["view"] = CharacterSelectView.View };
         var screen = CardView.Screen(status);
         if (scene == "run_result" || scene == "epilogue" && !mapVisible && CardView.Current == null)
             screen["view"] = scene;

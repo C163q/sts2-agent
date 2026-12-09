@@ -71,7 +71,9 @@ def main():
     direction.add_argument("--ascending", dest="descending", action="store_const", const=False)
     parser.add_argument("--expected-state")
     parser.add_argument("--card-id", help="卡牌 ID，详情工具也接受 deck:N 或 card:N")
-    parser.add_argument("--direction", choices=("previous", "next"), help="在已打开的卡牌详情中翻一页")
+    parser.add_argument("--character-id", help="选角页中可用的角色 ID")
+    parser.add_argument("--direction", choices=("previous", "next", "increase", "decrease"),
+                        help="卡牌详情翻页或升降一级进阶")
     parser.add_argument('--cards', type=json.loads, help='play_cards 的有序 JSON 数组，每项含 card_id 和可选 target_id')
     parser.add_argument("--potion-slot", type=int)
     parser.add_argument("--target-id", help="战斗生物整数 ID，或药水特殊目标 merchant")
@@ -93,11 +95,15 @@ def main():
             args.card_id = int(args.card_id)
         except ValueError:
             parser.error('--card-id requires an integer or a card detail ID.')
-    if args.direction is not None and not card_detail:
-        parser.error('--direction is supported only for inspect_card_detail.')
+    if args.direction is not None:
+        directions = {'inspect_card_detail': ('previous', 'next'), 'adjust_ascension': ('increase', 'decrease')}
+        if args.direction not in directions.get(args.operation, ()):
+            parser.error('--direction requires previous/next for inspect_card_detail or increase/decrease for adjust_ascension.')
+    if args.character_id is not None and args.operation != 'select_character':
+        parser.error('--character-id is supported only for select_character.')
     request_sent = False
     try:
-        arguments = {key: getattr(args, key) for key in ("pile", "view_upgrades", "sort_by", "descending", "card_id", "potion_slot", "target_id", "option_id", "view", "reward_id", "open_only", "item_id", "tool", "x", "y", "option", "node_id")
+        arguments = {key: getattr(args, key) for key in ("pile", "view_upgrades", "sort_by", "descending", "card_id", "potion_slot", "target_id", "option_id", "view", "reward_id", "open_only", "item_id", "tool", "x", "y", "option", "node_id", "character_id")
                      if getattr(args, key) is not None}
         if args.operation in {'choose_ancient_option', 'choose_event_option'} and args.option_id is not None:
             arguments['option_id'] = int(args.option_id)

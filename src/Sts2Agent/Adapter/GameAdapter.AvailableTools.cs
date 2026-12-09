@@ -110,6 +110,7 @@ internal sealed partial class GameAdapter
     private List<string> AvailableTools(string scene, object? map,
         EpilogueInspection.Context? epilogue, RunResultInspection.Context? ending, CardSelection? selection)
     {
+        if (CharacterSelectView.Current is { } characterSelect) return CharacterSelectView.Actions(characterSelect);
         List<string> actions = [];
         if (CardDetailView.IsOpen)
             return CardDetailView.Current is { } detail && CardDetailView.Ready(detail)

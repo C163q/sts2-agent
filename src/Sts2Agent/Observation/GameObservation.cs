@@ -51,6 +51,7 @@ internal sealed class GameObservation
     private object? lastConfirmation;
     private int confirmationGeneration;
     private object? lastCardDetail;
+    private object? lastCharacterLobby;
     private readonly EventInspection eventInspection = new();
     private readonly AncientInspection ancientInspection = new();
     private readonly ShopInspection shopInspection = new();
@@ -130,6 +131,12 @@ internal sealed class GameObservation
             lastCardDetail = detailCards;
             uiGeneration++;
         }
+        var characterSelect = CharacterSelectView.Current;
+        if (!ReferenceEquals(lastCharacterLobby, characterSelect?.Lobby))
+        {
+            lastCharacterLobby = characterSelect?.Lobby;
+            uiGeneration++;
+        }
         var map = ending == null ? MapInspection.Summary(run) : null;
         var selection = CardSelection.Current;
         if (!ReferenceEquals(selection?.Key, lastSelection))
@@ -146,7 +153,7 @@ internal sealed class GameObservation
             ? observation.Combatants(player) : null;
         JsonObject body = JsonSerializer.SerializeToNode(new
         {
-            schema_version = 52, language = "en", session, combat_generation = combatGeneration, ui_generation = uiGeneration, potion_generation = potionGeneration,
+            schema_version = 53, language = "en", session, combat_generation = combatGeneration, ui_generation = uiGeneration, potion_generation = potionGeneration,
             rest_site_generation = restSiteGeneration, treasure_generation = treasureGeneration,
             reward_generation = rewardInspection.Generation, shop_generation = shopInspection.Generation, ancient_generation = ancientInspection.Generation,
             event_generation = eventInspection.Generation,
@@ -172,6 +179,8 @@ internal sealed class GameObservation
             run_result = runResultInspection.Read(),
             available_actions = actions
         })!.AsObject();
+        if (characterSelect != null)
+            body[CharacterSelectView.View] = JsonSerializer.SerializeToNode(CharacterSelectView.Read(characterSelect));
         if (PauseMenuView.Read() is { } pauseMenu)
             body["pause_menu"] = JsonSerializer.SerializeToNode(pauseMenu);
         if (detail != null)

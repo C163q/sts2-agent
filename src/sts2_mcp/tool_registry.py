@@ -35,6 +35,7 @@ from sts2_mcp.output.event_presets import EVENT_SCHEMA
 from sts2_mcp.output.confirmation_details import CONFIRMATION_SCHEMA
 from sts2_mcp.output.divination_details import TOOL_SCHEMA, DIVINE_SCHEMA
 
+from sts2_mcp.output.character_select import CHARACTER_SCHEMA, ASCENSION_SCHEMA, OPTION_SCHEMA as CHARACTER_SELECT_OPTION_SCHEMA
 from sts2_mcp.output.pause_menu import OPTION_SCHEMA as PAUSE_MENU_OPTION_SCHEMA
 
 NO_ARGUMENTS = {"type": "object", "properties": {}, "additionalProperties": False}
@@ -145,6 +146,42 @@ SPECS = (
         reader='transition_details:end_turn_details',
         parser='map_details:travel_arguments',
         parser_operation=False),
+    ToolSpec(
+        name='select_character',
+        schema=CHARACTER_SCHEMA,
+        description='Select an enabled portrait on the standard single-player character selection screen, including Random when offered.',
+        annotations=view,
+        category='action',
+        effect='action',
+        requires_permission=True,
+        returns_transition=True,
+        records_events=False,
+        reader='transition_details:end_turn_details',
+        unsubmitted_rejection_unchanged=True),
+    ToolSpec(
+        name='adjust_ascension',
+        schema=ASCENSION_SCHEMA,
+        description='Move one level on the visible Ascension panel. Use its can_increase and can_decrease flags.',
+        annotations=view,
+        category='action',
+        effect='action',
+        requires_permission=True,
+        returns_transition=True,
+        records_events=False,
+        reader='transition_details:end_turn_details',
+        unsubmitted_rejection_unchanged=True),
+    ToolSpec(
+        name='character_select_option',
+        schema=CHARACTER_SELECT_OPTION_SCHEMA,
+        description='Embark with the current selection or return to the preceding single-player menu. A first-time tutorial prompt may require manual input.',
+        annotations=action,
+        category='action',
+        effect='action',
+        requires_permission=True,
+        returns_transition=True,
+        records_events=False,
+        reader='transition_details:end_turn_details',
+        unsubmitted_rejection_unchanged=True),
     ToolSpec(
         name='open_pause_menu',
         schema=NO_ARGUMENTS,
