@@ -16,7 +16,7 @@ OPTION_SCHEMA = {'type': 'object', 'properties': {'option_id': {
 
 INSPECTION_SCHEMA = {'type': 'object', 'properties': {'preset': {
     'type': 'string', 'enum': ['full', 'summary'], 'default': 'full',
-    'description': 'summary keeps current text, item names and hover titles without effect descriptions.',
+    'description': 'summary keeps text, item names and hover titles.',
 }}, 'additionalProperties': False}
 
 

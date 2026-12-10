@@ -5,9 +5,9 @@ from sts2_mcp.output.rest_site_details import rest_site_summary
 
 REST_SCHEMA = {'type': 'object', 'properties': {
     'preset': {'type': 'string', 'enum': ['full', 'summary'], 'default': 'full',
-        'description': 'summary keeps the prompt, option IDs/names/availability and Proceed, omitting descriptions.'},
+        'description': 'summary omits option effects.'},
     'option_ids': {'type': ['array', 'null'], 'items': {'type': 'string', 'minLength': 1, 'maxLength': 128},
-        'description': 'Current rest option IDs, such as HEAL or SMITH. Omit/null for all; [] for none. Native order is kept; missing IDs are grouped in errors.'}},
+        'description': 'Current rest option IDs, e.g. HEAL or SMITH.'}},
     'additionalProperties': False}
 
 

@@ -6,9 +6,9 @@ from sts2_mcp.output.filtering import optional_filter
 
 ANCIENT_SCHEMA = {'type': 'object', 'properties': {
     'preset': {'type': 'string', 'enum': ['full', 'summary'], 'default': 'full',
-        'description': 'summary keeps dialogue and gift effects, omitting hover help and false death warnings.'},
+        'description': 'summary keeps dialogue and gift effects, omitting hover help.'},
     'option_ids': {'type': ['array', 'null'], 'items': {'type': 'integer', 'minimum': 0, 'maximum': 2147483647},
-        'description': 'Current ancient option IDs. Omit/null for all; [] for none. Page order is kept; missing IDs are grouped in errors.'}},
+        'description': 'Current Ancient option IDs.'}},
     'additionalProperties': False}
 
 

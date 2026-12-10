@@ -67,6 +67,12 @@ C# 工程由根目录 [Sts2Agent.sln](../../Sts2Agent.sln) 管理，Mod 源码�
 3. 在 `src/sts2_mcp/` 补齐契约、响应校验、预设/筛选和 `tool_registry.py` 登记。工具描述只写用途和独特注意事项，公共规则统一维护在[MCP 接入指南](mcp.md)。
 4. 跑完下方适用的自动检查和游戏内验证，并同步相关持续维护文档。
 
+### 工具提示词
+
+`tool_registry.py` 的工具描述先说明用途和适用界面，保留会影响下一步的条件。参数说明写清值从哪个观察字段取得，以及格式或语义中容易误解的部分。跨工具的调用顺序、预设和列表筛选规则放在 [mcp_catalog.py](../../src/sts2_mcp/mcp_catalog.py) 的服务说明里。
+
+精简时比较实际发布的目录体积，并核对改写前后的参数约束。多种工具名称相似时，优先保留区分用途的信息。已有误用时，用具体的条件或结果说明如何处理。参见 [OpenAI 的函数定义指南](https://developers.openai.com/api/docs/guides/function-calling#best-practices-for-defining-functions)和 [Anthropic 的工具编写指南](https://www.anthropic.com/research/writing-tools-for-agents)。
+
 ## 无需游戏的验证
 
 安装 [MCP 依赖](mcp.md#安装与游戏前提)后，在仓库根目录运行全部 Python 单元测试（使用本地假响应和真实子进程 stdio，不碰游戏存档）：

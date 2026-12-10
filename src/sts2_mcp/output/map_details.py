@@ -12,9 +12,9 @@ MAP_SCHEMA = {
     'type': 'object',
     'properties': {
         'preset': {'type': 'string', 'enum': ['full', 'summary', 'selectable'], 'default': 'full',
-                   'description': 'full returns the graph; summary groups node IDs by type without connections or node details; selectable returns only current candidates with node details, omitting links and visited_path. selectable overrides max_steps.'},
+                   'description': 'full returns the graph. summary groups IDs by room type. selectable gives selectable node details and overrides max_steps.'},
         'max_steps': {'type': 'integer', 'minimum': 0, 'maximum': 2147483647, 'default': 0,
-                      'description': '0 keeps the entire graph. Positive N keeps the current node and nodes within N drawn directed links, clipping links at the boundary. Before first entry, the lowest row counts as step 1. Route context and native selectable IDs stay unfiltered; off-link flight choices are not added to the subgraph.'},
+                      'description': 'Limit the graph to N forward links (0 for all). Before entry, the bottom row is step 1. Selectable IDs are unfiltered.'},
     },
     'additionalProperties': False,
 }
@@ -34,7 +34,7 @@ def travel_arguments(arguments):
 
 
 TRAVEL_SCHEMA = {'type': 'object', 'properties': {'node_id': {
-    'type': 'string', 'description': 'An exact node ID from the current map.selectable_nodes; not an arbitrary connected or visited node.',
+    'type': 'string', 'description': 'ID from the current map.selectable_nodes.',
 }},
                  'required': ['node_id'], 'additionalProperties': False}
 

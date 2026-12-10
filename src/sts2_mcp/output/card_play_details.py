@@ -4,7 +4,7 @@ from sts2_mcp.output.potion_action_details import POTION_SCHEMA, potion_argument
 
 
 CARD_ID = {"type": "integer", "minimum": 0, "maximum": 2147483647,
-           "description": "Hand card ID from player.hand[].id or inspect_hand's hand[].id; not a position or deck/pile ID."}
+           "description": "Current hand card ID from observation or inspect_hand."}
 CARD_TARGET_SCHEMA = {"type": "object", "properties": {"card_id": CARD_ID},
                  "required": ["card_id"], "additionalProperties": False}
 TARGET_SCHEMA = {"type": "object", "properties": {"card_id": CARD_ID, "potion_slot": POTION_SCHEMA["properties"]["potion_slot"]},
@@ -12,7 +12,7 @@ TARGET_SCHEMA = {"type": "object", "properties": {"card_id": CARD_ID, "potion_sl
 PLAY_SCHEMA = {**CARD_TARGET_SCHEMA, "properties": {
     "card_id": CARD_ID, "target_id": {
         "type": "integer", "minimum": 0, "maximum": 4294967295,
-        "description": "Current target object ID from observations or inspect_targets. Required for a targeted card, even for one target; otherwise omit.",
+        "description": "Creature ID. Required when inspect_targets.requires_target is true; otherwise omit.",
     }}}
 TARGET_DETAILS = {"card": {"id": int, "name": TEXT}, "playable": bool, "target_type": str,
                   "requires_target": bool, "targets": [EVENT_ENTITY], "reason": TEXT}

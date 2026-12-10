@@ -9,9 +9,9 @@ HAND_SCHEMA = {
     'type': 'object',
     'properties': {
         'preset': {'type': 'string', 'enum': ['full', 'summary'], 'default': 'full',
-                   'description': 'full includes card descriptions and shared hover help; summary keeps identity, visible costs, enchantments, afflictions and UI markers, without effects or hover help.'},
+                   'description': 'summary returns compact cards without effects or hover help.'},
         'card_ids': {'type': ['array', 'null'], 'items': CARD_ID,
-                     'description': 'Optional current hand IDs. Omit/null for all visible hand cards; [] returns none. Duplicates are ignored; results keep hand order. Unavailable IDs are grouped in errors[].card_ids alongside valid cards.'},
+                     'description': 'Current hand card IDs.'},
     },
     'additionalProperties': False,
 }

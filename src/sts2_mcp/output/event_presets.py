@@ -4,9 +4,9 @@ from copy import deepcopy
 
 EVENT_SCHEMA = {'type': 'object', 'properties': {
     'preset': {'type': 'string', 'enum': ['full', 'summary'], 'default': 'full',
-        'description': 'summary omits event narrative, hover help, false death warnings and divination instructions.'},
+        'description': 'summary omits narrative, hover help and divination instructions.'},
     'include_image': {'type': 'boolean', 'default': False,
-        'description': 'Attach the currently visible divination board PNG; text is always returned.'}},
+        'description': 'Attach a PNG of the visible divination board.'}},
     'additionalProperties': False}
 
 

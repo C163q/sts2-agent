@@ -9,11 +9,11 @@ PILES = ('draw', 'discard', 'exhaust')
 PILE_SCHEMA = {
     'type': 'object',
     'properties': {
-        'pile': {'type': 'string', 'enum': list(PILES), 'description': 'The combat pile to inspect.'},
+        'pile': {'type': 'string', 'enum': list(PILES)},
         'preset': {'type': 'string', 'enum': ['full', 'summary'], 'default': 'full',
-                   'description': 'full includes card effects and shared hover help; summary keeps compact cards and omits fixed page help.'},
+                   'description': 'summary returns compact cards without page help.'},
         'card_ids': {'type': ['array', 'null'], 'items': {'type': 'string', 'pattern': r'^pile:(0|[1-9][0-9]*)$'},
-                     'description': 'Current pile:N instance IDs in this pile. Omit/null for all; [] returns none. Duplicates are ignored; native order remains. Missing IDs are grouped in errors[].card_ids; shared help is filtered too. Unavailable piles do not check membership.'},
+                     'description': 'Current pile:N instance IDs.'},
     },
     'required': ['pile'],
     'additionalProperties': False,

@@ -8,9 +8,9 @@ HEALTH_FIELDS = ('hp', 'max_hp', 'hp_display', 'health', 'block', 'hp_preview')
 
 COMBATANT_SCHEMA = {'type': 'object', 'properties': {
     'preset': {'type': 'string', 'enum': ['full', 'summary'], 'default': 'full',
-               'description': 'summary keeps static combatant data and omits all hover help.'},
+               'description': 'summary omits hover help.'},
     'sources': {'type': ['array', 'null'], 'items': {'type': 'string', 'minLength': 1},
-                'description': 'Paths in the current unfiltered inspection, e.g. player, enemies, enemies.0, enemies.0.intents.0. Group prefixes include descendants. Omit/null for all; [] selects no objects. source_indices maps compact arrays to original positions.'}},
+                'description': 'Object or group paths, e.g. enemies.0.intents.0. Groups include descendants. source_indices maps to original positions.'}},
     'additionalProperties': False}
 ROOTS = ('player', 'enemies', 'allies')
 

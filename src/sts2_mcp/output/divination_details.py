@@ -15,14 +15,14 @@ APPEARANCES = {'unrecognized', 'card.upper_left', 'card.upper_right'} | {part fo
 
 TOOL_SCHEMA = {'type': 'object', 'properties': {'tool': {
     'type': 'string', 'enum': ['big', 'small'],
-    'description': 'big reveals a centered 3x3 area clipped to the board; small reveals one cell.',
+    'description': 'big reveals up to 3x3 centered on the cell; small reveals one cell.',
 }},
                'required': ['tool'], 'additionalProperties': False}
 DIVINE_SCHEMA = {'type': 'object', 'properties': {
     'x': {'type': 'integer', 'minimum': 0, 'maximum': 10,
-          'description': 'Zero-based column, increasing right from the top-left (0,0). Choose a # cell in divination.grid.cell_rows.'},
+          'description': 'Zero-based column of a # cell from the left.'},
     'y': {'type': 'integer', 'minimum': 0, 'maximum': 10,
-          'description': 'Zero-based row, increasing down from the top-left (0,0).'},
+          'description': 'Zero-based row from the top.'},
 },
                  'required': ['x', 'y'], 'additionalProperties': False}
 

@@ -2,9 +2,9 @@ from sts2_mcp.output.filtering import optional_filter, linked_help, filter_indic
 """Discover UI help sources and select their native descriptions."""
 UI_SCHEMA = {'type': 'object', 'properties': {
     'preset': {'type': 'string', 'enum': ['full', 'summary'], 'default': 'full',
-        'description': 'summary omits description from each hover tip; keep title and sources to select help to read.'},
+        'description': 'summary keeps hover titles and sources.'},
     'sources': {'type': ['array', 'null'], 'items': {'type': 'string', 'minLength': 1},
-        'description': 'Exact hover_tips.sources paths. Omit/null for all; [] returns none. Duplicates are ignored, native order remains. Shared tips keep matching sources; unavailable paths are grouped in errors.'}},
+        'description': 'Exact hover_tips.sources paths.'}},
     'additionalProperties': False}
 
 

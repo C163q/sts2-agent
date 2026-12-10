@@ -3,12 +3,12 @@ from sts2_mcp.output.contracts.transition import POTION_REF, TARGET_ENTITY
 
 
 POTION_SLOT = {"type": "integer", "minimum": 0, "maximum": 2147483647,
-               "description": "Original zero-based belt slot, counting empty slots. For filtered inspect_potions results, use slot_indices, not the returned array position."}
+               "description": "Zero-based belt slot, counting empty slots. Use slot_indices from filtered results."}
 POTION_SCHEMA = {"type": "object", "properties": {"potion_slot": POTION_SLOT},
                  "required": ["potion_slot"], "additionalProperties": False}
 USE_SCHEMA = {**POTION_SCHEMA, "properties": {
     "potion_slot": POTION_SLOT, "target_id": {
-        "description": "Current creature ID, or merchant for a merchant. Required for a targeted potion, even for one target; otherwise omit.",
+        "description": "Creature ID or merchant. Required when inspect_targets.requires_target is true; otherwise omit.",
         "oneOf": [
         {"type": "integer", "minimum": 0, "maximum": 4294967295}, {"type": "string", "enum": ["merchant"]}]}}}
 POTION_TARGET_DETAILS = {"potion": POTION_REF, "usable": bool, "discardable": bool,

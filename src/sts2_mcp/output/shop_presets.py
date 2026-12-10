@@ -5,11 +5,11 @@ from sts2_mcp.output.shop_details import shop_summary
 KINDS = ('card', 'relic', 'potion', 'card_removal')
 SHOP_SCHEMA = {'type': 'object', 'properties': {
     'preset': {'type': 'string', 'enum': ['full', 'summary'], 'default': 'full',
-        'description': 'summary keeps static goods and compact cards, omitting descriptions and hover help.'},
+        'description': 'summary keeps goods and prices without effects or hover help.'},
     'item_ids': {'type': ['array', 'null'], 'items': {'type': 'integer', 'minimum': 0, 'maximum': 2147483647},
-        'description': 'Current shop item IDs. Omit/null for all; [] for none. Missing IDs are grouped in errors.'},
+        'description': 'Current shop item IDs.'},
     'kinds': {'type': ['array', 'null'], 'items': {'type': 'string', 'enum': list(KINDS)},
-        'description': 'Optional goods categories. Omit/null for all; [] for none. Combined with item_ids by intersection.'}},
+        'description': 'Filter categories. Intersects with item_ids.'}},
     'additionalProperties': False}
 
 

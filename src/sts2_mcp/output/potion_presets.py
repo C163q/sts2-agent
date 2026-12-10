@@ -4,9 +4,9 @@ from sts2_mcp.output.filtering import optional_filter, linked_help, filter_indic
 
 POTION_SCHEMA = {'type': 'object', 'properties': {
     'preset': {'type': 'string', 'enum': ['full', 'summary'], 'default': 'full',
-               'description': 'summary keeps basic potion slot names and displayed flags, without hover help.'},
+               'description': 'summary keeps belt slots and flags without effects or hover help.'},
     'slot_indices': {'type': ['array', 'null'], 'items': {'type': 'integer', 'minimum': 0, 'maximum': 2147483647},
-                     'description': 'Zero-based belt positions, matching potion_slot. Omit/null for all; [] selects none. Empty slots are valid. Duplicates are ignored; native order remains. Returned slot_indices maps results to original slots; out-of-range positions are grouped in errors.'}},
+                     'description': 'Zero-based belt positions, including empty slots. Results map back via slot_indices.'}},
     'additionalProperties': False}
 STATIC_FIELDS = {'name', 'bouncing', 'usable_here'}
 

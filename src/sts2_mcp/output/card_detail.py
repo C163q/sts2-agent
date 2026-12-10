@@ -9,12 +9,12 @@ INPUTS = {
     'card_id': {'anyOf': [
         {'type': 'integer', 'minimum': 0, 'maximum': 2147483647},
         {'type': 'string', 'pattern': r'^(deck|card):(0|[1-9][0-9]{0,9})$'},
-    ], 'description': 'Card ID from the exposed deck, selection or run result history.'},
+    ], 'description': 'deck:N, selection card ID or history card:N.'},
     'item_id': {'type': 'integer', 'minimum': 0, 'maximum': 2147483647,
-                'description': 'Card item ID from the exposed shop inventory.'},
-    'view_upgrades': {'type': 'boolean', 'description': 'Set the open page’s upgrade checkbox.'},
+                'description': 'Shop product ID for a card.'},
+    'view_upgrades': {'type': 'boolean', 'description': 'Set the upgrade checkbox.'},
     'direction': {'type': 'string', 'enum': ['previous', 'next'],
-                  'description': 'Click one enabled arrow on the open page.'},
+                  'description': 'Click one enabled detail arrow.'},
 }
 SCHEMA = {
     'type': 'object',

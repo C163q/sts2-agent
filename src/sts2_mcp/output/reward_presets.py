@@ -7,7 +7,7 @@ REWARD_SCHEMA = {'type':'object', 'properties':{
     'preset':{'type':'string', 'enum':['full','summary'], 'default':'full',
               'description':'summary keeps static reward rows and the page button, omitting hover help.'},
     'reward_ids':{'type':['array','null'], 'items':{'type':'integer','minimum':0,'maximum':2147483647},
-                  'description':'Reward IDs on the current page. Omit/null for all; [] for none. Results keep native order; missing IDs are grouped in errors.'}},
+                  'description': 'Current reward row IDs.'}},
     'additionalProperties':False}
 
 

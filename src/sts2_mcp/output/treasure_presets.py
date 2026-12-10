@@ -4,7 +4,7 @@ from sts2_mcp.output.treasure_details import treasure_details
 
 TREASURE_SCHEMA = {'type': 'object', 'properties': {
     'preset': {'type': 'string', 'enum': ['full', 'summary'], 'default': 'full',
-        'description': 'summary keeps chest state, displayed relic name/availability and the page button, omitting hover text.'}},
+        'description': 'summary omits relic effects and hover help.'}},
     'additionalProperties': False}
 
 

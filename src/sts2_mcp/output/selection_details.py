@@ -6,17 +6,17 @@ from sts2_mcp.output.scene_context import SCENES as OBSERVATION_SCENES
 
 CARD_SCHEMA = {"type": "object", "properties": {"card_id": {
     "type": "integer", "minimum": 0, "maximum": 2147483647,
-    "description": "A current selection.cards[].id from get_observation or inspect_selection; not a candidate position.",
+    "description": "Current selection.cards[].id.",
 }},
                "required": ["card_id"], "additionalProperties": False}
 OPTION_SCHEMA = {"type": "object", "properties": {"option_id": {
     "type": "string", "minLength": 1, "maxLength": 128, "pattern": r"\S",
-    "description": "An enabled selection.options[].id from get_observation or inspect_selection; use the exact offered value.",
+    "description": "Enabled selection.options[].id.",
 }},
                  "required": ["option_id"], "additionalProperties": False}
 VIEW_SCHEMA = {"type": "object", "properties": {"view": {
     "type": "string", "enum": ["battlefield", "selection"],
-    "description": "battlefield hides the pending selection for inspection; selection returns to its candidates and buttons.",
+    "description": "battlefield hides the choice; selection restores it.",
 }},
                "required": ["view"], "additionalProperties": False}
 

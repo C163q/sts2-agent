@@ -2,7 +2,7 @@ OBSERVATION_SCHEMA = {
     'type': 'object',
     'properties': {'preset': {
         'type': 'string', 'enum': ['full', 'actions_only', 'summary', 'top_bar'], 'default': 'full',
-        'description': 'full/default/summary use static event/divination summaries and group map nodes by type. summary further compacts cards, combat and top bars; actions_only returns context and available tool names; top_bar adds top-bar values and relic_count without relic details.',
+        'description': 'summary compacts combat, cards and top bar. actions_only returns context and actions. top_bar adds top-bar values and relic_count.',
     }},
     'additionalProperties': False,
 }

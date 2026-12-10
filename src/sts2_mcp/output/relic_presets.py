@@ -6,9 +6,9 @@ RELIC_SCHEMA = {
     'type': 'object',
     'properties': {
         'preset': {'type': 'string', 'enum': ['full', 'summary'], 'default': 'full',
-                   'description': 'full keeps descriptions and shared hover help; summary keeps static icon data without hover text. default/summary omit false grayed_out/pulsing.'},
+                   'description': 'summary keeps icon state and counters, omitting hover text.'},
         'relic_indices': {'type': ['array', 'null'], 'items': {'type': 'integer', 'minimum': 0, 'maximum': 2147483647},
-                          'description': 'Zero-based positions in the current unfiltered inspect_relics list, not persistent IDs or top_bar positions. Omit/null for all; [] returns none. Duplicates are ignored; native order remains. Returned relic_indices maps results to original positions; unavailable positions are grouped in errors.'},
+                          'description': 'Zero-based positions in unfiltered inspect_relics, not top_bar. Results map back via relic_indices.'},
     },
     'additionalProperties': False,
 }
