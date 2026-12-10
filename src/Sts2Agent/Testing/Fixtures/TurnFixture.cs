@@ -26,7 +26,7 @@ internal static class TurnFixture
             return;
         }
         if (scenario == "handoff") { CombatHandoffFixture.Configure(player, endTurn: true); return; }
-        if (scenario is "normal" or "thieving_hopper") return;
+        if (scenario is "normal" or "thieving_hopper" or "fog_spawn") return;
         if (scenario is "wither" or "wither_death")
         {
             await CardPileCmd.AddGeneratedCardToCombat(combat.CreateCard<Wither>(player), PileType.Hand, player);
@@ -35,7 +35,8 @@ internal static class TurnFixture
         else if (scenario == "enemy_death") await CreatureCmd.SetCurrentHp(player.Creature, 1);
         else if (scenario == "tyranny") await PowerCmd.Apply<TyrannyPower>(choice, player.Creature, 1, player.Creature, null);
         else if (scenario == "well_laid_plans") await PowerCmd.Apply<WellLaidPlansPower>(choice, player.Creature, 1, player.Creature, null);
-        else if (scenario == "boulder") await PowerCmd.Apply<RollingBoulderPower>(choice, player.Creature, 999, player.Creature, null);
+        else if (scenario is "boulder" or "phrog_spawn" or "axebot_spawn" or "gremlin_spawn")
+            await PowerCmd.Apply<RollingBoulderPower>(choice, player.Creature, 999, player.Creature, null);
         else if (scenario == "doom")
         {
             foreach (var enemy in combat.Enemies.ToArray())

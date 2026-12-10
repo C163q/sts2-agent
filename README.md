@@ -34,7 +34,7 @@
 | 项目 | 当前版本或要求 |
 | --- | --- |
 | 游戏 | Linux 或 Windows x64 `v0.111.1`，Steam 正式分支，构建 `cc1f9462` |
-| 本项目 Mod | `0.91.0` |
+| 本项目 Mod | `0.91.1` |
 | MCP 服务 | `0.94.1` |
 | RitsuLib | `0.6.18` 或 `0.6.15`，获取方式见[构建指南](docs/development/roundtrip.md#前提与构建) |
 | .NET | 10 LTS SDK，用于从源码构建 Mod |

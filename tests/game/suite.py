@@ -147,7 +147,8 @@ def load_cases(path):
             scenario_options = {
                 'verify_pause_menu.py': ('abandon', 'map'),
                 'verify_selection.py': ('optional_hand_zero', 'optional_hand_one'),
-                'verify_end_turn.py': ('normal', 'wither', 'wither_death', 'enemy_death', 'tyranny', 'well_laid_plans', 'boulder', 'doom', 'stampede', 'revive', 'blocked', 'hellraiser', 'exhaust_block', 'hidden_hp'),
+                'verify_end_turn.py': ('normal', 'wither', 'wither_death', 'enemy_death', 'tyranny', 'well_laid_plans', 'boulder', 'doom', 'stampede', 'revive', 'blocked', 'hellraiser', 'exhaust_block', 'hidden_hp',
+                                       'phrog_spawn', 'axebot_spawn', 'gremlin_spawn', 'fog_spawn'),
                 'verify_v111_combat.py': ('outbreak', 'well_laid_plans', 'expertise', 'toasty_mittens'),
                 'verify_defect_feedback.py': ('shop', 'parasol'),
                 'verify_necrobinder_feedback.py': ('pen_nib', 'soul', 'manual_sources'),

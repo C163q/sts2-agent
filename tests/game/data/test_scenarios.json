@@ -169,7 +169,11 @@
     "blocked",
     "hellraiser",
     "exhaust_block",
-    "hidden_hp"
+    "hidden_hp",
+    "phrog_spawn",
+    "axebot_spawn",
+    "gremlin_spawn",
+    "fog_spawn"
   ],
   "reward": [
     "paels_wing",

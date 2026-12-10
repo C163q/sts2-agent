@@ -43,7 +43,10 @@ internal sealed class TurnJournal : IDisposable, ILifecycleObserver
     private int historyCursor;
     public bool SawTurnStart { get; private set; }
     public int LifecycleEvents { get; private set; }
-    public bool Pending => companionHealth.Values.Any(health => health.Pending) || pendingCreatures.Count > 0;
+    // CombatMotion waits for the death animation while a replacement is hidden.
+    public bool Pending => companionHealth.Values.Any(health => health.Pending)
+        || pendingCreatures.Any(pending => NCombatRoom.Instance?.GetCreatureNode(pending.creature) is { } node
+            && GodotObject.IsInstanceValid(node) && node.IsVisibleInTree());
 
     public TurnJournal(CombatState combat, Player player, Func<CardModel, int> cardId,
         Func<CardModel, string?>? knownName = null, Action<CardModel, string>? rememberName = null)
@@ -116,7 +119,10 @@ internal sealed class TurnJournal : IDisposable, ILifecycleObserver
     {
         if (ReferenceEquals(state, combat) && state.CurrentSide == CombatSide.Player) SawTurnStart = true;
     }
-    private void CreaturesChanged(ICombatState state) => SubscribeCreatures();
+    private void CreaturesChanged(ICombatState state)
+    {
+        if (ReferenceEquals(state, combat)) SubscribeCreatures(recordAdditions: CombatObservation.Status() == "visible");
+    }
 
     private void RememberVisible(Creature creature)
     {
@@ -152,11 +158,14 @@ internal sealed class TurnJournal : IDisposable, ILifecycleObserver
         return buffer.Add(type, fields);
     }
 
-    private void SubscribeCreatures()
+    private void SubscribeCreatures(bool recordAdditions = false)
     {
         foreach (var creature in combat.Creatures.ToArray())
         {
             if (!subscribed.Add(creature)) continue;
+            // Reserve before native room-entry hooks apply the creature's initial powers.
+            if (recordAdditions && buffer.Reserve("creature_added") is { } slot)
+                pendingCreatures.Add((creature, slot, VisibleUi.FrameNumber));
             if (creature.IsDead) dead.Add(creature);
             RememberVisible(creature);
             if (!creature.IsPlayer && !creature.IsEnemy)
@@ -302,12 +311,12 @@ internal sealed class TurnJournal : IDisposable, ILifecycleObserver
         foreach (var pending in pendingCreatures.ToArray())
         {
             var node = NCombatRoom.Instance?.GetCreatureNode(pending.creature);
-            if (node == null || !GodotObject.IsInstanceValid(node) || node.IsQueuedForDeletion() || !node.IsVisibleInTree())
+            if (node == null || !GodotObject.IsInstanceValid(node) || node.IsQueuedForDeletion() || !node.IsInsideTree())
             {
                 pendingCreatures.Remove(pending);
                 continue;
             }
-            // A native summon can briefly set the whole creature to transparent before fading in.
+            // Death replacements are hidden until the original creature's death animation ends.
             if (!VisibleUi.Shown(node)) continue;
             if (!VisibleUi.OnScreen(node.Body)) { pendingCreatures.Remove(pending); continue; }
             if (VisibleUi.FrameNumber <= pending.frame) continue;
@@ -379,11 +388,6 @@ internal sealed class TurnJournal : IDisposable, ILifecycleObserver
                 break;
             case CardsFlushedEvent e when ReferenceEquals(e.CombatState, combat):
                 LifecycleEvents++;
-                break;
-            case CreatureAddedToCombatEvent e when ReferenceEquals(e.CombatState, combat):
-                SubscribeCreatures();
-                if (CombatObservation.Status() == "visible" && buffer.Reserve("creature_added") is { } slot)
-                    pendingCreatures.Add((e.Creature, slot, VisibleUi.FrameNumber));
                 break;
         }
     }

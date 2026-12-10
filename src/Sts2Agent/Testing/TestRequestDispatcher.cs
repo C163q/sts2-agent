@@ -561,6 +561,10 @@ internal sealed partial class GameAdapter
                     : playScenario is "test_subject" or "no_target" or "random_empty" ? ModelDb.Encounter<TestSubjectBoss>().ToMutable()
                     : turnScenario == "revive" ? ModelDb.Encounter<DecimillipedeElite>().ToMutable()
                     : turnScenario == "thieving_hopper" ? ModelDb.Encounter<ThievingHopperWeak>().ToMutable()
+                    : turnScenario == "phrog_spawn" ? ModelDb.Encounter<PhrogParasiteElite>().ToMutable()
+                    : turnScenario == "axebot_spawn" ? ModelDb.Encounter<AxebotsNormal>().ToMutable()
+                    : turnScenario == "gremlin_spawn" ? ModelDb.Encounter<GremlinMercNormal>().ToMutable()
+                    : turnScenario == "fog_spawn" ? ModelDb.Encounter<LivingFogNormal>().ToMutable()
                     : playScenario?.StartsWith("minion_", StringComparison.Ordinal) == true ? ModelDb.Encounter<TheObscuraNormal>().ToMutable()
                     : playScenario?.StartsWith("fog_", StringComparison.Ordinal) == true ? ModelDb.Encounter<LivingFogNormal>().ToMutable()
                     : ModelDb.Encounter<SlimesWeak>().ToMutable(), showTransition: false);

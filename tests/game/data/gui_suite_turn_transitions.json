@@ -10,5 +10,9 @@
   {"name":"lost","scenarios":{"turn":"wither_death"},"steps":[{"name":"verify","verifier":"verify_turn_transitions.py","args":["--scenario","lost"]}]},
   {"name":"checks","scenarios":{"play":"headbutt"},"steps":[{"name":"verify","verifier":"verify_turn_transitions.py","args":["--scenario","checks"]}]},
   {"name":"preflight","scenarios":{"play":"headbutt"},"steps":[{"name":"verify","verifier":"verify_turn_transitions.py","args":["--scenario","preflight"]}]},
-  {"name":"noncombat","scenarios":{"event":"basic"},"steps":[{"name":"verify","verifier":"verify_turn_transitions.py","args":["--scenario","noncombat"]}]}
+  {"name":"noncombat","scenarios":{"event":"basic"},"steps":[{"name":"verify","verifier":"verify_turn_transitions.py","args":["--scenario","noncombat"]}]},
+  {"name":"phrog_spawn","scenarios":{"turn":"phrog_spawn"},"steps":[{"name":"verify","verifier":"verify_end_turn.py","args":["--scenario","phrog_spawn"]}]},
+  {"name":"axebot_spawn","scenarios":{"turn":"axebot_spawn"},"steps":[{"name":"verify","verifier":"verify_end_turn.py","args":["--scenario","axebot_spawn"]}]},
+  {"name":"gremlin_spawn","scenarios":{"turn":"gremlin_spawn"},"steps":[{"name":"verify","verifier":"verify_end_turn.py","args":["--scenario","gremlin_spawn"]}]},
+  {"name":"fog_spawn","scenarios":{"turn":"fog_spawn"},"steps":[{"name":"verify","verifier":"verify_end_turn.py","args":["--scenario","fog_spawn"]}]}
 ]

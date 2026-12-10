@@ -76,14 +76,16 @@
 | `energy_changed` / `stars_changed` / `max_energy_changed` | 战斗中玩家能量、星星或能量上限变化：`target`、`before`、`after`（星星计数器首次显现时 `before` 可为 `null`） |
 | `max_hp_changed` / `gold_changed` | 最大生命（玩家或可见友方召唤物）或金币变化：`target`、`before`、`after` |
 | `power_changed` | 状态变化：`target`、`name`、`change`（`applied` / `modified` / `removed`）、`before`、`after`（无计数图标或不存在的一侧为 `null`） |
-| `died` / `revived` / `creature_added` | 可见生物死亡（未复活前不重复记录）、复活或新加入战场：`target`，死亡时可选 `source` |
+| `died` / `revived` | 可见生物死亡或复活。返回 `target`，死亡可附 `source`。同一生物复活前只记录一次死亡 |
+| `creature_added` | 新加入战斗且已经显示的敌人或友方召唤物。返回 `target {id, kind, name}`，ID 与战斗观察一致 |
 
 ### 记录边界与常见细节
 
-- **严格以可见性为界**：原生通知经常早于动画，记录器会先占位，等画面真正展示出对应身份或数字后再发布；如果期间被遮挡、隐藏或来不及展示，该条记录会直接丢弃，恢复可见后不会补发隐藏区间的历史。
+- **可见性**：原生通知早于动画时，记录器先占位，等身份或数字显示后再发布。页面被覆盖或动作结束时，仍待显示的条目随之丢弃。
 - **不暴露隐藏顺序与内部因果**：原生洗牌期间不会逐张发 `card_moved`；抽牌堆顺序始终不公开；`damage.source` 和 `died.source` 只反映直接伤害或明确处决来源，不构建整条因果树（例如首领死后随从被清理、召唤物攻击后自毁，不归因于外层出牌）。
 - **合并与去重**：金币、能量、星星的滚动动画不会拆成逐帧事件，只记录公开的起止端点；房间切换期间的入房效果（如 Maw Bank、Planisphere）会等新房间显示出结果后再发布；永久变牌以 `card_removed` + `card_added` 表达。
 - **特殊战斗机制说明**：
+  - **死亡召唤**：Phrog Parasite 的 Wriggler 和 Stock 补充的 Axebot 会等死亡动画后显示。每只新单位单独记录 `creature_added`。新 Axebot 使用新的战斗 ID，加入事件排在其初始 Stock 状态变化之前。
   - **奥斯提与君王之剑**：奥斯提攻击的 `actor` 为奥斯提；奥斯提替主人挡伤时，会按原生结果分别记录主人格挡、奥斯提掉血与溢出到主人的伤害。君王之剑攻击的 `actor` 为玩家、`source` 为君王之剑卡牌。
   - **遗物计数连续刷新**：如 Pen Nib 在第 10 张攻击结算时标签会依次刷新，因此可能记录 `9→0→10→0` 这类连续可见变化。
   - **未单设事件的机制**：目前没有专门的偷牌事件（如偷窃草蜢的被偷牌可通过 `inspect_combatants` 的 Swipe 悬停提示查看）或充能球被动数值变化事件。
@@ -94,5 +96,5 @@
 
 - **实现**：事件缓冲与各类记录器位于 [src/Sts2Agent/Events/](../../src/Sts2Agent/Events/)，画面稳定判断位于 [ActionSettling.cs](../../src/Sts2Agent/Actions/ActionSettling.cs) 与 [GameAdapter.Settling.cs](../../src/Sts2Agent/Adapter/GameAdapter.Settling.cs)，Python 校验见 [transition_details.py](../../src/sts2_mcp/output/transition_details.py)。
 - **隔离验证**：
-  - 图形套件：[gui_suite_turn_transitions.json](../../tests/game/data/gui_suite_turn_transitions.json)（胜负停止边界与牌堆移动）、[gui_suite_v0_111_navigation.json](../../tests/game/data/gui_suite_v0_111_navigation.json)（灾厄致胜后奖励续接）。
+  - 图形套件：[gui_suite_turn_transitions.json](../../tests/game/data/gui_suite_turn_transitions.json)（胜负停止边界、牌堆移动与战斗召唤）、[gui_suite_v0_111_navigation.json](../../tests/game/data/gui_suite_v0_111_navigation.json)（灾厄致胜后奖励续接）。
   - 单场景脚本：启动 `python3 scripts/run_roundtrip.py --turn-scenario <场景>` 后，运行 `python3 -m tests.game.verifiers.verify_end_turn --ipc-dir .tmp/roundtrip/ipc --scenario <场景> --report <新报告路径>`。可用场景包括 `normal`、`tyranny`、`wither`、`wither_death`、`enemy_death`、`well_laid_plans`、`boulder`、`doom`、`stampede`、`revive`、`blocked`、`hellraiser`、`exhaust_block`、`hidden_hp`。

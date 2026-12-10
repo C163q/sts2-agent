@@ -14,6 +14,15 @@ EXPECTED = {
     "boulder": "combat_won", "doom": "combat_won", "stampede": "combat_won",
     "revive": "player_ready", "blocked": "player_ready",
     "hellraiser": "player_ready", "exhaust_block": "player_ready", "hidden_hp": "player_ready",
+    "phrog_spawn": "player_ready", "axebot_spawn": "player_ready",
+    "gremlin_spawn": "player_ready", "fog_spawn": "player_ready",
+}
+
+SUMMONS = {
+    "phrog_spawn": ["Wriggler"] * 4,
+    "axebot_spawn": ["Axebot"],
+    "gremlin_spawn": ["Fat Gremlin", "Sneaky Gremlin"],
+    "fog_spawn": ["Gas Bomb"],
 }
 
 
@@ -42,6 +51,10 @@ def main():
     retained_ids = {c["id"] for c in observed["player"]["hand"]}
     result = end_turn_details(call("end_turn", observed["snapshot_id"]))
     history = [result["transition"]]
+    if args.scenario == "fog_spawn":
+        observed = call("get_state")
+        result = end_turn_details(call("end_turn", observed["snapshot_id"]))
+        history.append(result["transition"])
     if args.scenario == "revive":
         for _ in range(3):
             if any(e["type"] == "revived" for e in history[-1]["events"]):
@@ -94,6 +107,23 @@ def main():
         hidden = [enemy["id"] for enemy in observed["enemies"] if enemy["hp_display"] == "infinite"]
         assert hidden, observed
         assert not any(e["type"] == "hp_changed" and e["target"]["id"] in hidden for e in events), transition
+    if args.scenario in SUMMONS:
+        after = call("get_state")
+        prior_ids = {enemy["id"] for enemy in observed["enemies"]}
+        arriving = {enemy["id"]: enemy["name"] for enemy in after["enemies"] if enemy["id"] not in prior_ids}
+        expected = SUMMONS[args.scenario]
+        assert sorted(arriving.values()) == sorted(expected), (arriving, expected, after)
+        added = [e for e in events if e["type"] == "creature_added" and e["target"]["kind"] == "enemy"]
+        assert len(added) == len(arriving), (arriving, events)
+        assert {e["target"]["id"]: e["target"]["name"] for e in added} == arriving, (arriving, added)
+        if args.scenario != "fog_spawn":
+            deaths = [e["sequence"] for e in events if e["type"] == "died"
+                      and e["target"]["kind"] == "enemy" and e["target"]["id"] in prior_ids]
+            assert deaths and max(deaths) < min(e["sequence"] for e in added), events
+        if args.scenario == "axebot_spawn":
+            stock = next(e for e in events if e["type"] == "power_changed" and e["name"] == "Stock"
+                         and e["target"] == added[0]["target"] and e["change"] == "applied")
+            assert added[0]["sequence"] < stock["sequence"], events
     print(f"PASS {args.scenario}: {transition['stop_reason']}, {len(events)} events")
 
 
