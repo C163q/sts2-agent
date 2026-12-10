@@ -14,13 +14,16 @@ cp mcp-config.json.example mcp-config.json
 {
   "screenshots": {
     "enabled": true,
-    "directory": ".tmp/screenshots"
+    "directory": ".tmp/screenshots",
+    "relative_to": "cwd"
   }
 }
 ```
 
 - MCP 启动时默认读取仓库根目录的 `mcp-config.json`，也可用 `--config /path/to/mcp-config.json` 指定其他文件。修改配置后需重启 MCP 连接生效。
-- 启用时 `directory` 必填：绝对路径直接使用，相对路径以配置文件所在目录为基准，支持 `~` 开头，目录不存在时会在首次保存时自动创建。目标路径需位于支持硬链接的文件系统（例如 Linux 常规文件系统或 Windows NTFS），以保证原子发布且绝不覆盖已有文件。
+- 启用时须填写 `directory`。绝对路径和以 `~` 开头的路径直接定位目录。相对路径默认以配置文件所在目录为基准（`"relative_to": "config"`）。
+- 要保存到 Agent 工作区，在客户端的 stdio 设置中将 MCP 启动目录（`cwd`）设为该工作区，并在截图配置中使用 `"relative_to": "cwd"`。目录在 MCP 启动时确定，切换工作区后需从新目录重启连接。
+- 首次保存时会创建目录。截图通过硬链接发布，请使用支持硬链接的文件系统，例如 Linux 常用文件系统或 Windows NTFS。
 - 显式传入 `--config` 时，若文件缺失、JSON 损坏、含重复键或未知字段，MCP 会直接启动失败并把原因写到 stderr。
 
 ## 调用与返回
@@ -35,7 +38,7 @@ cp mcp-config.json.example mcp-config.json
 
 ```json
 {
-  "path": "/absolute/path/sts2_agent/.tmp/screenshots/01-before-play.png",
+  "path": "/absolute/path/workspace/.tmp/screenshots/01-before-play.png",
   "width": 1280,
   "height": 720
 }

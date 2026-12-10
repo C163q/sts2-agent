@@ -9,6 +9,7 @@ import zlib
 import sys
 import subprocess
 from pathlib import Path
+from unittest.mock import patch
 
 import anyio
 
@@ -48,6 +49,7 @@ class ScreenshotConfigTests(unittest.TestCase):
             for value in [[], {'screenshot': {}}, {'screenshots': []}, {'screenshots': {'enabled': 1}},
                           {'screenshots': {'enabled': True}}, {'screenshots': {'enabled': True, 'directory': ''}},
                           {'screenshots': {'enabled': True, 'directory': None}},
+                          {'screenshots': {'enabled': False, 'relative_to': 'workspace'}},
                           {'screenshots': {'enabled': False, 'typo': True}}]:
                 path.write_text(json.dumps(value))
                 with self.subTest(value=value), self.assertRaises(ValueError):
@@ -55,6 +57,23 @@ class ScreenshotConfigTests(unittest.TestCase):
             path.write_text('{"screenshots":{"enabled":true,"enabled":false}}')
             with self.assertRaises(ValueError):
                 load_config(path)
+
+    def test_config_can_resolve_relative_paths_from_the_process_working_directory(self):
+        from sts2_mcp.mcp_config import load_config
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            path = root / 'config.json'
+            workspace = root / 'workspace'
+            with patch.object(Path, 'cwd', return_value=workspace):
+                for directory, base, expected in (
+                    ('captures', 'cwd', workspace / 'captures'),
+                    ('captures', 'config', root / 'captures'),
+                    (str(root / 'absolute'), 'cwd', root / 'absolute'),
+                ):
+                    screenshots = {'enabled': True, 'directory': directory, 'relative_to': base}
+                    path.write_text(json.dumps({'screenshots': screenshots}))
+                    with self.subTest(directory=directory, base=base):
+                        self.assertEqual(load_config(path).screenshot_directory, expected)
 
     def test_optional_tool_has_file_write_annotations_and_small_schema(self):
         defaults = {tool.name for tool in tool_definitions()}
@@ -209,6 +228,31 @@ class ScreenshotSessionTests(unittest.IsolatedAsyncioTestCase):
 
 
 class ScreenshotStdioTests(unittest.IsolatedAsyncioTestCase):
+    async def test_capture_saves_under_the_workspace_used_to_launch_the_server(self):
+        from mcp import ClientSession, StdioServerParameters
+        from mcp.client.stdio import stdio_client
+        from tests.python.test_mcp_server import FakeGame, SERVER
+        with FakeGame() as game:
+            game.screenshot_payload = png_payload()
+            workspace = (game.directory / 'workspace').resolve()
+            workspace.mkdir()
+            config = game.directory / 'config.json'
+            config.write_text(json.dumps({'screenshots': {
+                'enabled': True, 'directory': 'captures', 'relative_to': 'cwd',
+            }}))
+            parameters = StdioServerParameters(command=sys.executable, cwd=str(workspace), args=[
+                str(SERVER), '--ipc-dir', str(game.directory), '--config', str(config),
+            ])
+            async with stdio_client(parameters) as (read, write):
+                async with ClientSession(read, write) as session:
+                    await session.initialize()
+                    result = await session.call_tool('capture_screenshot', {'filename': '01.png'})
+            expected = workspace / 'captures/01.png'
+            self.assertFalse(result.isError)
+            self.assertEqual(result.structuredContent['path'], str(expected))
+            self.assertEqual(expected.read_bytes(), base64.b64decode(game.screenshot_payload['png_base64']))
+            self.assertFalse((config.parent / 'captures').exists())
+
     async def test_configuration_controls_registration_and_stays_fixed_until_restart(self):
         from mcp import ClientSession, StdioServerParameters
         from mcp.client.stdio import stdio_client

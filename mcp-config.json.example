@@ -1,6 +1,7 @@
 {
   "screenshots": {
     "enabled": false,
-    "directory": ".tmp/screenshots"
+    "directory": ".tmp/screenshots",
+    "relative_to": "cwd"
   }
 }
