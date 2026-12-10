@@ -36,7 +36,7 @@
 | 游戏 | Linux 或 Windows x64 `v0.111.1`，Steam 正式分支，构建 `cc1f9462` |
 | 本项目 Mod | `0.91.1` |
 | MCP 服务 | `0.94.1` |
-| RitsuLib | `0.6.18` 或 `0.6.15`，获取方式见[构建指南](docs/development/roundtrip.md#前提与构建) |
+| RitsuLib | 推荐 `0.6.18`，需包含适配游戏 `0.111` 的运行时。见[构建指南](docs/development/roundtrip.md#前提与构建) |
 | .NET | 10 LTS SDK，用于从源码构建 Mod |
 | Python | Linux 3.10 或以上，Windows 3.12 或以上。按[MCP 接入指南](docs/development/mcp.md#安装与游戏前提)安装依赖 |
 

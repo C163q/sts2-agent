@@ -1,13 +1,14 @@
 import argparse
 import json
 import os
+import re
 import shutil
 import uuid
 from pathlib import Path
 
 
 RITSU_LIB_COMPAT_TARGET = "0.111.0"
-RITSU_LIB_ASSETS = {"0.6.15": "assets.zip", "0.6.18": "assets.rpak"}
+RITSU_LIB_RPAK_SINCE = (0, 6, 17)
 
 
 def main():
@@ -41,9 +42,10 @@ def main():
         parser.error(f"RitsuLib 目录不完整或缺少 {compat}。")
     manifest = json.loads((library / "mod_manifest.json").read_text(encoding="utf-8"))
     version = manifest.get("version")
-    if manifest.get("id") != "STS2-RitsuLib" or not isinstance(version, str) or version not in RITSU_LIB_ASSETS:
-        parser.error(f"请使用已验证的 RitsuLib 版本（{'、'.join(RITSU_LIB_ASSETS)}）。")
-    assets = RITSU_LIB_ASSETS[version]
+    version_parts = re.fullmatch(r"([0-9]+)\.([0-9]+)\.([0-9]+)", version) if isinstance(version, str) else None
+    if manifest.get("id") != "STS2-RitsuLib" or version_parts is None:
+        parser.error("RitsuLib 清单须包含有效的版本号和 STS2-RitsuLib 标识。")
+    assets = "assets.rpak" if tuple(map(int, version_parts.groups())) >= RITSU_LIB_RPAK_SINCE else "assets.zip"
     if not (library / assets).is_file():
         parser.error(f"RitsuLib {version} 缺少资源文件 {assets}。")
     installation = runtime.parent / "installation.json"

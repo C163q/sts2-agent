@@ -27,7 +27,8 @@ class PrepareRoundtripTests(unittest.TestCase):
                 path = library / name
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text("fixture")
-            (library / "mod_manifest.json").write_text(json.dumps({"id": "STS2-RitsuLib", "version": "0.6.15"}))
+            manifest = library / "mod_manifest.json"
+            manifest.write_text(json.dumps({"id": "STS2-RitsuLib", "version": "0.6.15"}))
             windows = sys.platform == "win32"
             executable = "SlayTheSpire2.exe" if windows else "SlayTheSpire2"
             games = []
@@ -52,10 +53,12 @@ class PrepareRoundtripTests(unittest.TestCase):
             self.assertNotEqual(incompatible.returncode, 0, incompatible.stdout)
             self.assertFalse((root / ".tmp" / "roundtrip" / "runtime").exists())
             release_path.write_text(json.dumps({"version": "v0.111.1", "commit": "A"}))
-            first = subprocess.run([sys.executable, str(script), "--game-dir", str(games[0]),
-                                    "--ritsu-lib-dir", str(library)],
-                                   capture_output=True)
-            self.assertEqual(first.returncode, 0, first.stderr)
+            prepare = [sys.executable, str(script), "--game-dir", str(games[0]), "--ritsu-lib-dir", str(library)]
+            for version in ("0.6.15", "0.6.16"):
+                with self.subTest(version=version):
+                    manifest.write_text(json.dumps({"id": "STS2-RitsuLib", "version": version}))
+                    first = subprocess.run(prepare, capture_output=True)
+                    self.assertEqual(first.returncode, 0, first.stderr)
             work = root / ".tmp" / "roundtrip"
             self.assertFalse((work / "runtime/mods/unrelated.json").exists())
             record = (work / "installation.json").read_text()
@@ -80,17 +83,19 @@ class PrepareRoundtripTests(unittest.TestCase):
             obsolete = installed_library / "compat/0.110.0/STS2-RitsuLib.dll"
             obsolete.parent.mkdir()
             obsolete.write_text("previous runtime")
-            (library / "mod_manifest.json").write_text(json.dumps({"id": "STS2-RitsuLib", "version": "0.6.18"}))
-            incomplete = subprocess.run([sys.executable, str(script), "--game-dir", str(games[0]),
-                                         "--ritsu-lib-dir", str(library)], capture_output=True)
+            manifest.write_text(json.dumps({"id": "STS2-RitsuLib", "version": "0.6.18"}))
+            incomplete = subprocess.run(prepare, capture_output=True)
             self.assertNotEqual(incomplete.returncode, 0, incomplete.stdout)
             self.assertTrue(obsolete.is_file())
             self.assertEqual((work / "installation.json").read_text(), record)
 
             (library / "assets.zip").rename(library / "assets.rpak")
-            updated = subprocess.run([sys.executable, str(script), "--game-dir", str(games[0]),
-                                      "--ritsu-lib-dir", str(library)], capture_output=True)
-            self.assertEqual(updated.returncode, 0, updated.stderr)
+            for version in ("0.6.17", "0.6.18"):
+                with self.subTest(version=version):
+                    manifest.write_text(json.dumps({"id": "STS2-RitsuLib", "version": version}))
+                    updated = subprocess.run(prepare, capture_output=True)
+                    self.assertEqual(updated.returncode, 0, updated.stderr)
+                    self.assertEqual(json.loads((work / "installation.json").read_text())["ritsulib"]["version"], version)
             self.assertFalse(obsolete.exists())
             self.assertFalse((installed_library / "assets.zip").exists())
             self.assertTrue((installed_library / "assets.rpak").is_file())

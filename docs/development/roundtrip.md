@@ -8,7 +8,7 @@
 
 1. **游戏本体**：已安装的 Linux 或 Windows x64 版《杀戮尖塔 2》。游戏路径由配置传入，构建时会自动识别对应平台的程序集。
 2. **.NET 10 SDK 与 .NET 9 引用包**：按 [global.json](../../global.json) 安装 .NET 10 SDK，并在 .NET 安装目录的 `packs/` 下提供 `Microsoft.NETCore.App.Ref` 9.0.x。Mod 编译目标为 `net9.0`，由游戏自带的 .NET 9 运行时加载。构建过程只引用本地程序集，不访问远程 NuGet 源（见 [NuGet.Config](../../src/Sts2Agent/NuGet.Config)）。
-3. **RitsuLib 目录**：使用完整的 Steam 创意工坊目录，或解压带 `compat/0.111.0/` 运行时的[发布包](https://github.com/BAKAOLC/STS2-RitsuLib/releases/tag/v0.6.18)。`0.6.18` 的资源文件是 `assets.rpak`，`0.6.15` 使用 `assets.zip`。隔离实例准备脚本会核对[运行时文件清单](../../scripts/prepare_roundtrip.py)。
+3. **RitsuLib 目录**：使用完整的 Steam 创意工坊目录，或解压带 `compat/0.111.0/` 的 [variant-pack 发布包](https://github.com/BAKAOLC/STS2-RitsuLib/releases/tag/v0.6.18)。同系列补丁版只要仍提供该运行时，就可以用于准备隔离实例。脚本检查随包资源，`0.6.17` 起使用 `assets.rpak`，更早的包使用 `assets.zip`。见 [RitsuLib 资源格式变更](https://github.com/BAKAOLC/STS2-RitsuLib/releases/tag/v0.6.17)和[运行时文件检查](../../scripts/prepare_roundtrip.py)。
 4. **Python**：文件客户端和隔离实例脚本仅使用标准库；运行 MCP 服务或测试套件需额外安装[MCP 依赖](mcp.md#安装与游戏前提)。
 
 ### 路径配置
