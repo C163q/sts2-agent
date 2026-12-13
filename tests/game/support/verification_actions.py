@@ -1,6 +1,6 @@
 def full_output_arguments(name, arguments=None):
     """Pin legacy GUI checks to full output; explicit named presets still win."""
-    if name == 'capture_screenshot':
+    if name in {'capture_screenshot', 'run_sequence'}:
         return arguments or {}
     return {'preset': 'full', **(arguments or {})}
 

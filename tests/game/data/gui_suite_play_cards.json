@@ -1,5 +1,20 @@
 [
   {
+    "name": "sequence",
+    "scenarios": {"play": "basic"},
+    "steps": [{"name": "verify", "verifier": "verify_play_cards.py", "args": ["--scenario", "sequence"]}]
+  },
+  {
+    "name": "sequence_energy",
+    "scenarios": {"play": "batch_energy"},
+    "steps": [{"name": "verify", "verifier": "verify_play_cards.py", "args": ["--scenario", "sequence_energy"]}]
+  },
+  {
+    "name": "sequence_choice",
+    "scenarios": {"play": "batch_hand_exhaust"},
+    "steps": [{"name": "verify", "verifier": "verify_play_cards.py", "args": ["--scenario", "sequence_choice"]}]
+  },
+  {
     "name": "admission",
     "scenarios": {"play": "energy"},
     "steps": [{"name": "verify", "verifier": "verify_play_cards.py", "args": ["--scenario", "admission"]}]

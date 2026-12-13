@@ -4,7 +4,7 @@ from sts2_mcp.tool_registry import SPECS, NO_ARGUMENTS
 
 SERVER_INSTRUCTIONS = (
     "Play Slay the Spire 2 using the visible game state. Start with get_observation. "
-    "Call tools sequentially. Use available_actions, enabled options and IDs from the current screen. "
+    "Call tools sequentially or use run_sequence for planned steps. Use available_actions, enabled options and IDs from the current screen. "
     "Wait and reobserve on not_ready pages. Close covering views to act underneath. "
     "Action receipts give context and transition.events. Observe or inspect for current values as needed. "
     "Enemy intents preview upcoming actions. A complete transition can stop for input; handle the offered choice. "

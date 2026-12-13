@@ -24,12 +24,13 @@ from sts2_mcp.screenshot_tool import screenshots_disabled
 from sts2_mcp.stdio_transport import Stdin, Stdout
 
 
-SERVER_VERSION = "0.95.0"
+SERVER_VERSION = "0.96.0"
 
 def tool_result(payload):
     content = [TextContent(type="text", text=json.dumps(payload, ensure_ascii=False, separators=(",", ":")))]
-    if isinstance(payload, ImagePayload):
-        content.append(ImageContent(type='image', mimeType='image/png', data=payload.image))
+    for result in payload.get('results', [payload]):
+        if isinstance(result, ImagePayload):
+            content.append(ImageContent(type='image', mimeType='image/png', data=result.image))
     return CallToolResult(
         content=content,
         structuredContent=payload,

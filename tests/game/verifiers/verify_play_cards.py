@@ -9,12 +9,13 @@ from pathlib import Path
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 from sts2_mcp.roundtrip_client import Client
+from tests.game.support.verification_actions import full_output_arguments
 from tests.game.support.verification_runtime import ensure_run, ipc_directory
 
 
 SCENARIOS = ('admission', 'ordered', 'native_reject', 'default', 'single_entry', 'autoplay', 'pending_reset', 'after_reset', 'diagnostics', 'atomic', 'partial', 'zero', 'energy', 'stars', 'target',
     'random_exhaust', 'hand_exhaust', 'automatic_hand', 'choose_one', 'immediate_choice',
-    'combat_pile', 'victory', 'death', 'immediate_death')
+    'combat_pile', 'victory', 'death', 'immediate_death', 'sequence', 'sequence_energy', 'sequence_choice')
 
 
 async def verify(args):
@@ -34,7 +35,7 @@ async def verify(args):
             await session.initialize()
 
             async def call(tool, arguments=None, error=None):
-                arguments = {'preset': 'full', **(arguments or {})}
+                arguments = full_output_arguments(tool, arguments)
                 response = await session.call_tool(tool, arguments)
                 result = response.structuredContent
                 record({'tool': tool, 'arguments': arguments, 'result': result})
@@ -95,6 +96,26 @@ async def verify(args):
             if args.scenario == 'single_entry': hand = [next(c for c in hand if c['name'] == 'Defend')]
             targeted = {'Strike', 'Bash', 'Headbutt', 'Knife Trap'}
             cards = [{'card_id': c['id'], **({'target_id': target} if c['name'] in targeted else {})} for c in hand]
+            if args.scenario.startswith('sequence'):
+                result = await call('run_sequence', {'calls': [
+                    {'name': 'play_cards', 'arguments': {'cards': cards}}, {'name': 'end_turn'}]})
+                expected = {'sequence': 'completed', 'sequence_energy': 'card_not_played',
+                            'sequence_choice': 'choice_required'}[args.scenario]
+                assert result['stop_reason'] == expected, result
+                rows = result['results'][0]['card_plays']['results']
+                after = await call('get_observation')
+                if expected == 'completed':
+                    assert all(row['status'] == 'played' for row in rows), rows
+                    assert result['results'][1]['transition']['stop_reason'] == 'player_ready', result
+                    assert after['turn'] == before['turn'] + 1, after
+                else:
+                    assert len(result['results']) == 1, result
+                    if expected == 'choice_required':
+                        assert 'select_card' in after['available_actions'] and rows[0]['status'] == 'resolving', after
+                    else:
+                        assert after['turn'] == before['turn'], after
+                        assert rows[2]['status'] == 'not_played' and 'energy' in rows[2]['reason'].lower(), rows
+                return
             if args.scenario == 'native_reject':
                 initial = await asyncio.to_thread(raw.call, 'get_state')
                 for _ in range(2):

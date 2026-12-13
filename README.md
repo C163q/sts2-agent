@@ -27,7 +27,7 @@
 | 暂停与存档 | [继续、放弃本局或保存并退出](docs/development/run-ending.md#暂停菜单) |
 | 一局结算 | [建筑师对话、胜负结算、解锁及返回主菜单](docs/development/run-ending.md) |
 
-可按需启用[截图存档工具](docs/development/screenshots.md)。尚未支持的界面和弹窗需要手动操作。
+Agent 可以[一次调用多个工具](docs/development/mcp.md#一次调用多个工具)，例如出牌后结束回合并查看新手牌。可按需启用[截图存档工具](docs/development/screenshots.md)。尚未支持的界面和弹窗需要手动操作。
 
 ## 当前版本与前提
 
@@ -35,7 +35,7 @@
 | --- | --- |
 | 游戏 | Linux 或 Windows x64 `v0.111.1`，Steam 正式分支，构建 `cc1f9462` |
 | 本项目 Mod | `0.92.0` |
-| MCP 服务 | `0.95.0` |
+| MCP 服务 | `0.96.0` |
 | RitsuLib | 推荐 `0.6.18`，需包含适配游戏 `0.111` 的运行时。见[构建指南](docs/development/roundtrip.md#前提与构建) |
 | .NET | 10 LTS SDK，用于从源码构建 Mod |
 | Python | Linux 3.10 或以上，Windows 3.12 或以上。按[MCP 接入指南](docs/development/mcp.md#安装与游戏前提)安装依赖 |

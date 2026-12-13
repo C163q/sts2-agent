@@ -14,6 +14,7 @@ from sts2_mcp.output.available_tools import GAME_ACTIONS, public_tools
 from sts2_mcp.output.divination_details import attach_divination_image
 from sts2_mcp.output.error_output import error_result, retained_rejection
 from sts2_mcp.output.response_pipeline import decode_success
+from sts2_mcp.request_arguments import ToolSequence
 from sts2_mcp.screenshot_tool import ScreenshotError, ScreenshotStore
 
 
@@ -71,6 +72,25 @@ def can_continue(payload):
         and any(action in GAME_ACTIONS for action in payload.get('available_actions', []))
 
 
+def sequence_stop(result):
+    """Stop a preplanned sequence even when a new decision could use the current ticket."""
+    transition = result.get('transition')
+    if transition:
+        reason = transition['stop_reason']
+        if reason not in {'action_completed', 'player_ready'}:
+            return reason
+        if not transition['complete']:
+            return 'incomplete'
+    if result.get('screen', {}).get('status') == 'not_ready':
+        return 'not_ready'
+    if any(row['status'] != 'played' for row in result.get('card_plays', {}).get('results', [])):
+        return 'card_not_played'
+    for key, success in (('potion_discard', 'discarded'), ('reward_result', 'claimed'), ('purchase_result', 'success')):
+        if key in result and result[key]['status'] != success:
+            return result[key]['status']
+    return None
+
+
 class GameSession:
     READ_REJECTIONS = frozenset({'invalid_request', 'illegal_action', 'expired_request'})
 
@@ -85,43 +105,63 @@ class GameSession:
         observed = self.permission.ticket()
         try:
             async with self.lock:
-                previous = self.permission.ticket()
-                self.permission.replace(None)
-                generation = self.permission.generation
-                if request.requires_permission and (observed.token is None or observed != previous):
-                    return {'error': {
-                        'code': 'observation_required',
-                        'message': 'Read current state with get_observation or a relevant inspection before acting.',
-                        'recovery': 'get_observation'}}
-                if error := self._acquire_controller():
-                    return error
-                response = await self._send(request, observed.token if request.requires_permission else None)
-                await anyio.lowlevel.checkpoint_if_cancelled()
-                payload = response.payload
-                if 'error' in payload:
-                    retain = previous.token is not None and (
-                        request.effect == 'read' and payload['error']['code'] in self.READ_REJECTIONS
-                        and response.evidence not in {ExecutionEvidence.SUBMITTED, ExecutionEvidence.INTERACTION_STARTED}
-                        or (request.requires_permission or request.spec.unchanged_view_rejections)
-                        and response.evidence is ExecutionEvidence.UNSUBMITTED_UNCHANGED
-                        or request.effect == 'file' and response.evidence is ExecutionEvidence.CAPTURED_READ_ONLY
-                        and previous.token == response.token)
-                    if retain and self.permission.generation == generation:
-                        self.permission.replace(previous.token)
-                        payload = retained_rejection(payload)
-                    return payload
-                # Projection must succeed before its snapshot can authorize another request.
-                result = request.project(action_result(payload) if request.returns_transition else payload)
-                if self.permission.generation == generation:
-                    if not request.refreshes_permission:
-                        if previous.token == response.token:
-                            self.permission.replace(previous.token)
-                    elif not request.returns_transition or not request.requires_permission or can_continue(payload):
-                        self.permission.replace(response.token)
-                return result
+                if isinstance(request, ToolSequence):
+                    return await self._run_sequence(request.calls, observed)
+                return await self._execute_locked(request, observed)
         except asyncio.CancelledError:
             self.permission.replace(None)
             raise
+
+    async def _run_sequence(self, calls, observed):
+        results = []
+        for index, request in enumerate(calls):
+            await anyio.lowlevel.checkpoint_if_cancelled()
+            result = await self._execute_locked(request, observed)
+            if 'error' in result:
+                return {'results': results, 'failed_index': index, **result}
+            results.append(result)
+            if reason := sequence_stop(result):
+                return {'results': results, 'stop_reason': reason}
+            # Only steps of this sequence may use a ticket issued while holding the lock.
+            observed = self.permission.ticket()
+        return {'results': results, 'stop_reason': 'completed'}
+
+    async def _execute_locked(self, request, observed):
+        try:
+            previous = self.permission.ticket()
+            self.permission.replace(None)
+            generation = self.permission.generation
+            if request.requires_permission and (observed.token is None or observed != previous):
+                return {'error': {
+                    'code': 'observation_required',
+                    'message': 'Read current state with get_observation or a relevant inspection before acting.',
+                    'recovery': 'get_observation'}}
+            if error := self._acquire_controller():
+                return error
+            response = await self._send(request, observed.token if request.requires_permission else None)
+            await anyio.lowlevel.checkpoint_if_cancelled()
+            payload = response.payload
+            if 'error' in payload:
+                retain = previous.token is not None and (
+                    request.effect == 'read' and payload['error']['code'] in self.READ_REJECTIONS
+                    and response.evidence not in {ExecutionEvidence.SUBMITTED, ExecutionEvidence.INTERACTION_STARTED}
+                    or (request.requires_permission or request.spec.unchanged_view_rejections)
+                    and response.evidence is ExecutionEvidence.UNSUBMITTED_UNCHANGED
+                    or request.effect == 'file' and response.evidence is ExecutionEvidence.CAPTURED_READ_ONLY
+                    and previous.token == response.token)
+                if retain and self.permission.generation == generation:
+                    self.permission.replace(previous.token)
+                    payload = retained_rejection(payload)
+                return payload
+            # Projection must succeed before its snapshot can authorize another request.
+            result = request.project(action_result(payload) if request.returns_transition else payload)
+            if self.permission.generation == generation:
+                if not request.refreshes_permission:
+                    if previous.token == response.token:
+                        self.permission.replace(previous.token)
+                elif not request.returns_transition or not request.requires_permission or can_continue(payload):
+                    self.permission.replace(response.token)
+            return result
         except (OSError, ValueError, KeyError, TypeError, RuntimeError) as error:
             self.permission.replace(None)
             logging.getLogger(__name__).warning('Game session failed: %s', error)

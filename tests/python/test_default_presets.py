@@ -18,6 +18,7 @@ from tests.python.test_action_observations import Client
 
 
 REQUIRED_ARGUMENTS = {
+    'run_sequence': {'calls': [{'name': 'get_observation'}]},
     'run_result_option': {'option_id': 'continue'},
     'main_menu_option': {'option_id': 'singleplayer'},
     'select_character': {'character_id': 'ironclad'},
@@ -110,11 +111,11 @@ class DefaultProjectionTests(unittest.TestCase):
 
     def test_all_gameplay_schemas_and_target_branches_offer_default_full(self):
         tools = tool_definitions(screenshots_enabled=True)
-        self.assertEqual(len(tools), 51)
+        self.assertEqual(len(tools), 52)
         for tool in tools:
             with self.subTest(tool=tool.name):
                 props = tool.inputSchema['properties']
-                if tool.name == 'capture_screenshot':
+                if tool.name in {'capture_screenshot', 'run_sequence'}:
                     self.assertNotIn('preset', props)
                     continue
                 self.assertEqual(props['preset']['default'], 'default')
@@ -146,7 +147,8 @@ class DefaultProjectionTests(unittest.TestCase):
     def test_every_success_fixture_satisfies_its_published_schema(self):
         from jsonschema import Draft202012Validator
         for definition in tool_definitions():
-            for preset in (None, 'default', 'full'):
+            presets = (None, 'default', 'full') if 'preset' in definition.inputSchema['properties'] else (None,)
+            for preset in presets:
                 with self.subTest(tool=definition.name, preset=preset):
                     args = {**REQUIRED_ARGUMENTS.get(definition.name, {}),
                             **({'preset': preset} if preset else {})}
@@ -183,6 +185,7 @@ class DefaultToolTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_every_public_boundary_accepts_both_presets_without_forwarding_them(self):
         for definition in tool_definitions():
+            if 'preset' not in definition.inputSchema['properties']: continue
             tools = BoundaryProbe()
             arguments = REQUIRED_ARGUMENTS.get(definition.name, {})
             for preset in (None, 'default', 'full'):
@@ -281,8 +284,9 @@ class DefaultStdioTests(unittest.IsolatedAsyncioTestCase):
             async with ClientSession(read, write) as session:
                 await session.initialize()
                 definitions = (await session.list_tools()).tools
-                self.assertEqual(len(definitions), 50)
+                self.assertEqual(len(definitions), 51)
                 for definition in definitions:
+                    if 'preset' not in definition.inputSchema['properties']: continue
                     args = REQUIRED_ARGUMENTS.get(definition.name, {})
                     for preset in (None, 'default', 'full'):
                         with self.subTest(tool=definition.name, preset=preset):

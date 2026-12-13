@@ -269,7 +269,7 @@ class ScreenshotStdioTests(unittest.IsolatedAsyncioTestCase):
                         await session.initialize()
                         listed = {tool.name for tool in (await session.list_tools()).tools}
                         self.assertEqual('capture_screenshot' in listed, enabled)
-                        self.assertEqual(len(listed), 51 if enabled else 50)
+                        self.assertEqual(listed, {t.name for t in tool_definitions(screenshots_enabled=enabled)})
                         config.write_text(json.dumps({'screenshots': {'enabled': not enabled, 'directory': 'elsewhere'}}))
                         self.assertEqual(listed, {tool.name for tool in (await session.list_tools()).tools})
                         if not enabled:

@@ -198,7 +198,7 @@ def load_cases(path):
                     + ('default', 'covered', 'slot_boundary', 'journal_boundary', 'fake_merchant'),
                 'verify_play_cards.py': ('admission', 'ordered', 'native_reject', 'default', 'single_entry', 'autoplay', 'pending_reset', 'after_reset', 'diagnostics', 'atomic', 'partial', 'zero', 'energy', 'stars', 'target',
                     'random_exhaust', 'hand_exhaust', 'automatic_hand', 'choose_one', 'immediate_choice',
-                    'combat_pile', 'victory', 'death', 'immediate_death'),
+                    'combat_pile', 'victory', 'death', 'immediate_death', 'sequence', 'sequence_energy', 'sequence_choice'),
                 'verify_play_card_review.py': ('queue_ordered', 'queue_energy', 'queue_stars', 'queue_target',
                     'queue_bullet_time', 'queue_survivor_manual', 'queue_survivor_auto', 'queue_dagger_manual', 'queue_dagger_auto',
                     'queue_random_exhaust', 'queue_hand_exhaust', 'queue_automatic_hand', 'queue_choose_one',

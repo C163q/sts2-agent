@@ -16,6 +16,7 @@ from sts2_mcp.mcp_catalog import tool_definitions
 DATA = Path(__file__).resolve().parents[1] / 'data/tool_contracts'
 ADDED_TOOL_ARGUMENTS = {'play_cards': {'cards': [{'card_id': 7, 'target_id': 3}], 'preset': 'full'},
                        'inspect_card_detail': {'preset': 'full'},
+                       'run_sequence': {'calls': [{'name': 'end_turn'}]},
                        'open_pause_menu': {'preset': 'full'},
                        'pause_menu_option': {'option_id': 'resume', 'preset': 'full'},
                        'main_menu_option': {'option_id': 'singleplayer', 'preset': 'full'},

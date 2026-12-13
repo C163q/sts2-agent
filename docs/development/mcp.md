@@ -75,6 +75,7 @@ tool_timeout_sec = 60
 | 分类 | 工具 | 详细说明 |
 | --- | --- | --- |
 | 基础观察 | `get_observation` | [基础观察](observation.md) |
+| 串行调用 | `run_sequence` | [一次调用多个工具](#一次调用多个工具) |
 | 战斗与药水 | `inspect_targets`、`play_card`、`play_cards`、`end_turn`、`use_potion`、`discard_potion` | [战斗与药水操作](combat.md)、[动作结算与事件](transitions.md) |
 | 选牌与查看战场 | `inspect_selection`、`select_card`、`selection_option`、`set_selection_view` | [选牌与查看战场](card-selection.md) |
 | 专门查看与浏览 | `inspect_hand`、`inspect_combatants`、`inspect_ui`、`inspect_potions`、`inspect_relics`、`inspect_deck`、`inspect_pile`、`inspect_card_detail`、`close_card_view` | [专门查看与牌堆浏览](inspections.md) |
@@ -87,11 +88,37 @@ tool_timeout_sec = 60
 | 终章、结算与时间线 | `advance_dialogue`、`proceed`、`inspect_run_result`、`run_result_option` | [终章与结算流程](run-ending.md#终章与结算流程)、[时间线](run-ending.md#时间线) |
 | 可选截图 | `capture_screenshot`（需在 `mcp-config.json` 中显式启用） | [可选截图工具](screenshots.md) |
 
+## 一次调用多个工具
+
+后续步骤的参数已经确定时，用 `run_sequence` 按顺序调用本服务的其他工具。例如，打出两张牌，全部打出且仍可操作时结束回合，再查看新一回合的手牌。
+
+```json
+{
+  "calls": [
+    {"name": "play_cards", "arguments": {"cards": [{"card_id": 7, "target_id": 3}, {"card_id": 8}]}},
+    {"name": "end_turn"},
+    {"name": "inspect_hand", "arguments": {"preset": "summary"}}
+  ]
+}
+```
+
+`calls` 可列出 1～16 步。`name` 填工具原名，省去客户端添加的前缀。`arguments` 使用该工具的参数和预设，无参数时可省略。服务在执行第一步前校验整组参数，执行时逐步检查[操作许可](#如何取得与延续操作许可)和游戏状态。整组调用共用会话锁，下一步可以直接使用上一步生成的许可。
+
+`results` 按调用顺序列出各步单独调用时的结果。中途停止时，已经执行的动作仍然生效。根据最后一条回执决定下一步。
+
+| 返回字段 | 含义 |
+| --- | --- |
+| `stop_reason: "completed"` | 全部步骤执行完毕 |
+| 其他 `stop_reason` | 选牌、战斗结束等沿用该步的 `transition.stop_reason`。界面更新中返回 `not_ready`。动作结算后仍有牌未打出时返回 `card_not_played`，丢药、领奖或购买未成功时返回相应的 `status` |
+| `error`、`failed_index` | 执行时出错。`failed_index` 从 0 开始，`results` 保留出错前的结果。按[错误恢复规则](#调用和错误语义)处理失败的步骤 |
+
+实现见 [GameSession](../../src/sts2_mcp/game_session.py)。[连续出牌图形用例](../../tests/game/data/gui_suite_play_cards.json)中的 `sequence`、`sequence_energy` 和 `sequence_choice` 分别验证正常结束回合、能量不足和中途选牌。
+
 ## 公共输出规则
 
 ### 输出预设（`preset`）与空值过滤
 
-除 `capture_screenshot` 外，所有玩法工具都接受可选参数 `preset`，默认为 `"default"`：
+观察、查看和动作工具都接受可选参数 `preset`，默认为 `"default"`。`run_sequence` 在每一步的 `arguments` 中设置预设。
 
 | 预设 | 行为 |
 | --- | --- |
@@ -125,7 +152,7 @@ tool_timeout_sec = 60
 
 ### 成功结果的场景上下文与封装
 
-- 所有玩法 JSON 成功结果都包含 `scene`（当前战斗/房间/结算场景）和 `screen`（覆盖状态与当前查看页），与同一帧的 `get_observation` 保持一致。详见[场景上下文](observation.md#场景上下文与页面状态)。
+- 每个游戏工具的成功结果都包含 `scene`（当前战斗/房间/结算场景）和 `screen`（覆盖状态与当前查看页），与同一帧的 `get_observation` 保持一致。串行调用时从各步的结果中读取。详见[场景上下文](observation.md#场景上下文与页面状态)。
 - 成功结果同时写入 `structuredContent` 和紧凑 JSON 格式的 `content` 文本块；占卜调用 `inspect_event({"include_image": true})` 时会额外附带一个 `image/png` 内容块。
 
 ## 动作返回格式

@@ -86,13 +86,13 @@ class ToolSpec:
 
     @property
     def presets(self):
-        if self.category == 'screenshot': return ()
+        if self.category in {'screenshot', 'sequence'}: return ()
         return ('default', *self.schema['properties'].get('preset', {}).get('enum', ['full']))
 
     @property
     def input_schema(self):
         result = deepcopy(self.schema)
-        if self.category != 'screenshot':
+        if self.presets:
             properties = result['properties']
             previous = properties.get('preset', {})
             properties['preset'] = {
@@ -821,6 +821,20 @@ SPECS = (
         reader='transition_details:end_turn_details',
         unsubmitted_rejection_unchanged=True),
     ToolSpec(
+        name='run_sequence',
+        schema={'type': 'object', 'additionalProperties': False, 'required': ['calls'], 'properties': {
+            'calls': {'type': 'array', 'minItems': 1, 'maxItems': 16, 'items': {
+                'type': 'object', 'additionalProperties': False, 'required': ['name'], 'properties': {
+                    'name': {'type': 'string', 'minLength': 1},
+                    'arguments': {'type': 'object'}}}}}},
+        description="Run other STS2 tools in order (e.g. play_cards then end_turn). Use unprefixed names and known arguments. Stops on errors, choices, incomplete actions or combat end. Check results before resuming.",
+        annotations=action,
+        category='sequence',
+        effect='sequence',
+        requires_permission=False,
+        returns_transition=False,
+        records_events=False),
+    ToolSpec(
         name='capture_screenshot',
         schema=SCREENSHOT_SCHEMA,
         description="Save the current viewport as a PNG and return its local path and pixel dimensions.",
@@ -835,4 +849,4 @@ SPECS = (
         refreshes_permission=False, media=True),
 )
 TOOLS = {spec.name: spec for spec in SPECS}
-NATIVE_TOOLS = {spec.native_operation: spec for spec in SPECS}
+NATIVE_TOOLS = {spec.native_operation: spec for spec in SPECS if spec.category != 'sequence'}

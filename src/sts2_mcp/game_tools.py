@@ -1,6 +1,6 @@
 """Public tool facade; normalization and session execution have separate owners."""
 from sts2_mcp.tool_registry import TOOLS, SPECS
-from sts2_mcp.request_arguments import normalize_request
+from sts2_mcp.request_arguments import ToolSequence, normalize_request
 from sts2_mcp.game_session import GameSession
 from sts2_mcp.output.error_output import invalid_request
 from sts2_mcp.screenshot_tool import screenshots_disabled
@@ -28,7 +28,8 @@ class GameTools:
     async def invoke(self, name, arguments=None):
         try:
             request = normalize_request(TOOLS[name], arguments)
-            if request.effect == 'file' and self.screenshots is None:
+            calls = request.calls if isinstance(request, ToolSequence) else (request,)
+            if self.screenshots is None and any(call.effect == 'file' for call in calls):
                 return screenshots_disabled()
         except ValueError as error:
             return invalid_request(str(error))

@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from copy import deepcopy
 import re
 
-from sts2_mcp.tool_registry import binding
+from sts2_mcp.tool_registry import TOOLS, binding
 from sts2_mcp.output.null_fields import apply_preset
 
 
@@ -32,6 +32,10 @@ def validate_schema(value, schema, field='arguments'):
             if key in value and any(name not in value for name in required):
                 raise ValueError(f'{key} requires {", ".join(required)}.')
     elif isinstance(value, list):
+        if 'minItems' in schema and len(value) < schema['minItems']:
+            raise ValueError(f'{field} requires at least {schema["minItems"]} item(s).')
+        if 'maxItems' in schema and len(value) > schema['maxItems']:
+            raise ValueError(f'{field} accepts at most {schema["maxItems"]} items.')
         for index, item in enumerate(value):
             validate_schema(item, schema['items'], f'{field}[{index}]')
     elif type(value) is int:
@@ -85,9 +89,30 @@ class NormalizedRequest:
         return apply_preset(payload, 'default' if compact else self.preset)
 
 
+@dataclass(frozen=True)
+class ToolSequence:
+    calls: tuple[NormalizedRequest, ...]
+
+
+def normalize_sequence(calls):
+    requests = []
+    for index, call in enumerate(calls):
+        name = call['name']
+        spec = TOOLS.get(name)
+        if spec is None or spec.category == 'sequence':
+            raise ValueError(f'calls[{index}].name must be another STS2 tool name.')
+        try:
+            requests.append(normalize_request(spec, call.get('arguments')))
+        except ValueError as error:
+            raise ValueError(f'calls[{index}] ({name}): {error}') from error
+    return ToolSequence(tuple(requests))
+
+
 def normalize_request(spec, arguments):
     arguments = {} if arguments is None else deepcopy(arguments)
     validate_schema(arguments, spec.input_schema)
+    if spec.category == 'sequence':
+        return normalize_sequence(arguments['calls'])
     preset = arguments.get('preset', 'default') if spec.presets else None
     normalized = dict(arguments)
     if spec.presets:
