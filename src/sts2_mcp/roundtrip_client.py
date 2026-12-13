@@ -86,7 +86,8 @@ def main():
     parser.add_argument("--card-id", help="卡牌 ID，详情工具也接受 deck:N 或 card:N")
     parser.add_argument("--character-id", help="选角页中可用的角色 ID")
     parser.add_argument("--direction", choices=("previous", "next", "increase", "decrease"),
-                        help="卡牌详情翻页或升降一级进阶")
+                        help="卡牌详情翻页或调整进阶的方向")
+    parser.add_argument("--repeat", type=int, help="调整进阶的点击次数，默认 1")
     parser.add_argument('--cards', type=json.loads, help='play_cards 的有序 JSON 数组，每项含 card_id 和可选 target_id')
     parser.add_argument("--potion-slot", type=int)
     parser.add_argument("--target-id", help="战斗生物整数 ID，或药水特殊目标 merchant")
@@ -125,6 +126,12 @@ def main():
         browsing = args.operation in {'inspect_deck', 'inspect_pile'}
         if args.direction is not None:
             arguments['direction'] = args.direction
+        if args.repeat is not None:
+            if args.operation != 'adjust_ascension':
+                raise ValueError('--repeat is supported only for adjust_ascension.')
+            arguments['repeat'] = args.repeat
+        if args.operation == 'adjust_ascension':
+            arguments = normalize_request(NATIVE_TOOLS[args.operation], arguments).native_arguments
         batch = args.operation == 'play_cards'
         if args.cards is not None:
             if not batch: raise ValueError('--cards is supported only for play_cards.')

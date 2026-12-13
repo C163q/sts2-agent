@@ -50,6 +50,37 @@ class CharacterSelectTests(unittest.TestCase):
 
 
 class CharacterSelectSessionTests(unittest.IsolatedAsyncioTestCase):
+    async def test_repeat_is_sent_once_and_receipt_authorizes_the_next_action(self):
+        class Game:
+            calls = []
+
+            def call(self, operation, expected_state=None, arguments=None, response_options=None):
+                self.calls.append((operation, expected_state, arguments))
+                raw = character_screen()
+                level = 3 if arguments['direction'] == 'increase' else 2
+                raw['snapshot_id'] = f'level-{level}'
+                raw['character_select']['ascension'].update(level=level, can_increase=level < 3)
+                raw['transition'] = {'complete': True, 'stop_reason': 'action_completed', 'events': []}
+                return {'ok': True, 'state': raw}
+
+        game = Game()
+        tools = GameTools(game)
+        tools.snapshot_id = 'level-0'
+        result = await tools.adjust_ascension({'direction': 'increase', 'repeat': 10, 'preset': 'full'})
+        self.assertEqual(game.calls, [('adjust_ascension', 'level-0', {'direction': 'increase', 'repeat': 10})])
+        self.assertEqual(result['character_select']['ascension']['level'], 3)
+        await tools.adjust_ascension({'direction': 'decrease', 'repeat': 1})
+        self.assertEqual(game.calls[-1], ('adjust_ascension', 'level-3', {'direction': 'decrease', 'repeat': 1}))
+
+    async def test_invalid_repeat_is_rejected_before_submission(self):
+        tools = GameTools(None)
+        tools.snapshot_id = 'current'
+        for repeat in (0, -1, 11, True, 1.5, '2', None):
+            with self.subTest(repeat=repeat):
+                result = await tools.adjust_ascension({'direction': 'increase', 'repeat': repeat})
+                self.assertEqual(result['error']['code'], 'invalid_request')
+                self.assertEqual(tools.snapshot_id, 'current')
+
     async def test_actions_chain_from_receipts(self):
         class Game:
             calls = []

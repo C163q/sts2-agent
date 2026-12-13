@@ -179,7 +179,7 @@ SPECS = (
     ToolSpec(
         name='adjust_ascension',
         schema=ASCENSION_SCHEMA,
-        description="Change Ascension by one level using the enabled arrow.",
+        description="Adjust Ascension by up to `repeat` levels, stopping at zero or the character's unlocked maximum.",
         annotations=view,
         category='action',
         effect='action',

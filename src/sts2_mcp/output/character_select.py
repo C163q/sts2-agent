@@ -10,7 +10,10 @@ CHARACTER_SCHEMA = {
 }
 ASCENSION_SCHEMA = {
     'type': 'object',
-    'properties': {'direction': {'type': 'string', 'enum': ['increase', 'decrease']}},
+    'properties': {
+        'direction': {'type': 'string', 'enum': ['increase', 'decrease']},
+        'repeat': {'type': 'integer', 'minimum': 1, 'maximum': 10, 'default': 1},
+    },
     'required': ['direction'],
     'additionalProperties': False,
 }

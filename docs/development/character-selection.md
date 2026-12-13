@@ -28,7 +28,7 @@
 | 工具 | 参数与行为 |
 | --- | --- |
 | `select_character` | 将 `characters` 中 `enabled: true` 的 ID 传给 `character_id`。可以点开启用的锁定项查看解锁条件。选择 `random` 时，游戏在开局时决定角色 |
-| `adjust_ascension` | `direction` 为 `increase` 或 `decrease`，点击一次箭头，只调整一级。切换角色后以新角色的进阶面板为准 |
+| `adjust_ascension` | `direction` 为 `increase` 或 `decrease`。可选的 `repeat` 指定点击次数（1～10，默认 1）。达到所选角色已解锁的最高进阶或 0 级时提前停止，回执的 `character_select.ascension.level` 为实际等级 |
 | `character_select_option` | `option_id` 为 `embark` 时确认开局，为 `back` 时返回上一级 |
 
 留在选角页时，可以从动作回执读取新的选择和控件状态。首次开局若弹出教程偏好设置，回执的停止原因为 `manual_input_required`。这类弹窗和首次解锁进阶的说明都需要手动处理。
