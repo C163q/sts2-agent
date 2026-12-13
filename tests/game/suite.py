@@ -384,6 +384,12 @@ class GameSession:
     def begin_run(self, scenarios):
         begin = time.monotonic()
         state = self.request('get_state')['state']
+        # Reset can return before the title menu animation finishes and changes the snapshot.
+        while state['scene'] == 'main_menu' and state['screen']['status'] == 'not_ready':
+            if time.monotonic() - begin >= 10:
+                raise TimeoutError('The main menu did not settle before test configuration.')
+            time.sleep(.1)
+            state = self.request('get_state')['state']
         self.request('configure_test_run', state['snapshot_id'], {'scenarios': scenarios})
         state = self.request('get_state')['state']
         configured = time.monotonic()

@@ -38,6 +38,22 @@ class SessionDouble:
 
 
 class GuiSuiteTests(unittest.TestCase):
+    def test_wait_for_menu_transition_before_configuring_next_run(self):
+        with tempfile.TemporaryDirectory() as directory:
+            session = gui_suite.GameSession(Path(directory))
+            states = iter({'scene': 'main_menu', 'screen': {'status': status}, 'snapshot_id': token}
+                          for status, token in [('not_ready', 'old'), ('visible', 'ready'), ('visible', 'configured')])
+            commands = []
+
+            def reply(operation, token=None, arguments=None):
+                if operation == 'get_state':
+                    return {'state': next(states)}
+                commands.append((operation, token))
+
+            with patch.object(session, 'request', side_effect=reply), patch.object(session, 'identity'):
+                session.begin_run({'play': 'basic'})
+            self.assertEqual(commands, [('configure_test_run', 'ready'), ('start_test_combat', 'configured')])
+
     def test_reset_refreshes_a_stale_read_before_any_ui_interaction(self):
         with tempfile.TemporaryDirectory() as directory:
             work = Path(directory)
