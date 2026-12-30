@@ -50,6 +50,7 @@ internal static class VisibleUi
         return true;
     }
 
+    public static string? BrowsableText(Node? owner, string path) => ReadText(owner, path, Browsable);
     public static string? DisplayedText(Node? owner, string path) => ReadText(owner, path, Displayed);
     public static int? DisplayedNumber(Node? owner, string path) =>
         int.TryParse(DisplayedText(owner, path), out int value) ? value : null;

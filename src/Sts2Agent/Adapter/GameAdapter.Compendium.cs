@@ -45,8 +45,8 @@ internal sealed partial class GameAdapter
             else if (args[0].Name == "character_id" && value.ValueKind == JsonValueKind.String) character = value.GetString();
             else if (args[0].Name == "option_id" && value.ValueKind == JsonValueKind.String) id = value.GetString();
         }
-        if (entry == null && string.IsNullOrEmpty(character) && id is not ("back" or PotionLabInspection.View
-            or RelicCollectionInspection.View or BestiaryView.View or BestiaryView.ShowActions or BestiaryView.ShowStats))
+        if (entry == null && string.IsNullOrEmpty(character) && !CompendiumView.SupportedSection(id)
+            && id is not ("back" or BestiaryView.ShowActions or BestiaryView.ShowStats))
             return FileMailbox.RejectedBeforeSubmission(request.Id, "invalid_request", "Supply one Compendium option, entry or character.");
         if (request.ExpectedState != before.GetProperty("snapshot_id").GetString())
             return FileMailbox.Error(request.Id, "stale_state", "Observe the current Compendium page before choosing an option.");
@@ -80,7 +80,7 @@ internal sealed partial class GameAdapter
                 return BestiaryView.Applied(bestiary, button, id) ? "action_completed" : "interrupted";
             }
             if (id != null && id != "back") return CompendiumView.OpenBoundary(id);
-            if (page is NPotionLab or NRelicCollection or NBestiary) return CompendiumView.OpenBoundary();
+            if (CompendiumView.ViewOf(page) != CompendiumView.View) return CompendiumView.OpenBoundary();
             if (menu != null)
                 return MainMenuView.Current is { View: MainMenuView.RootView } main
                     ? MainMenuView.Status(main) == "visible" ? "action_completed" : null : "interrupted";

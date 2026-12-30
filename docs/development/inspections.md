@@ -81,7 +81,7 @@
 
 ## 界面悬停帮助（`inspect_ui`）
 
-读取当前可见的顶栏（头像/进阶、生命、金币、房间、楼层、首领、地图/牌组/设置入口）和战斗通用区域（能量、星星、牌堆入口、结束回合、空充能球槽）的英文悬停说明。
+读取当前可见的顶栏（头像/进阶、生命、金币、房间、楼层、首领、地图/牌组/设置入口）和战斗通用区域（能量、星星、牌堆入口、结束回合、空充能球槽）的英文悬停说明。在[角色数据](character-selection.md#角色数据)页，来源为 `statistics.overall.playtime` 和已显示进阶时的 `statistics.overall.ascensions`。
 
 - **参数**：`preset`（`default`/`full`/`summary`，其中 `summary` 省略 `description`，只留 `title` 与 `sources`，适合先查有哪些可看来源）、`sources`（精确来源路径数组，如 `["top_bar.hp", "player.energy"]`）。
 - **返回**：`scene`、`screen`、`hover_tips[]`（每项含 `title`、`description`、`sources`）。未匹配路径合并到 `errors: [{"code": "ui_sources_unavailable", "sources": [...]}]`。

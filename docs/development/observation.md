@@ -87,6 +87,7 @@
 | `compendium` | 百科大全 | 可见栏目、说明与可操作按钮 | [百科大全](character-selection.md#百科大全) |
 | `relic_collection` | 遗物收集 | 分类、先古之民分组与遗物条目，`summary` 保留分类数量与分组标题 | [遗物收集](character-selection.md#遗物收集) |
 | `bestiary` | 怪物图鉴 | 侧栏条目、当前选择与行动或统计面板。`summary` 用分组数量和选中条目替代完整侧栏 | [怪物图鉴](character-selection.md#怪物图鉴) |
+| `statistics` | 角色数据 | 总体统计和整页角色战绩 | [角色数据](character-selection.md#角色数据) |
 | `potion_lab` | 药水研究所 | 按分类排列的药水与占位，`summary` 只列分类和数量 | [药水研究所](character-selection.md#药水研究所) |
 | `character_select` | 标准模式选角 | 可见角色、当前选择、进阶控件和按钮 | [角色选择](character-selection.md#角色选择) |
 | `timeline` | 从主菜单打开的时间线 | 当前阶段、已显示的内容与可用条目 | [时间线](run-ending.md#时间线) |

@@ -596,7 +596,7 @@ SPECS = (
     ToolSpec(
         name='inspect_ui',
         schema=UI_SCHEMA,
-        description="Read hover help for visible top-bar and combat controls, such as energy and pile counters.",
+        description="Read hover help for the top bar, combat controls and Character Stats.",
         annotations=read_only,
         category='inspection',
         effect='read',

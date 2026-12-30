@@ -22,6 +22,7 @@ using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.Nodes.Screens;
 using MegaCrit.Sts2.Core.Nodes.Screens.Capstones;
+using MegaCrit.Sts2.Core.Nodes.Screens.StatsScreen;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.Saves;
@@ -79,6 +80,9 @@ internal sealed partial class GameAdapter
             return InspectCompendium(request, beforeState);
         if (request.Operation == CompendiumView.Action)
             return await CompendiumRequest(request, beforeState);
+        if (request.Operation == "inspect_ui" && CompendiumView.Current is NStatsScreen stats
+            && CompendiumView.Status(stats) == "visible" && StatisticsView.Tips(stats) is { Length: > 0 } tips)
+            return InspectionSuccess(request, beforeState, new { hover_tips = tips });
         if (CompendiumView.Current != null)
             return FileMailbox.RejectedBeforeSubmission(request.Id, "illegal_action", "Return from the Compendium first.");
         if (request.Operation == MainMenuView.Action)

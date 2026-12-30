@@ -7,7 +7,7 @@ def action_result(payload):
         return payload
     result = observation_preset(payload, 'actions_only')
     result['transition'] = payload['transition']
-    for key in ('main_menu', 'compendium'):
+    for key in ('main_menu', 'compendium', 'statistics'):
         if key in payload:
             result[key] = payload[key]
     from sts2_mcp.output.compendium import collection_summary

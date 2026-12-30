@@ -9,6 +9,7 @@ using MegaCrit.Sts2.Core.Nodes.Screens.Bestiary;
 using MegaCrit.Sts2.Core.Nodes.Screens.MainMenu;
 using MegaCrit.Sts2.Core.Nodes.Screens.PotionLab;
 using MegaCrit.Sts2.Core.Nodes.Screens.RelicCollection;
+using MegaCrit.Sts2.Core.Nodes.Screens.StatsScreen;
 
 namespace Sts2Agent;
 
@@ -23,7 +24,7 @@ internal static class CompendiumView
         (RelicCollectionInspection.View, "%RelicCollectionButton", "COMPENDIUM_RELIC_COLLECTION"),
         (PotionLabInspection.View, "%PotionLabButton", "COMPENDIUM_POTION_LAB"),
         (BestiaryView.View, "%BestiaryButton", "COMPENDIUM_BESTIARY"),
-        ("statistics", "%StatisticsButton", "STATISTICS"),
+        (StatisticsView.View, "%StatisticsButton", "STATISTICS"),
         ("run_history", "%RunHistoryButton", "RUN_HISTORY")
     ];
 
@@ -47,6 +48,7 @@ internal static class CompendiumView
     public static string ViewOf(NSubmenu page) => page switch
     {
         NBestiary => BestiaryView.View,
+        NStatsScreen => StatisticsView.View,
         NPotionLab => PotionLabInspection.View,
         NRelicCollection => RelicCollectionInspection.View,
         _ => View
@@ -58,7 +60,7 @@ internal static class CompendiumView
         {
             var top = NGame.Instance?.MainMenu is { } menu ? menu.SubmenuStack?.Peek()
                 : PauseMenuView.CurrentPage;
-            return top is NCompendiumSubmenu or NPotionLab or NRelicCollection or NBestiary
+            return top is NCompendiumSubmenu or NPotionLab or NRelicCollection or NBestiary or NStatsScreen
                 && top.IsNodeReady() && !top.IsQueuedForDeletion() ? top : null;
         }
     }
@@ -73,6 +75,7 @@ internal static class CompendiumView
         if (RelicDetailView.IsOpen || NModalContainer.Instance?.OpenModal != null || NGame.Instance?.MainMenu?.PatchNotesScreen.IsOpen == true)
             return "covered";
         if (!VisibleUi.Shown(page) || RunUi.Transitioning() || RewardInspection.Animating(Back(page), "_moveTween")
+            || page is NStatsScreen stats && !StatisticsView.Ready(stats)
             || page is NBestiary bestiary && !BestiaryView.Ready(bestiary)
             || page is NRelicCollection collection && !RelicCollectionInspection.Ready(collection)
             || page is NPotionLab lab && !PotionLabInspection.Ready(lab)
@@ -93,11 +96,14 @@ internal static class CompendiumView
         }
     }
 
+    public static bool SupportedSection(string? id) =>
+        id is PotionLabInspection.View or RelicCollectionInspection.View or BestiaryView.View or StatisticsView.View;
+
     private static IEnumerable<(string id, NButton button, string? key)> Options(NSubmenu page)
     {
         if (page is NCompendiumSubmenu directory)
             foreach (var section in VisibleSections(directory))
-                if (section.id is PotionLabInspection.View or RelicCollectionInspection.View or BestiaryView.View) yield return section;
+                if (SupportedSection(section.id)) yield return section;
         if (page is NBestiary bestiary && BestiaryView.HasSelection(bestiary)
             && page.GetNodeOrNull<NBestiaryModeButton>("%ModeButton") is { } mode
             && VisibleUi.OnScreen(mode) && VisibleUi.Text(mode, "%ModeLabel") is { Length: > 0 })
@@ -116,6 +122,7 @@ internal static class CompendiumView
         if (Options(page).Any(item => Clickable(item.button))) actions.Add(Action);
         if (page is NPotionLab or NRelicCollection or NBestiary) actions.Add(Inspect);
         if (page is NRelicCollection collection && RelicCollectionInspection.CanInspect(collection)) actions.Add(RelicDetailView.Inspect);
+        if (page is NStatsScreen stats && StatisticsView.Tips(stats).Length > 0) actions.Add("inspect_ui");
         return actions;
     }
 
@@ -151,6 +158,7 @@ internal static class CompendiumView
                 BestiaryView.ShowStats => new LocString("bestiary", "MODE.viewStats").GetRawText(),
                 _ => Title(item.key!)
             }, enabled = Clickable(item.button) }).ToArray()) : [];
+        if (page is NStatsScreen stats) return StatisticsView.Read(stats, status, options);
         if (page is NBestiary bestiary) return BestiaryView.Read(bestiary, status, options);
         if (page is NRelicCollection collection) return RelicCollectionInspection.Overview(collection, status, options);
         if (page is NPotionLab lab) return PotionLabInspection.Overview(lab, status, options);

@@ -22,7 +22,8 @@ def directory(in_run):
         'status': 'visible',
         'sections': [{'id': 'card_library', 'text': 'Card Library', 'enabled': True, 'description': 'Cards'},
                      {'id': 'statistics', 'text': 'Character Stats', 'enabled': True, 'description': None}],
-        'options': [{'id': 'back', 'text': 'Back', 'enabled': True}]})
+        'options': [{'id': 'statistics', 'text': 'Character Stats', 'enabled': True},
+                    {'id': 'back', 'text': 'Back', 'enabled': True}]})
     state['screen']['view'] = 'compendium'
     return state
 
@@ -81,7 +82,7 @@ class CompendiumTests(unittest.IsolatedAsyncioTestCase):
             opened = await choose({'option_id': 'compendium'})
             self.assertEqual(opened['available_actions'], ['compendium_option'])
             self.assertNotIn('description', opened['compendium']['sections'][1])
-            refused = await tools.compendium_option({'option_id': 'statistics'})
+            refused = await tools.compendium_option({'option_id': 'run_history'})
             self.assertEqual(refused['error']['code'], 'invalid_request')
             closed = await tools.compendium_option({'option_id': 'back'})
             self.assertEqual(calls[-1], ('compendium_option', 'book'))

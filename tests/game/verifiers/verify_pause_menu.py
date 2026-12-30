@@ -67,6 +67,14 @@ async def verify(args):
                 assert directory['scene'] == initial['scene'] and directory['available_actions'] == ['compendium_option']
                 assert {'card_library', 'relic_collection', 'potion_lab', 'statistics'} <= {
                     section['id'] for section in directory['compendium']['sections']}, directory
+                opened = await call('compendium_option', {'option_id': 'statistics'})
+                assert opened['screen'] == {'status': 'covered', 'view': 'statistics'}, opened
+                stats = opened['statistics']
+                assert stats == (await call('get_observation', {'preset': 'summary'}))['statistics']
+                assert 'playtime' in stats['overall'] and all('current_streak' in row for row in stats['characters'])
+                tips = (await call('inspect_ui'))['hover_tips']
+                assert any('statistics.overall.playtime' in tip['sources'] for tip in tips)
+                assert (await call('compendium_option', {'option_id': 'back'}))['compendium'] == directory['compendium']
                 opened = await call('compendium_option', {'option_id': 'potion_lab'})
                 assert opened['screen'] == {'status': 'covered', 'view': 'potion_lab'}, opened
                 summary = await call('get_observation', {'preset': 'summary'})

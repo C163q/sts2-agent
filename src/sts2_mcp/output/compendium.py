@@ -4,11 +4,14 @@ from sts2_mcp.output.contracts.endings import OPTION
 from sts2_mcp.output.filtering import linked_help, optional_filter
 from sts2_mcp.output.pause_menu import COVERED_FIELDS
 from sts2_mcp.output.scene_context import scene_context
-from sts2_mcp.output.value_shapes import TEXT, TIP, project
+from sts2_mcp.output.value_shapes import NUMBER, TEXT, TIP, project
 
 
+COLLECTIONS = {'potion_lab': 'potions', 'relic_collection': 'relics', 'bestiary': 'entries'}
+SECTIONS = (*COLLECTIONS, 'statistics')
+PAGES = ('compendium', *SECTIONS)
 CONTROLS = {
-    'option_id': {'type': 'string', 'enum': ['potion_lab', 'relic_collection', 'bestiary', 'view_actions', 'view_stats', 'back']},
+    'option_id': {'type': 'string', 'enum': [*SECTIONS, 'view_actions', 'view_stats', 'back']},
     'entry_id': {'type': 'integer', 'minimum': 0, 'maximum': 2147483647, 'description': 'Enabled Bestiary entry ID.'},
     'character_id': {'type': 'string', 'minLength': 1, 'description': 'Bestiary stats filter ID, including all.'},
 }
@@ -30,14 +33,21 @@ INSPECT_SCHEMA = {
                 'description': 'Page-wide IDs, intersected with categories.'},
     },
 }
-SECTION_IDS = {'card_library', 'relic_collection', 'potion_lab', 'bestiary', 'statistics', 'run_history'}
+SECTION_IDS = {'card_library', *SECTIONS, 'run_history'}
 SECTION = {**OPTION, 'description': TEXT}
 PAGE = {'status': str, 'options': [OPTION]}
 CATEGORIES = {
     'potion_lab': ('common', 'uncommon', 'rare', 'special'),
     'relic_collection': ('starter', 'common', 'uncommon', 'rare', 'shop', 'ancient', 'event'),
 }
-COLLECTIONS = {'potion_lab': 'potions', 'relic_collection': 'relics', 'bestiary': 'entries'}
+RECORD = {'playtime': str, 'fastest_win': TEXT, 'wins': int, 'losses': int, 'best_streak': int}
+OVERALL = {
+    **RECORD, 'achievements': str, 'epochs': str, 'ascensions': TEXT, 'cards_unlocked': str,
+    'cards_discovered': str, 'monsters_slain': int, 'monsters_discovered': str, 'relics_unlocked': str,
+    'relics_discovered': str, 'potions_unlocked': str, 'potions_discovered': int,
+    'events_encountered': str, 'events_discovered': str,
+}
+CHARACTER = {**RECORD, 'name': str, 'ascensions': NUMBER, 'current_streak': int}
 ITEM = {'id': int, 'status': str, 'name': str, 'character': TEXT}
 
 
@@ -84,13 +94,27 @@ def _collection(view, value, page, visible):
         index += len(entries)
 
 
+def _statistics(value, page, visible):
+    if not visible:
+        if 'overall' in value or 'characters' in value:
+            raise ValueError('Concealed statistics.')
+        return
+    page['overall'] = project(value.get('overall'), OVERALL)
+    page['characters'] = project(value.get('characters'), [CHARACTER])
+    if set(page['overall']) != set(OVERALL) or any(set(row) != set(CHARACTER) for row in page['characters']):
+        raise ValueError('Incomplete statistics record.')
+    for record in (page['overall'], *page['characters']):
+        if any(v == '' or isinstance(v, int) and v < 0 for v in record.values()):
+            raise ValueError('Invalid statistics record.')
+
+
 def validate_compendium(state, observation):
     actions = observation['available_actions']
     screen = observation['screen']
     view = screen.get('view')
-    pages = [key for key in ('compendium', *COLLECTIONS) if state.get(key) is not None]
+    pages = [key for key in PAGES if state.get(key) is not None]
     if not pages:
-        if view in ('compendium', *COLLECTIONS) or {'compendium_option', 'inspect_compendium'} & set(actions):
+        if view in PAGES or {'compendium_option', 'inspect_compendium'} & set(actions):
             raise ValueError('Missing Compendium page.')
         return
     if pages != [view]:
@@ -111,12 +135,16 @@ def validate_compendium(state, observation):
     expected = set()
     if view == 'compendium':
         _directory(value, page, visible)
-        allowed.update(COLLECTIONS)
-        for key in COLLECTIONS:
+        allowed.update(SECTIONS)
+        for key in SECTIONS:
             section = next((s for s in page['sections'] if s['id'] == key), None)
             button = next((o for o in options if o.get('id') == key), None)
             if button and (not section or any(button.get(k) != section[k] for k in OPTION)):
                 raise ValueError('Compendium button does not match its section.')
+    elif view == 'statistics':
+        _statistics(value, page, visible)
+        if visible and 'inspect_ui' in actions:
+            expected.add('inspect_ui')
     else:
         if view == 'bestiary':
             allowed.update(read_panel(value, page, visible))

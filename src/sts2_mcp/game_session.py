@@ -7,6 +7,7 @@ from functools import partial
 
 import anyio
 
+from sts2_mcp.output.compendium import PAGES as COMPENDIUM_PAGES
 from sts2_mcp.output.action_output import action_result
 from sts2_mcp.output.card_batch_output import uncertain_card_plays
 from sts2_mcp.output.potion_discard_output import potion_discard_requires_observation
@@ -65,7 +66,7 @@ def can_continue(payload):
     ready = reason in {'player_ready', 'action_completed'} and not selection \
         and (screen.get('status') == 'visible' or reason == 'action_completed' and exposed_map)
     menu_ready = reason == 'action_completed' and any(
-        (payload.get(key) or {}).get('status') == 'visible' for key in ('pause_menu', 'compendium', 'potion_lab', 'relic_collection', 'bestiary'))
+        (payload.get(key) or {}).get('status') == 'visible' for key in ('pause_menu', *COMPENDIUM_PAGES))
     choosing = reason == 'choice_required' and (
         selection is not None and selection.get('status') == 'visible' and selection.get('type') != 'unsupported'
         or (payload.get('confirmation') or {}).get('status') == 'visible')
