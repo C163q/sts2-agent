@@ -67,6 +67,16 @@ async def verify(args):
                 assert directory['scene'] == initial['scene'] and directory['available_actions'] == ['compendium_option']
                 assert {'card_library', 'relic_collection', 'potion_lab', 'statistics'} <= {
                     section['id'] for section in directory['compendium']['sections']}, directory
+                opened = await call('compendium_option', {'option_id': 'potion_lab'})
+                assert opened['screen'] == {'status': 'covered', 'view': 'potion_lab'}, opened
+                summary = await call('get_observation', {'preset': 'summary'})
+                assert summary['potion_lab'] == opened['potion_lab'], summary
+                counts = summary['potion_lab']['categories']
+                assert set(counts) == {'common', 'uncommon', 'rare', 'special'}, counts
+                rare = await call('inspect_compendium', {'categories': ['rare']})
+                assert len(rare['potions']) == counts['rare'] and all(p['category'] == 'rare' for p in rare['potions'])
+                directory_again = await call('compendium_option', {'option_id': 'back'})
+                assert directory_again['compendium'] == directory['compendium']
                 back = await call('compendium_option', {'option_id': 'back'})
                 assert back['screen'] == paused['screen'] and back['available_actions'] == ['pause_menu_option'], back
             else:

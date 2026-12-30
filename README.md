@@ -24,7 +24,7 @@
 | 选牌与浏览 | [选牌、确认、跳过与查看战场](docs/development/card-selection.md)、[卡牌详情和升级预览](docs/development/inspections.md#卡牌详情inspect_card_detail)、[全牌组与战斗牌堆浏览](docs/development/inspections.md#牌组与战斗牌堆浏览) |
 | 地图与房间 | [查看地图与选路](docs/development/map.md)，操作[战后奖励、休息处、宝箱房与商店](docs/development/rooms.md) |
 | 先古与事件 | [先古之民对话与馈赠、通用事件、确认弹窗及占卜小游戏](docs/development/events.md)（占卜支持文字棋盘与按需附图） |
-| 百科大全 | [从主菜单或局内暂停菜单查看百科目录并返回](docs/development/character-selection.md#百科大全) |
+| 百科大全 | [从主菜单或局内暂停菜单进入百科大全](docs/development/character-selection.md#百科大全)，在[药水研究所](docs/development/character-selection.md#药水研究所)按分类查看药水和效果 |
 | 暂停与存档 | [继续、放弃本局或保存并退出](docs/development/run-ending.md#暂停菜单) |
 | 一局结算 | [建筑师对话、胜负结算、解锁及返回主菜单](docs/development/run-ending.md) |
 
@@ -35,8 +35,8 @@ Agent 可以[一次调用多个工具](docs/development/mcp.md#一次调用多�
 | 项目 | 当前版本或要求 |
 | --- | --- |
 | 游戏 | Linux 或 Windows x64 `v0.111.1`，Steam 正式分支，构建 `cc1f9462` |
-| 本项目 Mod | `0.93.0` |
-| MCP 服务 | `0.97.0` |
+| 本项目 Mod | `0.94.0` |
+| MCP 服务 | `0.98.0` |
 | RitsuLib | 推荐 `0.6.18`，需包含适配游戏 `0.111` 的运行时。见[构建指南](docs/development/roundtrip.md#前提与构建) |
 | .NET | 10 LTS SDK，用于从源码构建 Mod |
 | Python | Linux 3.10 或以上，Windows 3.12 或以上。按[MCP 接入指南](docs/development/mcp.md#安装与游戏前提)安装依赖 |

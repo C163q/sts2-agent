@@ -2,7 +2,7 @@ OBSERVATION_SCHEMA = {
     'type': 'object',
     'properties': {'preset': {
         'type': 'string', 'enum': ['full', 'actions_only', 'summary', 'top_bar'], 'default': 'full',
-        'description': 'summary compacts combat, cards and top bar. actions_only returns context and actions. top_bar adds top-bar values and relic_count.',
+        'description': 'summary compacts combat, cards and top bar, and lists Potion Lab category counts. actions_only returns context and actions. top_bar adds top-bar values and relic_count.',
     }},
     'additionalProperties': False,
 }
@@ -49,6 +49,9 @@ def observation_summary(payload):
     result = apply_preset(payload, 'default')
     from sts2_mcp.output.card_detail import detail_summary
     result = detail_summary(result, 'summary')
+    if 'potion_lab' in result:
+        from sts2_mcp.output.compendium import lab_summary
+        result['potion_lab'] = lab_summary(result['potion_lab'])
     if result.get('top_bar') is not None:
         result['top_bar'] = top_bar_summary(result['top_bar'])
     if payload['screen'].get('view') in {'map', 'deck', 'draw_pile', 'discard_pile', 'exhaust_pile'}:

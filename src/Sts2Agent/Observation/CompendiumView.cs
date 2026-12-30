@@ -4,82 +4,115 @@ using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
 using MegaCrit.Sts2.Core.Nodes.Screens.MainMenu;
+using MegaCrit.Sts2.Core.Nodes.Screens.PotionLab;
 
 namespace Sts2Agent;
 
 internal static class CompendiumView
 {
     public const string View = "compendium";
+    public const string Inspect = "inspect_compendium";
     public const string Action = "compendium_option";
 
     private static readonly (string Id, string Node, string Key)[] Sections = [
         ("card_library", "%CardLibraryButton", "COMPENDIUM_CARD_LIBRARY"),
         ("relic_collection", "%RelicCollectionButton", "COMPENDIUM_RELIC_COLLECTION"),
-        ("potion_lab", "%PotionLabButton", "COMPENDIUM_POTION_LAB"),
+        (PotionLabInspection.View, "%PotionLabButton", "COMPENDIUM_POTION_LAB"),
         ("bestiary", "%BestiaryButton", "COMPENDIUM_BESTIARY"),
         ("statistics", "%StatisticsButton", "STATISTICS"),
         ("run_history", "%RunHistoryButton", "RUN_HISTORY")
     ];
 
-    public static NCompendiumSubmenu? Current
+    public static string ViewOf(NSubmenu page) => page is NPotionLab ? PotionLabInspection.View : View;
+
+    public static NSubmenu? Current
     {
         get
         {
             var top = NGame.Instance?.MainMenu is { } menu ? menu.SubmenuStack?.Peek()
                 : PauseMenuView.CurrentPage;
-            return top is NCompendiumSubmenu page && page.IsNodeReady() && !page.IsQueuedForDeletion() ? page : null;
+            return top is NCompendiumSubmenu or NPotionLab
+                && top.IsNodeReady() && !top.IsQueuedForDeletion() ? top : null;
         }
     }
 
-    private static NBackButton Back(NCompendiumSubmenu page) => page.GetNode<NBackButton>("BackButton");
+    private static NBackButton Back(NSubmenu page) => page.GetNode<NBackButton>("BackButton");
 
     private static bool Clickable(NButton button) => VisibleUi.OnScreen(button)
         && button.IsEnabled && button.MouseFilter != Control.MouseFilterEnum.Ignore;
 
-    public static string Status(NCompendiumSubmenu page)
+    public static string Status(NSubmenu page)
     {
         if (NModalContainer.Instance?.OpenModal != null || NGame.Instance?.MainMenu?.PatchNotesScreen.IsOpen == true)
             return "covered";
         if (!VisibleUi.Shown(page) || RunUi.Transitioning() || RewardInspection.Animating(Back(page), "_moveTween")
+            || page is NPotionLab lab && !PotionLabInspection.Ready(lab)
             || NGame.Instance?.MainMenu is { } menu && RewardInspection.Animating(menu, "_backstopTween")
             || NRun.Instance?.GlobalUi is { } ui && RewardInspection.Animating(ui.CapstoneContainer, "_backstopFade"))
             return "not_ready";
         return "visible";
     }
 
-    public static NBackButton? InteractiveBack(NCompendiumSubmenu page) =>
-        Status(page) == "visible" && Clickable(Back(page)) ? Back(page) : null;
-
-    public static string? OpenBoundary() => Current is not { } page ? "interrupted"
-        : Status(page) == "visible" ? "action_completed" : null;
-
-    private static IEnumerable<object> ReadSections(NCompendiumSubmenu page)
+    private static IEnumerable<(string id, NButton button, string key)> VisibleSections(NCompendiumSubmenu page)
     {
         foreach (var (id, path, key) in Sections)
         {
             var button = page.GetNode<NButton>(path);
-            bool hasDescription = button is NShortSubmenuButton;
-            if (!VisibleUi.OnScreen(button)
-                || VisibleUi.Text(button, hasDescription ? "%Title" : "Label") is not { Length: > 0 }) continue;
+            string label = button is NShortSubmenuButton ? "%Title" : "Label";
+            if (VisibleUi.OnScreen(button) && VisibleUi.Text(button, label) is { Length: > 0 })
+                yield return (id, button, key);
+        }
+    }
+
+    private static IEnumerable<(string id, NButton button, string? key)> Options(NSubmenu page)
+    {
+        if (page is NCompendiumSubmenu directory)
+            foreach (var section in VisibleSections(directory))
+                if (section.id == PotionLabInspection.View) yield return section;
+        var back = Back(page);
+        if (VisibleUi.OnScreen(back)) yield return ("back", back, null);
+    }
+
+    public static NButton? InteractiveButton(NSubmenu page, string id) => Status(page) == "visible"
+        ? Options(page).FirstOrDefault(item => item.id == id && Clickable(item.button)).button : null;
+
+    public static List<string> Actions(NSubmenu page)
+    {
+        if (Status(page) != "visible") return [];
+        List<string> actions = [];
+        if (Options(page).Any(item => Clickable(item.button))) actions.Add(Action);
+        if (page is NPotionLab) actions.Add(Inspect);
+        return actions;
+    }
+
+    public static string? OpenBoundary(string view = View) => Current is not { } page || ViewOf(page) != view
+        ? "interrupted" : Status(page) == "visible" ? "action_completed" : null;
+
+    private static string Title(string key) =>
+        EnglishCardText.Plain(new LocString("main_menu_ui", key + ".title").GetFormattedText());
+
+    private static IEnumerable<object> ReadSections(NCompendiumSubmenu page)
+    {
+        foreach (var (id, button, key) in VisibleSections(page))
+        {
             string? description = null;
-            if (hasDescription && VisibleUi.Text(button, "%Description") is { Length: > 0 })
+            if (button is NShortSubmenuButton && VisibleUi.Text(button, "%Description") is { Length: > 0 })
             {
                 var label = new LocString("main_menu_ui", key + (button.IsEnabled ? ".description" : ".LOCKED.description"));
                 if (!button.IsEnabled && !label.Exists()) label = new LocString("main_menu_ui", key + ".description");
                 description = EnglishCardText.Plain(label.GetFormattedText());
             }
-            string text = EnglishCardText.Plain(new LocString("main_menu_ui", key + ".title").GetFormattedText());
-            yield return new { id, text, enabled = Clickable(button), description };
+            yield return new { id, text = Title(key), enabled = Clickable(button), description };
         }
     }
 
-    public static object Read(NCompendiumSubmenu page)
+    public static object Read(NSubmenu page)
     {
         string status = Status(page);
-        var sections = status == "visible" ? EnglishCardText.Read(() => ReadSections(page).ToArray()) : [];
-        var back = Back(page);
-        object[] options = status == "visible" && VisibleUi.OnScreen(back)
-            ? [new { id = "back", text = "Back", enabled = Clickable(back) }] : [];
+        object[] options = status == "visible" ? EnglishCardText.Read(() => Options(page).Select(item =>
+            new { item.id, text = item.key == null ? "Back" : Title(item.key), enabled = Clickable(item.button) }).ToArray()) : [];
+        if (page is NPotionLab lab) return PotionLabInspection.Overview(lab, status, options);
+        var sections = status == "visible" ? EnglishCardText.Read(() => ReadSections((NCompendiumSubmenu)page).ToArray()) : [];
         return new { status, sections, options };
     }
 }

@@ -35,13 +35,13 @@
   - 只有当前房间本身就是原生地图入口（如换幕后尚未选择先古节点）时，`scene` 才是 `"map"`；
   - `unrecognized` 表示当前画面未匹配已支持场景，也可能正在加载过渡，需结合 `screen` 和 `available_actions` 判断。
 - **`screen.status`**：当前场景的可见状态，取值为 `visible`、`covered`、`hidden`、`not_ready` 或 `not_applicable`。
-- **`screen.view`**：仅在识别到覆盖页或专门视图时出现，取值为 `map`、`deck`、`draw_pile`、`discard_pile`、`exhaust_pile`、`card_detail`、`pause_menu`、`compendium`、`main_menu`、`singleplayer`、`character_select`、`timeline`、`divination`、`confirmation`、`epilogue`、`run_result`。
+- **`screen.view`**：仅在识别到覆盖页或专门视图时出现，取值为 `map`、`deck`、`draw_pile`、`discard_pile`、`exhaust_pile`、`card_detail`、`pause_menu`、`compendium`、`potion_lab`、`main_menu`、`singleplayer`、`character_select`、`timeline`、`divination`、`confirmation`、`epilogue`、`run_result`。
 
 例如在事件房打开全牌组，无论调 `get_observation` 还是 `inspect_deck`，返回的上下文都是 `scene: "event"`、`screen: {"status": "covered", "view": "deck"}`。
 
 地图、牌组或牌堆覆盖下层房间时，`screen.status` 为 `"covered"`，但顶部栏如果仍然暴露在屏幕上，依然会照常读取。
 
-卡牌详情、暂停菜单和局内百科目录覆盖房间内容与顶栏，`available_actions` 随当前覆盖页更新。
+卡牌详情、暂停菜单和局内百科页面覆盖房间内容与顶栏，`available_actions` 随当前覆盖页更新。
 
 ### 页面主体的展示状态
 
@@ -84,7 +84,8 @@
 | 字段 | 场景 / 页面 | 基础观察提供的内容 | 详情或用法 |
 | --- | --- | --- | --- |
 | `main_menu` | 主菜单 / 单人模式菜单 | 可见按钮、英文文字与可用状态 | [主菜单与单人模式](character-selection.md#主菜单与单人模式) |
-| `compendium` | 百科大全 | 可见栏目、说明与返回按钮 | [百科大全](character-selection.md#百科大全) |
+| `compendium` | 百科大全 | 可见栏目、说明与可操作按钮 | [百科大全](character-selection.md#百科大全) |
+| `potion_lab` | 药水研究所 | 按分类排列的药水与占位，`summary` 只列分类和数量 | [药水研究所](character-selection.md#药水研究所) |
 | `character_select` | 标准模式选角 | 可见角色、当前选择、进阶控件和按钮 | [角色选择](character-selection.md#角色选择) |
 | `timeline` | 从主菜单打开的时间线 | 当前阶段、已显示的内容与可用条目 | [时间线](run-ending.md#时间线) |
 | `selection` | 选牌界面 | 选择类型、状态、提示、数量限制、已选 ID、按钮、升级预览状态、候选牌面与已展开比较 | [inspect_selection](card-selection.md) |

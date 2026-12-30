@@ -25,7 +25,26 @@
 | --- | --- |
 | `status` | 目录的显示状态，含义与主菜单相同 |
 | `sections` | 画面上的栏目，含 `id`、英文标题 `text`、原生按钮状态 `enabled` 和可见的 `description`。怪物图鉴和历史记录随档案进度显示 |
-| `options` | Agent 可操作的按钮。目前支持 `compendium_option({"option_id":"back"})`，返回打开目录的菜单 |
+| `options` | Agent 可操作的按钮。将已启用的 ID 传给 `compendium_option`，其中 `back` 返回上一级 |
+
+### 药水研究所
+
+从百科目录调用 `compendium_option({"option_id":"potion_lab"})`。进入回执和 `get_observation({"preset":"summary"})` 都提供 `potion_lab.categories`，各类数量包含未发现和锁定的药水。以下为原版游戏的示例。
+
+```json
+{"common":20,"uncommon":20,"rare":20,"special":4}
+```
+
+| 调用 | 返回内容 |
+| --- | --- |
+| `get_observation()` | `potion_lab` 下按上述分类排列的完整列表，含屏幕外可滚动查看的条目 |
+| `inspect_compendium({"categories":["rare"],"preset":"summary"})` | `potions` 中仅列稀有药水的图标信息和占位 |
+| `inspect_compendium({"categories":["common","special"]})` | 普通与特殊药水的详情，含 `description` 和通过 `ids` 关联的共享 `hover_tips` |
+| `compendium_option({"option_id":"back"})` | 返回百科目录 |
+
+药水按当前界面的显示顺序从 0 连续编号，跨分类延续。已发现条目提供英文 `name`，有角色专属描边时附 `character`。剪影的 `status` 为 `unknown`，锁形图标为 `locked`，两者的悬停内容均为游戏的通用提示。
+
+`inspect_compendium` 可同时传 `categories` 和 `ids`，取两者交集，保留原编号和顺序。省略筛选、空数组与部分缺失的处理见[公共筛选规则](mcp.md#公共筛选参数与部分缺失)。游戏语言会影响药水排列，按当前页的编号查询。
 
 ## 角色选择
 
@@ -51,5 +70,6 @@
 - 主菜单的观察与动作共用 [MainMenuView.cs](../../src/Sts2Agent/Observation/MainMenuView.cs) 的按钮判定，动作入口见 [GameAdapter.MainMenu.cs](../../src/Sts2Agent/Adapter/GameAdapter.MainMenu.cs)。
 - 百科目录的显示与返回见 [CompendiumView.cs](../../src/Sts2Agent/Observation/CompendiumView.cs) 和 [GameAdapter.Compendium.cs](../../src/Sts2Agent/Adapter/GameAdapter.Compendium.cs)。验证时分别使用无胜负记录、必须先揭晓时间线和已有进度的档案，核对隐藏、禁用及两个入口的返回路径。
 - 选角的观察与动作共用 [CharacterSelectView.cs](../../src/Sts2Agent/Observation/CharacterSelectView.cs) 的控件判定，动作入口见 [GameAdapter.CharacterSelect.cs](../../src/Sts2Agent/Adapter/GameAdapter.CharacterSelect.cs)。
+- 药水研究所的图标与悬停读取见 [PotionLabInspection.cs](../../src/Sts2Agent/Observation/PotionLabInspection.cs)，分类、筛选与信息边界测试见 [test_inspect_compendium.py](../../tests/python/test_inspect_compendium.py)。
 - MCP 输出与许可测试见 [test_main_menu.py](../../tests/python/test_main_menu.py)、[test_compendium.py](../../tests/python/test_compendium.py) 和 [test_character_select.py](../../tests/python/test_character_select.py)。
 - 在[隔离实例](roundtrip.md#启动与验证)中，用新档案验证直接选角和首次教程弹窗。用有进度的档案验证标准模式入口、随机角色、进阶上下限和时间线解锁。分别用仅含单人和仅含多人存档的档案核对继续按钮。

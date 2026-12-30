@@ -116,7 +116,7 @@ internal sealed partial class GameAdapter
             return CardDetailView.Current is { } detail && CardDetailView.Ready(detail)
                 ? ["inspect_card_detail", "close_card_view"] : [];
         if (CompendiumView.Current is { } book)
-            return CompendiumView.InteractiveBack(book) != null ? [CompendiumView.Action] : [];
+            return CompendiumView.Actions(book);
         if (PauseMenuView.IsOpen)
         {
             if (EventConfirmation.Current is { } confirmation && EventConfirmation.ActionUnavailableReason(confirmation) == null)

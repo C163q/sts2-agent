@@ -35,7 +35,7 @@ from sts2_mcp.output.event_presets import EVENT_SCHEMA
 from sts2_mcp.output.confirmation_details import CONFIRMATION_SCHEMA
 from sts2_mcp.output.divination_details import TOOL_SCHEMA, DIVINE_SCHEMA
 
-from sts2_mcp.output.compendium import OPTION_SCHEMA as COMPENDIUM_SCHEMA
+from sts2_mcp.output.compendium import OPTION_SCHEMA as COMPENDIUM_SCHEMA, INSPECT_SCHEMA as COMPENDIUM_INSPECTION_SCHEMA
 from sts2_mcp.output.main_menu import OPTION_SCHEMA as MAIN_MENU_SCHEMA
 from sts2_mcp.output.character_select import CHARACTER_SCHEMA, ASCENSION_SCHEMA, OPTION_SCHEMA as CHARACTER_SELECT_OPTION_SCHEMA
 from sts2_mcp.output.pause_menu import OPTION_SCHEMA as PAUSE_MENU_OPTION_SCHEMA
@@ -168,7 +168,7 @@ SPECS = (
     ToolSpec(
         name='compendium_option',
         schema=COMPENDIUM_SCHEMA,
-        description="Return from the Compendium directory to the title or pause menu.",
+        description="Open the Potion Lab or go back one Compendium page.",
         annotations=view,
         category='action',
         effect='action',
@@ -177,6 +177,21 @@ SPECS = (
         records_events=False,
         reader='transition_details:end_turn_details',
         unsubmitted_rejection_unchanged=True),
+    ToolSpec(
+        name='inspect_compendium',
+        schema=COMPENDIUM_INSPECTION_SCHEMA,
+        description="Read the open Potion Lab by category or ID. Get category counts with get_observation(summary).",
+        annotations=read_only,
+        category='inspection',
+        effect='read',
+        requires_permission=False,
+        returns_transition=False,
+        records_events=False,
+        reader='compendium:inspection_details',
+        reader_argument='request',
+        parser='compendium:inspection_arguments',
+        projector='compendium:inspection_preset',
+        native_keys=('level',)),
     ToolSpec(
         name='select_character',
         schema=CHARACTER_SCHEMA,
