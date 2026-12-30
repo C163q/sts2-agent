@@ -65,7 +65,7 @@ def can_continue(payload):
     ready = reason in {'player_ready', 'action_completed'} and not selection \
         and (screen.get('status') == 'visible' or reason == 'action_completed' and exposed_map)
     menu_ready = reason == 'action_completed' and any(
-        (payload.get(key) or {}).get('status') == 'visible' for key in ('pause_menu', 'compendium', 'potion_lab', 'relic_collection'))
+        (payload.get(key) or {}).get('status') == 'visible' for key in ('pause_menu', 'compendium', 'potion_lab', 'relic_collection', 'bestiary'))
     choosing = reason == 'choice_required' and (
         selection is not None and selection.get('status') == 'visible' and selection.get('type') != 'unsupported'
         or (payload.get('confirmation') or {}).get('status') == 'visible')

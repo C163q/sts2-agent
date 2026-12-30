@@ -63,6 +63,25 @@
 | `inspect_compendium({"categories":["common","special"]})` | 普通与特殊药水的详情，含 `description` 和通过 `ids` 关联的共享 `hover_tips` |
 | `compendium_option({"option_id":"back"})` | 返回百科目录 |
 
+### 怪物图鉴
+
+从百科目录调用 `compendium_option({"option_id":"bestiary"})`。游戏自动选中第一个已发现的条目，沿用上次离开时的面板。先看回执中的 `bestiary.mode` 和 `options`。
+
+回执和 `get_observation({"preset":"summary"})` 保留选中条目 `selected`、当前面板和各分组数量 `categories`。完整观察用 `entries` 列出侧栏，`selected_id` 指向选中条目。分组来自已显示的幕和事件，数量包含未知条目。
+
+| 调用 | 用途 |
+| --- | --- |
+| `inspect_compendium({"categories":["overgrowth","events"]})` | 按当前页的分组键查找侧栏条目，也可传 `ids` 筛选 |
+| `compendium_option({"entry_id":10})` | 选择当前页中 `id` 为 10 的可用条目，必要时自动滚动 |
+| `compendium_option({"option_id":"view_stats"})` | 切换到统计面板 |
+| `compendium_option({"character_id":"silent"})` | 按统计面板 `stats.filters` 中已启用的角色筛选。`all` 汇总所有角色 |
+| `compendium_option({"option_id":"view_actions"})` | 切换到行动面板，按按钮顺序读取 `moves` 中的行动名称 |
+| `compendium_option({"option_id":"back"})` | 返回百科目录 |
+
+条目按侧栏顺序从 0 编号。已发现条目提供 `name`、`enabled` 和名称颜色对应的 `rank`（`normal`、`elite`、`boss`）。未知条目仅含 `id`、`category` 和 `status: "unknown"`。行动按钮的动画播放由玩家在游戏内操作。
+
+统计面板的 `stats` 包含当前筛选 `character_id`、遭遇次数 `encounters`、击杀 `kills`、死亡 `deaths`、胜率 `win_rate` 和可见的角色台词 `quote`。若当前角色对新条目没有战绩，在统计面板换怪物会自动切回 `all`。在行动面板换怪物再切回统计时，游戏可能保留已置灰的角色，显示零次遭遇和 `"--%"`。以回执中的 `character_id` 为准。
+
 ## 角色选择
 
 选角页的 `screen.view` 为 `character_select`。在 `get_observation` 的 `character_select` 中读取当前选择和可用控件。
@@ -87,8 +106,9 @@
 - 主菜单的观察与动作共用 [MainMenuView.cs](../../src/Sts2Agent/Observation/MainMenuView.cs) 的按钮判定，动作入口见 [GameAdapter.MainMenu.cs](../../src/Sts2Agent/Adapter/GameAdapter.MainMenu.cs)。
 - 百科目录的显示与返回见 [CompendiumView.cs](../../src/Sts2Agent/Observation/CompendiumView.cs) 和 [GameAdapter.Compendium.cs](../../src/Sts2Agent/Adapter/GameAdapter.Compendium.cs)。验证时分别使用无胜负记录、必须先揭晓时间线和已有进度的档案，核对隐藏、禁用及两个入口的返回路径。
 - 选角的观察与动作共用 [CharacterSelectView.cs](../../src/Sts2Agent/Observation/CharacterSelectView.cs) 的控件判定，动作入口见 [GameAdapter.CharacterSelect.cs](../../src/Sts2Agent/Adapter/GameAdapter.CharacterSelect.cs)。
-- 2026-12-30 核对正式版 v0.111.1（`cc1f9462`，Linux，RitsuLib 0.6.28）。游戏目录下 `data_sts2_linuxbsd_x86_64/sts2.dll` 的 `NRelicCollectionCategory.LoadRelics` 决定分组和排序，`NInspectRelicScreen.UpdateRelicDisplay` 决定详情与占位内容。
+- 2026-12-30 核对正式版 v0.111.1（`cc1f9462`，Linux，RitsuLib 0.6.28）。游戏目录下 `data_sts2_linuxbsd_x86_64/sts2.dll` 的 `NRelicCollectionCategory.LoadRelics` 决定分组和排序，`NInspectRelicScreen.UpdateRelicDisplay` 决定详情与占位内容。图鉴的条目、面板与筛选分别见同一程序集的 `NBestiary.CreateEntries`、`ToggleMode` 和 `DisplayCharacterData`。
 - 遗物分类与分组见 [RelicCollectionInspection.cs](../../src/Sts2Agent/Observation/RelicCollectionInspection.cs)，筛选与详情测试见 [test_inspect_relic_detail.py](../../tests/python/test_inspect_relic_detail.py)。
+- 怪物图鉴的条目与当前面板见 [BestiaryView.cs](../../src/Sts2Agent/Observation/BestiaryView.cs)，筛选、占位和面板切换测试见 [test_bestiary.py](../../tests/python/test_bestiary.py)。
 - 药水研究所的图标与悬停读取见 [PotionLabInspection.cs](../../src/Sts2Agent/Observation/PotionLabInspection.cs)，分类、筛选与信息边界测试见 [test_inspect_compendium.py](../../tests/python/test_inspect_compendium.py)。
 - MCP 输出与许可测试见 [test_main_menu.py](../../tests/python/test_main_menu.py)、[test_compendium.py](../../tests/python/test_compendium.py) 和 [test_character_select.py](../../tests/python/test_character_select.py)。
 - 在[隔离实例](roundtrip.md#启动与验证)中，用新档案验证直接选角和首次教程弹窗。用有进度的档案验证标准模式入口、随机角色、进阶上下限和时间线解锁。分别用仅含单人和仅含多人存档的档案核对继续按钮。

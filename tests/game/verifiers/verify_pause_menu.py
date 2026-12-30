@@ -89,6 +89,20 @@ async def verify(args):
                 await call('inspect_relic_detail', {'close': True})
                 assert (await call('get_observation', {'preset': 'summary'}))['relic_collection'] == collection['relic_collection']
                 await call('compendium_option', {'option_id': 'back'})
+                if any(o['id'] == 'bestiary' and o['enabled'] for o in directory['compendium']['options']):
+                    book = (await call('compendium_option', {'option_id': 'bestiary'}))['bestiary']
+                    assert 'entries' not in book and book['selected']['enabled']
+                    rows = (await call('inspect_compendium'))['entries']
+                    assert sum(book['categories'].values()) == len(rows)
+                    last = next(row for row in reversed(rows) if row.get('enabled'))
+                    selected = (await call('compendium_option', {'entry_id': last['id']}))['bestiary']
+                    assert selected['selected'] == last
+                    mode = 'view_stats' if book['mode'] == 'actions' else 'view_actions'
+                    switched = (await call('compendium_option', {'option_id': mode}))['bestiary']
+                    assert switched['mode'] != book['mode']
+                    stats = (switched if mode == 'view_stats' else selected)['stats']
+                    assert stats['encounters'] == stats['kills'] + stats['deaths']
+                    await call('compendium_option', {'option_id': 'back'})
                 back = await call('compendium_option', {'option_id': 'back'})
                 assert back['screen'] == paused['screen'] and back['available_actions'] == ['pause_menu_option'], back
             else:

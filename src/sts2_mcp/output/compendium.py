@@ -1,4 +1,5 @@
 """Compendium navigation, public item identities and filtered hover details."""
+from sts2_mcp.output.bestiary import entries as bestiary_entries, read_panel, summary as bestiary_summary
 from sts2_mcp.output.contracts.endings import OPTION
 from sts2_mcp.output.filtering import linked_help, optional_filter
 from sts2_mcp.output.pause_menu import COVERED_FIELDS
@@ -6,10 +7,14 @@ from sts2_mcp.output.scene_context import scene_context
 from sts2_mcp.output.value_shapes import TEXT, TIP, project
 
 
+CONTROLS = {
+    'option_id': {'type': 'string', 'enum': ['potion_lab', 'relic_collection', 'bestiary', 'view_actions', 'view_stats', 'back']},
+    'entry_id': {'type': 'integer', 'minimum': 0, 'maximum': 2147483647, 'description': 'Enabled Bestiary entry ID.'},
+    'character_id': {'type': 'string', 'minLength': 1, 'description': 'Bestiary stats filter ID, including all.'},
+}
 OPTION_SCHEMA = {
-    'type': 'object',
-    'properties': {'option_id': {'type': 'string', 'enum': ['potion_lab', 'relic_collection', 'back']}},
-    'required': ['option_id'],
+    'type': 'object', 'properties': CONTROLS,
+    'oneOf': [{'properties': {key: {}}, 'required': [key], 'additionalProperties': False} for key in CONTROLS],
     'additionalProperties': False,
 }
 INSPECT_SCHEMA = {
@@ -32,7 +37,7 @@ CATEGORIES = {
     'potion_lab': ('common', 'uncommon', 'rare', 'special'),
     'relic_collection': ('starter', 'common', 'uncommon', 'rare', 'shop', 'ancient', 'event'),
 }
-COLLECTIONS = {'potion_lab': 'potions', 'relic_collection': 'relics'}
+COLLECTIONS = {'potion_lab': 'potions', 'relic_collection': 'relics', 'bestiary': 'entries'}
 ITEM = {'id': int, 'status': str, 'name': str, 'character': TEXT}
 
 
@@ -113,7 +118,10 @@ def validate_compendium(state, observation):
             if button and (not section or any(button.get(k) != section[k] for k in OPTION)):
                 raise ValueError('Compendium button does not match its section.')
     else:
-        _collection(view, value, page, visible)
+        if view == 'bestiary':
+            allowed.update(read_panel(value, page, visible))
+        else:
+            _collection(view, value, page, visible)
         if visible:
             expected.add('inspect_compendium')
             if view == 'relic_collection' and 'inspect_relic_detail' in actions and any(page[key] for key in CATEGORIES[view]):
@@ -131,6 +139,9 @@ def collection_summary(payload, result):
     if view not in COLLECTIONS or view not in payload:
         return
     page = payload[view]
+    if view == 'bestiary':
+        result[view] = bestiary_summary(page)
+        return
     summary = {key: page[key] for key in PAGE}
     if page['status'] == 'visible':
         summary['categories'] = {category: len(page[category]) for category in CATEGORIES[view]}
@@ -156,6 +167,8 @@ def inspection_details(state, arguments):
     if (not key or context['screen']['status'] != expected
             or context['scene'] == 'run_result' or not isinstance(state.get(key), list)):
         raise ValueError('Invalid Compendium inspection.')
+    if view == 'bestiary':
+        return {key: bestiary_entries(state[key])}
     summary = (arguments or {}).get('level') == 'summary'
     items = []
     last = -1
@@ -180,8 +193,7 @@ def inspection_details(state, arguments):
 def inspection_preset(payload, preset, categories, ids, ancients=None):
     if 'error' in payload or preset == 'full' and categories is None and ids is None and ancients is None:
         return payload
-    view = 'relic_collection' if 'relics' in payload else 'potion_lab'
-    key = COLLECTIONS[view]
+    view, key = next((view, key) for view, key in COLLECTIONS.items() if key in payload)
     items = payload[key]
     rows = [item for item in items if (categories is None or item['category'] in categories)
             and (ancients is None or item.get('ancient') in ancients)
@@ -190,10 +202,11 @@ def inspection_preset(payload, preset, categories, ids, ancients=None):
     selected = {row['id'] for row in rows}
     if preset == 'summary':
         result.pop('hover_tips', None)
-    else:
+    elif 'hover_tips' in payload:
         result['hover_tips'] = linked_help(payload['hover_tips'], 'ids', selected.__contains__)
     errors = []
-    if missing := [name for name in categories or [] if name not in CATEGORIES[view]]:
+    known = CATEGORIES.get(view) or {item['category'] for item in items}
+    if missing := [name for name in categories or [] if name not in known]:
         errors.append({'code': 'unknown_categories', 'categories': missing})
     if missing := [name for name in ancients or [] if not any(row.get('ancient') == name for row in items)]:
         errors.append({'code': 'unknown_ancients', 'ancients': missing})

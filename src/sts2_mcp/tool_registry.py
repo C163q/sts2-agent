@@ -169,7 +169,7 @@ SPECS = (
     ToolSpec(
         name='compendium_option',
         schema=COMPENDIUM_SCHEMA,
-        description="Open the Relic Collection or Potion Lab, or go back one Compendium page.",
+        description="Open a Compendium section, go back, or select a Bestiary entry, mode or stats filter.",
         annotations=view,
         category='action',
         effect='action',
@@ -181,7 +181,7 @@ SPECS = (
     ToolSpec(
         name='inspect_compendium',
         schema=COMPENDIUM_INSPECTION_SCHEMA,
-        description="Read the open Relic Collection or Potion Lab by category or ID. Get category counts with get_observation(summary).",
+        description="List relics, potions or Bestiary entries by category or ID. Get category counts with get_observation(summary).",
         annotations=read_only,
         category='inspection',
         effect='read',

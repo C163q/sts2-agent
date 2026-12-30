@@ -84,10 +84,11 @@ def main():
     direction.add_argument("--ascending", dest="descending", action="store_const", const=False)
     parser.add_argument("--expected-state")
     parser.add_argument("--card-id", help="卡牌 ID，详情工具也接受 deck:N 或 card:N")
+    parser.add_argument("--entry-id", type=int, help="怪物图鉴的条目 ID")
     parser.add_argument("--relic-id", type=int, help="遗物收集页的条目 ID")
     parser.add_argument("--relic-index", type=int, help="遗物栏或历史页遗物的下标")
     parser.add_argument("--close", action="store_true", default=None, help="关闭遗物详情")
-    parser.add_argument("--character-id", help="选角页中可用的角色 ID")
+    parser.add_argument("--character-id", help="选角页角色或怪物图鉴统计筛选 ID")
     parser.add_argument("--direction", choices=("previous", "next", "increase", "decrease"),
                         help="卡牌或遗物详情翻页、调整进阶的方向")
     parser.add_argument("--repeat", type=int, help="调整进阶的点击次数，默认 1")
@@ -119,11 +120,13 @@ def main():
                       'adjust_ascension': ('increase', 'decrease')}
         if args.direction not in directions.get(args.operation, ()):
             parser.error('--direction requires previous/next for inspect_card_detail or inspect_relic_detail or increase/decrease for adjust_ascension.')
-    if args.character_id is not None and args.operation != 'select_character':
-        parser.error('--character-id is supported only for select_character.')
+    if args.character_id is not None and args.operation not in ('select_character', 'compendium_option'):
+        parser.error('--character-id requires select_character or compendium_option.')
+    if args.entry_id is not None and args.operation != 'compendium_option':
+        parser.error('--entry-id requires compendium_option.')
     request_sent = False
     try:
-        arguments = {key: getattr(args, key) for key in ("pile", "view_upgrades", "sort_by", "descending", "card_id", "potion_slot", "target_id", "option_id", "view", "reward_id", "open_only", "item_id", "tool", "x", "y", "option", "node_id", "character_id", "relic_id", "relic_index", "close")
+        arguments = {key: getattr(args, key) for key in ("pile", "view_upgrades", "sort_by", "descending", "card_id", "potion_slot", "target_id", "option_id", "view", "reward_id", "open_only", "item_id", "tool", "x", "y", "option", "node_id", "character_id", "entry_id", "relic_id", "relic_index", "close")
                      if getattr(args, key) is not None}
         if args.operation in {'choose_ancient_option', 'choose_event_option'} and args.option_id is not None:
             arguments['option_id'] = int(args.option_id)
@@ -136,7 +139,7 @@ def main():
             if args.operation != 'adjust_ascension':
                 raise ValueError('--repeat is supported only for adjust_ascension.')
             arguments['repeat'] = args.repeat
-        if args.operation == 'adjust_ascension':
+        if args.operation in ('adjust_ascension', 'compendium_option'):
             arguments = normalize_request(NATIVE_TOOLS[args.operation], arguments).native_arguments
         batch = args.operation == 'play_cards'
         if args.cards is not None:

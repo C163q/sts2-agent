@@ -1,7 +1,5 @@
 using System.Text.Json;
-using Godot;
 using MegaCrit.Sts2.Core.Entities.Merchant;
-using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
 using MegaCrit.Sts2.Core.Nodes.Relics;
@@ -35,32 +33,6 @@ internal sealed partial class GameAdapter
         return RelicInspection.VisibleHolders()?.ElementAtOrDefault(id);
     }
 
-    private static async Task<bool> RevealRelic(NButton button)
-    {
-        if (VisibleUi.OnScreen(button)) return true;
-        for (Node? parent = button.GetParent(); parent != null; parent = parent.GetParent())
-        {
-            if (parent is not NScrollableContainer scroll || PrivateFields.Read(scroll, "_content") is not Control content
-                || !content.IsAncestorOf(button)) continue;
-            var viewport = content.GetParent<Control>();
-            float distance = (viewport.GetGlobalTransform().AffineInverse() * button.GetGlobalRect().GetCenter()).Y
-                - viewport.Size.Y / 2;
-            // Feed a single native pan gesture, then wait for the scroll animation to reveal the button.
-            using var pan = new InputEventPanGesture { Delta = Vector2.Down };
-            pan.Delta *= distance / -ScrollHelper.GetDragForScrollEvent(pan);
-            scroll.Call(NScrollableContainer.MethodName.ProcessScrollEvent, pan);
-            var deadline = DateTime.UtcNow.AddSeconds(1);
-            do
-            {
-                await ObservationFrame();
-                if (!GodotObject.IsInstanceValid(button) || !VisibleUi.Browsable(button)) return false;
-                if (VisibleUi.OnScreen(button)) return true;
-            } while (DateTime.UtcNow < deadline);
-            break;
-        }
-        return false;
-    }
-
     private async Task<RelicModel?> OpenRelicDetail(string key, int id, Action interact)
     {
         if (key == "item_id")
@@ -75,7 +47,7 @@ internal sealed partial class GameAdapter
         }
         if (RelicEntry(key, id) is not { } button || !RelicDetailView.Clickable(button)) return null;
         interact();
-        if (!await RevealRelic(button) || !ReferenceEquals(RelicEntry(key, id), button) || !RelicDetailView.Clickable(button)) return null;
+        if (!await ScrollableButton.Reveal(button, ObservationFrame) || !ReferenceEquals(RelicEntry(key, id), button) || !RelicDetailView.Clickable(button)) return null;
         var expected = button switch
         {
             NRelicCollectionEntry entry => entry.relic,

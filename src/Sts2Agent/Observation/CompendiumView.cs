@@ -2,12 +2,13 @@ using Godot;
 using MegaCrit.Sts2.Core.Entities.UI;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization;
+using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
+using MegaCrit.Sts2.Core.Nodes.Screens.Bestiary;
 using MegaCrit.Sts2.Core.Nodes.Screens.MainMenu;
 using MegaCrit.Sts2.Core.Nodes.Screens.PotionLab;
 using MegaCrit.Sts2.Core.Nodes.Screens.RelicCollection;
-using MegaCrit.Sts2.Core.Nodes;
 
 namespace Sts2Agent;
 
@@ -21,7 +22,7 @@ internal static class CompendiumView
         ("card_library", "%CardLibraryButton", "COMPENDIUM_CARD_LIBRARY"),
         (RelicCollectionInspection.View, "%RelicCollectionButton", "COMPENDIUM_RELIC_COLLECTION"),
         (PotionLabInspection.View, "%PotionLabButton", "COMPENDIUM_POTION_LAB"),
-        ("bestiary", "%BestiaryButton", "COMPENDIUM_BESTIARY"),
+        (BestiaryView.View, "%BestiaryButton", "COMPENDIUM_BESTIARY"),
         ("statistics", "%StatisticsButton", "STATISTICS"),
         ("run_history", "%RunHistoryButton", "RUN_HISTORY")
     ];
@@ -45,6 +46,7 @@ internal static class CompendiumView
 
     public static string ViewOf(NSubmenu page) => page switch
     {
+        NBestiary => BestiaryView.View,
         NPotionLab => PotionLabInspection.View,
         NRelicCollection => RelicCollectionInspection.View,
         _ => View
@@ -56,14 +58,14 @@ internal static class CompendiumView
         {
             var top = NGame.Instance?.MainMenu is { } menu ? menu.SubmenuStack?.Peek()
                 : PauseMenuView.CurrentPage;
-            return top is NCompendiumSubmenu or NPotionLab or NRelicCollection
+            return top is NCompendiumSubmenu or NPotionLab or NRelicCollection or NBestiary
                 && top.IsNodeReady() && !top.IsQueuedForDeletion() ? top : null;
         }
     }
 
     private static NBackButton Back(NSubmenu page) => page.GetNode<NBackButton>("BackButton");
 
-    private static bool Clickable(NButton button) => VisibleUi.OnScreen(button)
+    public static bool Clickable(NButton button) => VisibleUi.OnScreen(button)
         && button.IsEnabled && button.MouseFilter != Control.MouseFilterEnum.Ignore;
 
     public static string Status(NSubmenu page)
@@ -71,6 +73,7 @@ internal static class CompendiumView
         if (RelicDetailView.IsOpen || NModalContainer.Instance?.OpenModal != null || NGame.Instance?.MainMenu?.PatchNotesScreen.IsOpen == true)
             return "covered";
         if (!VisibleUi.Shown(page) || RunUi.Transitioning() || RewardInspection.Animating(Back(page), "_moveTween")
+            || page is NBestiary bestiary && !BestiaryView.Ready(bestiary)
             || page is NRelicCollection collection && !RelicCollectionInspection.Ready(collection)
             || page is NPotionLab lab && !PotionLabInspection.Ready(lab)
             || NGame.Instance?.MainMenu is { } menu && RewardInspection.Animating(menu, "_backstopTween")
@@ -94,7 +97,11 @@ internal static class CompendiumView
     {
         if (page is NCompendiumSubmenu directory)
             foreach (var section in VisibleSections(directory))
-                if (section.id is PotionLabInspection.View or RelicCollectionInspection.View) yield return section;
+                if (section.id is PotionLabInspection.View or RelicCollectionInspection.View or BestiaryView.View) yield return section;
+        if (page is NBestiary bestiary && BestiaryView.HasSelection(bestiary)
+            && page.GetNodeOrNull<NBestiaryModeButton>("%ModeButton") is { } mode
+            && VisibleUi.OnScreen(mode) && VisibleUi.Text(mode, "%ModeLabel") is { Length: > 0 })
+            yield return (BestiaryView.Toggle(bestiary), mode, null);
         var back = Back(page);
         if (VisibleUi.OnScreen(back)) yield return ("back", back, null);
     }
@@ -107,7 +114,7 @@ internal static class CompendiumView
         if (Status(page) != "visible") return [];
         List<string> actions = [];
         if (Options(page).Any(item => Clickable(item.button))) actions.Add(Action);
-        if (page is NPotionLab or NRelicCollection) actions.Add(Inspect);
+        if (page is NPotionLab or NRelicCollection or NBestiary) actions.Add(Inspect);
         if (page is NRelicCollection collection && RelicCollectionInspection.CanInspect(collection)) actions.Add(RelicDetailView.Inspect);
         return actions;
     }
@@ -137,7 +144,14 @@ internal static class CompendiumView
     {
         string status = Status(page);
         object[] options = status == "visible" ? EnglishCardText.Read(() => Options(page).Select(item =>
-            new { item.id, text = item.key == null ? "Back" : Title(item.key), enabled = Clickable(item.button) }).ToArray()) : [];
+            new { item.id, text = item.id switch
+            {
+                "back" => "Back",
+                BestiaryView.ShowActions => new LocString("bestiary", "MODE.viewActions").GetRawText(),
+                BestiaryView.ShowStats => new LocString("bestiary", "MODE.viewStats").GetRawText(),
+                _ => Title(item.key!)
+            }, enabled = Clickable(item.button) }).ToArray()) : [];
+        if (page is NBestiary bestiary) return BestiaryView.Read(bestiary, status, options);
         if (page is NRelicCollection collection) return RelicCollectionInspection.Overview(collection, status, options);
         if (page is NPotionLab lab) return PotionLabInspection.Overview(lab, status, options);
         var sections = status == "visible" ? EnglishCardText.Read(() => ReadSections((NCompendiumSubmenu)page).ToArray()) : [];
