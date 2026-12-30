@@ -24,7 +24,8 @@
 | 选牌与浏览 | [选牌、确认、跳过与查看战场](docs/development/card-selection.md)、[卡牌详情和升级预览](docs/development/inspections.md#卡牌详情inspect_card_detail)、[全牌组与战斗牌堆浏览](docs/development/inspections.md#牌组与战斗牌堆浏览) |
 | 地图与房间 | [查看地图与选路](docs/development/map.md)，操作[战后奖励、休息处、宝箱房与商店](docs/development/rooms.md) |
 | 先古与事件 | [先古之民对话与馈赠、通用事件、确认弹窗及占卜小游戏](docs/development/events.md)（占卜支持文字棋盘与按需附图） |
-| 百科大全 | [从主菜单或局内暂停菜单进入](docs/development/character-selection.md#百科大全)，在[卡牌总览](docs/development/character-selection.md#卡牌总览)筛选卡牌、查看升级和胜场，浏览[遗物收集](docs/development/character-selection.md#遗物收集)、[遗物详情](docs/development/inspections.md#遗物详情窗口inspect_relic_detail)、[药水研究所](docs/development/character-selection.md#药水研究所)、[怪物图鉴](docs/development/character-selection.md#怪物图鉴)、[角色数据](docs/development/character-selection.md#角色数据)和[历史记录](docs/development/character-selection.md#历史记录) |
+| 百科大全 | [从主菜单或局内暂停菜单进入](docs/development/character-selection.md#百科大全)，在[卡牌总览](docs/development/character-selection.md#卡牌总览)筛选卡牌、查看升级和胜场，浏览[遗物收集](docs/development/character-selection.md#遗物收集)、[遗物详情](docs/development/inspections.md#遗物详情窗口inspect_relic_detail)、[药水研究所](docs/development/character-selection.md#药水研究所)和[怪物图鉴](docs/development/character-selection.md#怪物图鉴) |
+| 战绩与历史 | 在百科大全查看[角色数据](docs/development/character-selection.md#角色数据)，或从[历史记录](docs/development/character-selection.md#历史记录)查看单局牌组、遗物和各层的行动与奖励 |
 | 暂停与存档 | [继续、放弃本局或保存并退出](docs/development/run-ending.md#暂停菜单) |
 | 一局结算 | [建筑师对话、胜负结算、解锁及返回主菜单](docs/development/run-ending.md) |
 
@@ -35,10 +36,10 @@ Agent 可以[一次调用多个工具](docs/development/mcp.md#一次调用多�
 | 项目 | 当前版本或要求 |
 | --- | --- |
 | 游戏 | Linux 或 Windows x64 `v0.111.1`，Steam 正式分支，构建 `cc1f9462` |
-| 本项目 Mod | `0.94.0` |
-| MCP 服务 | `0.98.0` |
-| RitsuLib | 推荐 `0.6.18`，需包含适配游戏 `0.111` 的运行时。见[构建指南](docs/development/roundtrip.md#前提与构建) |
-| .NET | 10 LTS SDK，用于从源码构建 Mod |
+| 本项目 Mod | `0.99.0` |
+| MCP 服务 | `0.103.0` |
+| RitsuLib | 推荐 `0.6.28`，需包含适配游戏 `0.111` 的运行时。见[构建指南](docs/development/roundtrip.md#前提与构建) |
+| .NET | 从源码构建 Mod 需要 .NET 10 SDK 和 .NET 9 引用包 |
 | Python | Linux 3.10 或以上，Windows 3.12 或以上。按[MCP 接入指南](docs/development/mcp.md#安装与游戏前提)安装依赖 |
 
 另需支持 stdio MCP 的 agent 客户端。
@@ -48,6 +49,8 @@ Agent 可以[一次调用多个工具](docs/development/mcp.md#一次调用多�
 1. 构建并安装 Mod，设置游戏的通信目录，然后启动游戏启用 Mod 和依赖。见[安装与启动指南](docs/development/live-game.md)。
 2. 安装 MCP 服务的 Python 依赖并配置客户端，让 `--ipc-dir` 指向游戏的通信目录。见[MCP 接入指南](docs/development/mcp.md#安装与游戏前提)。
 3. 让 agent 调用 `get_observation`。读取游戏画面后，可以从主菜单开始或继续单人对局。
+
+更新时请使用同一份源码中的 Mod 和 MCP 服务，见[更新与排错](docs/development/live-game.md#更新与排错)。
 
 ## 更多文档
 

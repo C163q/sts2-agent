@@ -18,7 +18,7 @@
 
 当前兼容版本统一见[项目 README](../README.md#当前版本与前提)。任务记录注明各自的核对版本。
 
-组件版本见 [Mod 清单](../src/Sts2Agent/Sts2Agent.json)与 [MCP 服务入口](../src/sts2_mcp/mcp_server.py)，文件协议 `schema_version` 定义见 [GameObservation.cs](../src/Sts2Agent/Observation/GameObservation.cs)。
+修改 [Mod 清单](../src/Sts2Agent/Sts2Agent.json)的 `version` 或 [MCP 服务入口](../src/sts2_mcp/mcp_server.py)的 `SERVER_VERSION` 时，同步更新项目 README 的版本表。[版本检查](../tests/python/test_readme_versions.py)会核对这两项。文件协议 `schema_version` 定义见 [GameObservation.cs](../src/Sts2Agent/Observation/GameObservation.cs)。
 
 ## 游戏与上游资料
 
