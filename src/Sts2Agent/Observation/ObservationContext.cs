@@ -42,6 +42,7 @@ internal static class ObservationContext
     public static Dictionary<string, string> Screen(string scene, string status, bool mapVisible,
         RunResultInspection.Context? ending, MainMenuView.Page? menu)
     {
+        if (RelicDetailView.Current != null) return new() { ["status"] = "covered", ["view"] = RelicDetailView.View };
         if (CardDetailView.Current != null) return new() { ["status"] = "covered", ["view"] = "card_detail" };
         if (EventConfirmation.Current is { } confirmation && EventConfirmation.FromPauseMenu(confirmation))
             return new() { ["status"] = EventConfirmation.Exposed(confirmation) ? "visible" : "covered", ["view"] = "confirmation" };

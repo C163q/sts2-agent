@@ -27,9 +27,30 @@
 | `sections` | 画面上的栏目，含 `id`、英文标题 `text`、原生按钮状态 `enabled` 和可见的 `description`。怪物图鉴和历史记录随档案进度显示 |
 | `options` | Agent 可操作的按钮。将已启用的 ID 传给 `compendium_option`，其中 `back` 返回上一级 |
 
+### 浏览物品
+
+遗物收集和药水研究所共用 `inspect_compendium`。打开子页后，进入回执和 `get_observation({"preset":"summary"})` 提供 `categories`，数量含未发现和锁定的条目。`get_observation()` 按分类列出整页可浏览的图标。
+
+条目按当前页面的显示顺序从 0 连续编号，跨分类延续。已发现条目有英文 `name`，有角色专属描边时附 `character`。剪影的 `status` 为 `unknown`，锁形图标为 `locked`，悬停时显示相应的通用提示。游戏语言会影响排列，查询时使用当前页的 `id`。
+
+`inspect_compendium` 返回 `relics` 或 `potions`。每项都带 `id` 和 `category`，`default` 和 `full` 另有正文 `description` 和通过 `ids` 关联的共享 `hover_tips`。同时传入多个筛选条件时取交集，保留原编号和顺序。省略筛选、空数组与部分缺失的处理见[公共筛选规则](mcp.md#公共筛选参数与部分缺失)。
+
+### 遗物收集
+
+从百科目录调用 `compendium_option({"option_id":"relic_collection"})`。分类见 `relic_collection.categories`，包含 `starter`、`common`、`uncommon`、`rare`、`shop`、`ancient`、`event`。初始遗物的 `row` 为 0（初始）或 1（升级后）。
+
+先古遗物的 `ancient` 来自分组标题。进入回执和摘要中的 `relic_collection.ancients` 列出可筛选的标题，`???` 匹配所有名称尚未揭晓的分组。
+
+| 调用 | 用途 |
+| --- | --- |
+| `inspect_compendium({"categories":["shop"],"preset":"summary"})` | 只列商店遗物的图标信息和占位 |
+| `inspect_compendium({"ancients":["Neow"]})` | 查看涅奥分组的遗物效果 |
+| `inspect_compendium({"ids":[0,5]})` | 按当前页编号查看两件遗物 |
+| `inspect_relic_detail({"relic_id":0})` | 打开[遗物详情窗口](inspections.md#遗物详情窗口inspect_relic_detail)，可翻页阅读风味文本 |
+
 ### 药水研究所
 
-从百科目录调用 `compendium_option({"option_id":"potion_lab"})`。进入回执和 `get_observation({"preset":"summary"})` 都提供 `potion_lab.categories`，各类数量包含未发现和锁定的药水。以下为原版游戏的示例。
+从百科目录调用 `compendium_option({"option_id":"potion_lab"})`。原版游戏的 `potion_lab.categories` 示例见下方。
 
 ```json
 {"common":20,"uncommon":20,"rare":20,"special":4}
@@ -41,10 +62,6 @@
 | `inspect_compendium({"categories":["rare"],"preset":"summary"})` | `potions` 中仅列稀有药水的图标信息和占位 |
 | `inspect_compendium({"categories":["common","special"]})` | 普通与特殊药水的详情，含 `description` 和通过 `ids` 关联的共享 `hover_tips` |
 | `compendium_option({"option_id":"back"})` | 返回百科目录 |
-
-药水按当前界面的显示顺序从 0 连续编号，跨分类延续。已发现条目提供英文 `name`，有角色专属描边时附 `character`。剪影的 `status` 为 `unknown`，锁形图标为 `locked`，两者的悬停内容均为游戏的通用提示。
-
-`inspect_compendium` 可同时传 `categories` 和 `ids`，取两者交集，保留原编号和顺序。省略筛选、空数组与部分缺失的处理见[公共筛选规则](mcp.md#公共筛选参数与部分缺失)。游戏语言会影响药水排列，按当前页的编号查询。
 
 ## 角色选择
 
@@ -70,6 +87,8 @@
 - 主菜单的观察与动作共用 [MainMenuView.cs](../../src/Sts2Agent/Observation/MainMenuView.cs) 的按钮判定，动作入口见 [GameAdapter.MainMenu.cs](../../src/Sts2Agent/Adapter/GameAdapter.MainMenu.cs)。
 - 百科目录的显示与返回见 [CompendiumView.cs](../../src/Sts2Agent/Observation/CompendiumView.cs) 和 [GameAdapter.Compendium.cs](../../src/Sts2Agent/Adapter/GameAdapter.Compendium.cs)。验证时分别使用无胜负记录、必须先揭晓时间线和已有进度的档案，核对隐藏、禁用及两个入口的返回路径。
 - 选角的观察与动作共用 [CharacterSelectView.cs](../../src/Sts2Agent/Observation/CharacterSelectView.cs) 的控件判定，动作入口见 [GameAdapter.CharacterSelect.cs](../../src/Sts2Agent/Adapter/GameAdapter.CharacterSelect.cs)。
+- 2026-12-30 核对正式版 v0.111.1（`cc1f9462`，Linux，RitsuLib 0.6.28）。游戏目录下 `data_sts2_linuxbsd_x86_64/sts2.dll` 的 `NRelicCollectionCategory.LoadRelics` 决定分组和排序，`NInspectRelicScreen.UpdateRelicDisplay` 决定详情与占位内容。
+- 遗物分类与分组见 [RelicCollectionInspection.cs](../../src/Sts2Agent/Observation/RelicCollectionInspection.cs)，筛选与详情测试见 [test_inspect_relic_detail.py](../../tests/python/test_inspect_relic_detail.py)。
 - 药水研究所的图标与悬停读取见 [PotionLabInspection.cs](../../src/Sts2Agent/Observation/PotionLabInspection.cs)，分类、筛选与信息边界测试见 [test_inspect_compendium.py](../../tests/python/test_inspect_compendium.py)。
 - MCP 输出与许可测试见 [test_main_menu.py](../../tests/python/test_main_menu.py)、[test_compendium.py](../../tests/python/test_compendium.py) 和 [test_character_select.py](../../tests/python/test_character_select.py)。
 - 在[隔离实例](roundtrip.md#启动与验证)中，用新档案验证直接选角和首次教程弹窗。用有进度的档案验证标准模式入口、随机角色、进阶上下限和时间线解锁。分别用仅含单人和仅含多人存档的档案核对继续按钮。

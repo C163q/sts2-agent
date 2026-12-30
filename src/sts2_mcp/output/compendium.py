@@ -8,7 +8,7 @@ from sts2_mcp.output.value_shapes import TEXT, TIP, project
 
 OPTION_SCHEMA = {
     'type': 'object',
-    'properties': {'option_id': {'type': 'string', 'enum': ['potion_lab', 'back']}},
+    'properties': {'option_id': {'type': 'string', 'enum': ['potion_lab', 'relic_collection', 'back']}},
     'required': ['option_id'],
     'additionalProperties': False,
 }
@@ -18,7 +18,9 @@ INSPECT_SCHEMA = {
         'preset': {'type': 'string', 'enum': ['full', 'summary'],
                    'description': 'summary lists items without hover text.'},
         'categories': {'type': ['array', 'null'], 'items': {'type': 'string', 'minLength': 1},
-                       'description': 'Keys from potion_lab.categories.'},
+                       'description': 'Category keys from get_observation(summary).'},
+        'ancients': {'type': ['array', 'null'], 'items': {'type': 'string', 'minLength': 1},
+                     'description': 'Ancient names from relic_collection.ancients.'},
         'ids': {'type': ['array', 'null'], 'items': {'type': 'integer', 'minimum': 0, 'maximum': 2147483647},
                 'description': 'Page-wide IDs, intersected with categories.'},
     },
@@ -26,19 +28,31 @@ INSPECT_SCHEMA = {
 SECTION_IDS = {'card_library', 'relic_collection', 'potion_lab', 'bestiary', 'statistics', 'run_history'}
 SECTION = {**OPTION, 'description': TEXT}
 PAGE = {'status': str, 'options': [OPTION]}
-CATEGORIES = ('common', 'uncommon', 'rare', 'special')
+CATEGORIES = {
+    'potion_lab': ('common', 'uncommon', 'rare', 'special'),
+    'relic_collection': ('starter', 'common', 'uncommon', 'rare', 'shop', 'ancient', 'event'),
+}
+COLLECTIONS = {'potion_lab': 'potions', 'relic_collection': 'relics'}
 ITEM = {'id': int, 'status': str, 'name': str, 'character': TEXT}
 
 
-def _item(raw, index):
+def _item(raw, index, category):
     item = project(raw, ITEM)
     if item.get('id') != index:
-        raise ValueError('Invalid Potion Lab ID.')
+        raise ValueError('Invalid Compendium ID.')
     if 'status' in item:
         if item['status'] not in {'unknown', 'locked'} or set(item) != {'id', 'status'}:
-            raise ValueError('Invalid concealed potion.')
+            raise ValueError('Invalid concealed item.')
     elif not item.get('name') or item.get('character') == '':
-        raise ValueError('Missing Potion Lab name.')
+        raise ValueError('Missing Compendium name.')
+    if category == 'ancient':
+        item['ancient'] = project(raw['ancient'], str)
+        if not item['ancient']:
+            raise ValueError('Missing Ancient heading.')
+    if category == 'starter':
+        item['row'] = project(raw['row'], int)
+        if item['row'] not in (0, 1):
+            raise ValueError('Invalid starter relic row.')
     return item
 
 
@@ -51,17 +65,17 @@ def _directory(value, page, visible):
     page['sections'] = sections
 
 
-def _lab(value, page, visible):
+def _collection(view, value, page, visible):
     index = 0
-    for category in CATEGORIES:
+    for category in CATEGORIES[view]:
         if not visible:
             if category in value:
-                raise ValueError('Concealed Potion Lab entries.')
+                raise ValueError('Concealed Compendium entries.')
             continue
         entries = value.get(category)
         if not isinstance(entries, list):
-            raise ValueError('Missing Potion Lab category.')
-        page[category] = [_item(row, index + offset) for offset, row in enumerate(entries)]
+            raise ValueError('Missing Compendium category.')
+        page[category] = [_item(row, index + offset, category) for offset, row in enumerate(entries)]
         index += len(entries)
 
 
@@ -69,9 +83,9 @@ def validate_compendium(state, observation):
     actions = observation['available_actions']
     screen = observation['screen']
     view = screen.get('view')
-    pages = [key for key in ('compendium', 'potion_lab') if state.get(key) is not None]
+    pages = [key for key in ('compendium', *COLLECTIONS) if state.get(key) is not None]
     if not pages:
-        if view in ('compendium', 'potion_lab') or {'compendium_option', 'inspect_compendium'} & set(actions):
+        if view in ('compendium', *COLLECTIONS) or {'compendium_option', 'inspect_compendium'} & set(actions):
             raise ValueError('Missing Compendium page.')
         return
     if pages != [view]:
@@ -92,15 +106,18 @@ def validate_compendium(state, observation):
     expected = set()
     if view == 'compendium':
         _directory(value, page, visible)
-        allowed.add('potion_lab')
-        section = next((s for s in page['sections'] if s['id'] == 'potion_lab'), None)
-        button = next((o for o in options if o.get('id') == 'potion_lab'), None)
-        if button and (not section or any(button.get(k) != section[k] for k in OPTION)):
-            raise ValueError('Potion Lab button does not match its section.')
+        allowed.update(COLLECTIONS)
+        for key in COLLECTIONS:
+            section = next((s for s in page['sections'] if s['id'] == key), None)
+            button = next((o for o in options if o.get('id') == key), None)
+            if button and (not section or any(button.get(k) != section[k] for k in OPTION)):
+                raise ValueError('Compendium button does not match its section.')
     else:
-        _lab(value, page, visible)
+        _collection(view, value, page, visible)
         if visible:
             expected.add('inspect_compendium')
+            if view == 'relic_collection' and 'inspect_relic_detail' in actions and any(page[key] for key in CATEGORIES[view]):
+                expected.add('inspect_relic_detail')
     if any(o.get('enabled') for o in options):
         expected.add('compendium_option')
     if (not visible and options or any(set(o) != set(OPTION) or o['id'] not in allowed or not o['text'] for o in options)
@@ -109,15 +126,22 @@ def validate_compendium(state, observation):
     observation[view] = page
 
 
-def lab_summary(page):
-    result = {key: page[key] for key in PAGE}
+def collection_summary(payload, result):
+    view = payload['screen'].get('view')
+    if view not in COLLECTIONS or view not in payload:
+        return
+    page = payload[view]
+    summary = {key: page[key] for key in PAGE}
     if page['status'] == 'visible':
-        result['categories'] = {category: len(page[category]) for category in CATEGORIES}
-    return result
+        summary['categories'] = {category: len(page[category]) for category in CATEGORIES[view]}
+        if 'ancient' in page:
+            summary['ancients'] = list(dict.fromkeys(row['ancient'] for row in page['ancient']))
+    result[view] = summary
 
 
 def inspection_arguments(arguments):
     result = {'preset': arguments['preset'], 'categories': optional_filter(arguments.get('categories'), 'categories'),
+              'ancients': optional_filter(arguments.get('ancients'), 'ancients'),
               'ids': optional_filter(arguments.get('ids'), 'ids', integers=True)}
     if result['preset'] == 'summary':
         result['level'] = 'summary'
@@ -126,45 +150,54 @@ def inspection_arguments(arguments):
 
 def inspection_details(state, arguments):
     context = scene_context(state)
+    view = context['screen'].get('view')
+    key = COLLECTIONS.get(view)
     expected = 'visible' if context['scene'] == 'main_menu' else 'covered'
-    if (context['screen'] != {'view': 'potion_lab', 'status': expected}
-            or context['scene'] == 'run_result' or not isinstance(state.get('potions'), list)):
-        raise ValueError('Invalid Potion Lab inspection.')
+    if (not key or context['screen']['status'] != expected
+            or context['scene'] == 'run_result' or not isinstance(state.get(key), list)):
+        raise ValueError('Invalid Compendium inspection.')
     summary = (arguments or {}).get('level') == 'summary'
-    potions = []
+    items = []
     last = -1
-    for index, raw in enumerate(state['potions']):
-        item = _item(raw, index)
+    categories = CATEGORIES[view]
+    for index, raw in enumerate(state[key]):
         category = raw.get('category')
-        if category not in CATEGORIES or CATEGORIES.index(category) < last:
-            raise ValueError('Invalid Potion Lab category order.')
-        last = CATEGORIES.index(category)
+        if category not in categories or categories.index(category) < last:
+            raise ValueError('Invalid Compendium category order.')
+        last = categories.index(category)
+        item = _item(raw, index, category)
         item['category'] = category
         if not summary:
             item['description'] = project(raw['description'], TEXT)
             item['hover_tips'] = project(raw['hover_tips'], [TIP])
             if ('status' in item and item['description'] is not None
                     or any(set(tip) != set(TIP) for tip in item['hover_tips'])):
-                raise ValueError('Invalid Potion Lab hover text.')
-        potions.append(item)
-    return {'potions': potions}
+                raise ValueError('Invalid Compendium hover text.')
+        items.append(item)
+    return {key: items}
 
 
-def inspection_preset(payload, preset, categories, ids):
-    if 'error' in payload or preset == 'full' and categories is None and ids is None:
+def inspection_preset(payload, preset, categories, ids, ancients=None):
+    if 'error' in payload or preset == 'full' and categories is None and ids is None and ancients is None:
         return payload
-    rows = [item for item in payload['potions'] if (categories is None or item['category'] in categories)
+    view = 'relic_collection' if 'relics' in payload else 'potion_lab'
+    key = COLLECTIONS[view]
+    items = payload[key]
+    rows = [item for item in items if (categories is None or item['category'] in categories)
+            and (ancients is None or item.get('ancient') in ancients)
             and (ids is None or item['id'] in ids)]
-    result = {**payload, 'potions': rows}
+    result = {**payload, key: rows}
     selected = {row['id'] for row in rows}
     if preset == 'summary':
         result.pop('hover_tips', None)
     else:
         result['hover_tips'] = linked_help(payload['hover_tips'], 'ids', selected.__contains__)
     errors = []
-    if missing := [key for key in categories or [] if key not in CATEGORIES]:
+    if missing := [name for name in categories or [] if name not in CATEGORIES[view]]:
         errors.append({'code': 'unknown_categories', 'categories': missing})
-    if missing := [i for i in ids or [] if i >= len(payload['potions'])]:
+    if missing := [name for name in ancients or [] if not any(row.get('ancient') == name for row in items)]:
+        errors.append({'code': 'unknown_ancients', 'ancients': missing})
+    if missing := [i for i in ids or [] if i >= len(items)]:
         errors.append({'code': 'ids_out_of_range', 'ids': missing})
     if errors:
         result['errors'] = errors

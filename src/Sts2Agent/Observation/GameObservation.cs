@@ -50,7 +50,7 @@ internal sealed class GameObservation
     private int mapGeneration;
     private object? lastConfirmation;
     private int confirmationGeneration;
-    private object? lastCardDetail;
+    private object? lastDetailList;
     private object? lastCharacterLobby;
     private readonly EventInspection eventInspection = new();
     private readonly AncientInspection ancientInspection = new();
@@ -125,10 +125,12 @@ internal sealed class GameObservation
         var ending = runResultInspection.Current;
         var epilogue = EpilogueInspection.Current;
         var detail = CardDetailView.Current;
-        var detailCards = detail == null ? null : CardDetailView.Cards(detail);
-        if (!ReferenceEquals(lastCardDetail, detailCards))
+        var relicDetail = RelicDetailView.Current;
+        object? detailList = relicDetail != null ? RelicDetailView.Relics(relicDetail)
+            : detail == null ? null : CardDetailView.Cards(detail);
+        if (!ReferenceEquals(lastDetailList, detailList))
         {
-            lastCardDetail = detailCards;
+            lastDetailList = detailList;
             uiGeneration++;
         }
         var characterSelect = CharacterSelectView.Current;
@@ -154,7 +156,7 @@ internal sealed class GameObservation
             ? observation.Combatants(player) : null;
         JsonObject body = JsonSerializer.SerializeToNode(new
         {
-            schema_version = 56, language = "en", session, combat_generation = combatGeneration, ui_generation = uiGeneration, potion_generation = potionGeneration,
+            schema_version = 57, language = "en", session, combat_generation = combatGeneration, ui_generation = uiGeneration, potion_generation = potionGeneration,
             rest_site_generation = restSiteGeneration, treasure_generation = treasureGeneration,
             reward_generation = rewardInspection.Generation, shop_generation = shopInspection.Generation, ancient_generation = ancientInspection.Generation,
             event_generation = eventInspection.Generation,
@@ -186,10 +188,12 @@ internal sealed class GameObservation
             body[ending.Field] = JsonSerializer.SerializeToNode(runResultInspection.Read());
         if (characterSelect != null)
             body[CharacterSelectView.View] = JsonSerializer.SerializeToNode(CharacterSelectView.Read(characterSelect));
-        if (CompendiumView.Current is { } book)
+        if (!RelicDetailView.IsOpen && CompendiumView.Current is { } book)
             body[CompendiumView.ViewOf(book)] = JsonSerializer.SerializeToNode(CompendiumView.Read(book));
         if (PauseMenuView.Read() is { } pauseMenu)
             body["pause_menu"] = JsonSerializer.SerializeToNode(pauseMenu);
+        if (relicDetail != null)
+            body[RelicDetailView.View] = JsonSerializer.SerializeToNode(RelicDetailView.Read(relicDetail));
         if (detail != null)
             body["card_detail"] = JsonSerializer.SerializeToNode(CardDetailView.Read(detail));
         if (player != null && DeckView.Current is { } deckScreen && DeckView.Ready(deckScreen))
@@ -209,7 +213,7 @@ internal sealed class GameObservation
             body["message"] = view.message;
         }
         return ObservationSnapshot.Create(body.ToJsonString(), DivinationInspection.Current != null, combat, player,
-            selection?.Key, detail == null ? null : CardDetailView.Index(detail));
+            selection?.Key, relicDetail != null ? RelicDetailView.Index(relicDetail) : detail == null ? null : CardDetailView.Index(detail));
     }
 
 }

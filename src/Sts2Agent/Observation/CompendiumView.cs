@@ -1,10 +1,13 @@
 using Godot;
+using MegaCrit.Sts2.Core.Entities.UI;
+using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization;
-using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
 using MegaCrit.Sts2.Core.Nodes.Screens.MainMenu;
 using MegaCrit.Sts2.Core.Nodes.Screens.PotionLab;
+using MegaCrit.Sts2.Core.Nodes.Screens.RelicCollection;
+using MegaCrit.Sts2.Core.Nodes;
 
 namespace Sts2Agent;
 
@@ -16,14 +19,36 @@ internal static class CompendiumView
 
     private static readonly (string Id, string Node, string Key)[] Sections = [
         ("card_library", "%CardLibraryButton", "COMPENDIUM_CARD_LIBRARY"),
-        ("relic_collection", "%RelicCollectionButton", "COMPENDIUM_RELIC_COLLECTION"),
+        (RelicCollectionInspection.View, "%RelicCollectionButton", "COMPENDIUM_RELIC_COLLECTION"),
         (PotionLabInspection.View, "%PotionLabButton", "COMPENDIUM_POTION_LAB"),
         ("bestiary", "%BestiaryButton", "COMPENDIUM_BESTIARY"),
         ("statistics", "%StatisticsButton", "STATISTICS"),
         ("run_history", "%RunHistoryButton", "RUN_HISTORY")
     ];
 
-    public static string ViewOf(NSubmenu page) => page is NPotionLab ? PotionLabInspection.View : View;
+    public static void Concealed(Dictionary<string, object?> value, ModelVisibility visibility, bool hover, string prefix)
+    {
+        string status = visibility switch
+        {
+            ModelVisibility.NotSeen => "unknown",
+            ModelVisibility.Locked => "locked",
+            _ => throw new InvalidOperationException("Invalid Compendium visibility.")
+        };
+        value["status"] = status;
+        if (hover)
+        {
+            string key = prefix + "." + status;
+            value["hover_tips"] = EnglishCardText.Read(() => new[] { HoverTipText.From(new HoverTip(
+                new LocString("main_menu_ui", key + ".title"), new LocString("main_menu_ui", key + ".description"))) });
+        }
+    }
+
+    public static string ViewOf(NSubmenu page) => page switch
+    {
+        NPotionLab => PotionLabInspection.View,
+        NRelicCollection => RelicCollectionInspection.View,
+        _ => View
+    };
 
     public static NSubmenu? Current
     {
@@ -31,7 +56,7 @@ internal static class CompendiumView
         {
             var top = NGame.Instance?.MainMenu is { } menu ? menu.SubmenuStack?.Peek()
                 : PauseMenuView.CurrentPage;
-            return top is NCompendiumSubmenu or NPotionLab
+            return top is NCompendiumSubmenu or NPotionLab or NRelicCollection
                 && top.IsNodeReady() && !top.IsQueuedForDeletion() ? top : null;
         }
     }
@@ -43,9 +68,10 @@ internal static class CompendiumView
 
     public static string Status(NSubmenu page)
     {
-        if (NModalContainer.Instance?.OpenModal != null || NGame.Instance?.MainMenu?.PatchNotesScreen.IsOpen == true)
+        if (RelicDetailView.IsOpen || NModalContainer.Instance?.OpenModal != null || NGame.Instance?.MainMenu?.PatchNotesScreen.IsOpen == true)
             return "covered";
         if (!VisibleUi.Shown(page) || RunUi.Transitioning() || RewardInspection.Animating(Back(page), "_moveTween")
+            || page is NRelicCollection collection && !RelicCollectionInspection.Ready(collection)
             || page is NPotionLab lab && !PotionLabInspection.Ready(lab)
             || NGame.Instance?.MainMenu is { } menu && RewardInspection.Animating(menu, "_backstopTween")
             || NRun.Instance?.GlobalUi is { } ui && RewardInspection.Animating(ui.CapstoneContainer, "_backstopFade"))
@@ -68,7 +94,7 @@ internal static class CompendiumView
     {
         if (page is NCompendiumSubmenu directory)
             foreach (var section in VisibleSections(directory))
-                if (section.id == PotionLabInspection.View) yield return section;
+                if (section.id is PotionLabInspection.View or RelicCollectionInspection.View) yield return section;
         var back = Back(page);
         if (VisibleUi.OnScreen(back)) yield return ("back", back, null);
     }
@@ -81,7 +107,8 @@ internal static class CompendiumView
         if (Status(page) != "visible") return [];
         List<string> actions = [];
         if (Options(page).Any(item => Clickable(item.button))) actions.Add(Action);
-        if (page is NPotionLab) actions.Add(Inspect);
+        if (page is NPotionLab or NRelicCollection) actions.Add(Inspect);
+        if (page is NRelicCollection collection && RelicCollectionInspection.CanInspect(collection)) actions.Add(RelicDetailView.Inspect);
         return actions;
     }
 
@@ -111,6 +138,7 @@ internal static class CompendiumView
         string status = Status(page);
         object[] options = status == "visible" ? EnglishCardText.Read(() => Options(page).Select(item =>
             new { item.id, text = item.key == null ? "Back" : Title(item.key), enabled = Clickable(item.button) }).ToArray()) : [];
+        if (page is NRelicCollection collection) return RelicCollectionInspection.Overview(collection, status, options);
         if (page is NPotionLab lab) return PotionLabInspection.Overview(lab, status, options);
         var sections = status == "visible" ? EnglishCardText.Read(() => ReadSections((NCompendiumSubmenu)page).ToArray()) : [];
         return new { status, sections, options };

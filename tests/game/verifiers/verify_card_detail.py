@@ -102,6 +102,24 @@ async def verify(scenario, report):
             card = choice['cards'][-1 if scenario == 'grid' else 0]
 
         before = await observe(DETAIL)
+        if scenario in ('deck', 'history', 'shop'):
+            if scenario == 'shop':
+                product = next(i for i in shop['items'] if i['kind'] == 'relic')
+                source = {'item_id': product['id']}
+            else:
+                relics = before['run_result']['relics'] if scenario == 'history' else (await call('inspect_relics'))['relics']
+                assert relics
+                source = {'relic_index': 0}
+            popup = await call('inspect_relic_detail', source)
+            assert popup['available_actions'] == ['inspect_relic_detail'], popup
+            page = popup['relic_detail']
+            if scenario == 'shop':
+                assert not page['can_previous'] and not page['can_next']
+            observed = await observe()
+            assert observed['screen']['view'] == 'relic_detail' and observed['top_bar'] is None, observed
+            assert observed['relic_detail']['relic'] == {k: v for k, v in page['relic'].items() if k != 'hover_tips'}
+            returned = await call('inspect_relic_detail', {'close': True})
+            assert returned['screen'] == before['screen'] and DETAIL in returned['available_actions'], returned
         before_token = (await native())['snapshot_id']
         control = {'item_id': item['id']} if scenario == 'shop' else {'card_id': card['id']}
         opened = await call(DETAIL, control)

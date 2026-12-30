@@ -1,6 +1,6 @@
 # 专门查看与牌堆浏览
 
-通过专门查看工具可以读取卡牌正文和悬停说明，也可以打开游戏的卡牌详情、牌组与战斗牌堆。
+通过专门查看工具可以读取卡牌正文和悬停说明，也可以打开游戏的遗物详情、卡牌详情、牌组与战斗牌堆。
 
 所有工具共用[MCP 公共输出与筛选规则](mcp.md#公共输出规则)：成功读取均会刷新内部操作许可，可直接继续合法动作；参数非法或明确未改动界面的拒绝保留原有许可。
 
@@ -104,7 +104,7 @@
 
 ---
 
-## 遗物详情（`inspect_relics`）
+## 遗物栏（`inspect_relics`）
 
 读取当前遗物栏中已显示的遗物名称、计数、图标状态、原生正文与附带悬停解释（不包含风味文本）。
 
@@ -118,6 +118,23 @@
 - **代码与验证**：[RelicInspection.cs](../../src/Sts2Agent/Observation/RelicInspection.cs)、[relic_details.py](../../src/sts2_mcp/output/relic_details.py)；套件 [gui_suite_relic_inspection.json](../../tests/game/data/gui_suite_relic_inspection.json)，只读校验运行 `python3 -m tests.game.verifiers.verify_relics --ipc-dir .tmp/live/ipc --output .tmp/live/relics.json --report .tmp/live/relics-check.json`。
 
 ---
+
+## 遗物详情窗口（`inspect_relic_detail`）
+
+查看一组遗物的效果时，用 `inspect_relics` 读取遗物栏，或在[遗物收集](character-selection.md#遗物收集)页用 `inspect_compendium` 筛选。要阅读单件遗物的风味文本或翻页，用 `inspect_relic_detail` 打开原生窗口。
+
+| 来源 | 打开参数 | 翻页范围 |
+| --- | --- | --- |
+| 遗物收集 | `relic_id`，当前页条目的 `id` | 整个收集页，跨分类，含占位条目 |
+| 局内遗物栏 | `relic_index`，未筛选的 `inspect_relics` 列表下标 | 当前持有的遗物 |
+| 对局历史 | `relic_index`，`run_result.relics` 下标 | 该局历史中的遗物 |
+| 商店 | `item_id`，商品的 `id` | 仅当前商品 |
+
+下标从 0 开始。每次传一个打开或控制参数，省略时读取当前窗口。`screen.view` 为 `relic_detail`，`get_observation` 和工具均返回 `relic_detail.relic`。已发现的遗物显示 `name`、`rarity`、`description` 和 `flavor`，工具另附 `hover_tips`。`summary` 只保留名称与稀有度。窗口显示占位时返回 `status`（`unknown` 或 `locked`），`default` 和 `full` 附通用说明。
+
+根据 `can_previous` 和 `can_next` 传 `direction: "previous"` 或 `"next"`。调用 `inspect_relic_detail({"close":true})` 返回来源页，回执包含当前上下文和可用操作。
+
+- **代码与验证**：[RelicDetailView.cs](../../src/Sts2Agent/Observation/RelicDetailView.cs)、[GameAdapter.RelicDetail.cs](../../src/Sts2Agent/Adapter/GameAdapter.RelicDetail.cs)。[卡牌详情套件](../../tests/game/data/gui_suite_card_detail.json) 在牌组、商店和历史页交替打开遗物和卡牌详情。[暂停菜单验证](../../tests/game/verifiers/verify_pause_menu.py) 在百科入口可用时检查遗物收集与返回。
 
 ## 卡牌详情（`inspect_card_detail`）
 

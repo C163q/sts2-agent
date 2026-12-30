@@ -12,4 +12,4 @@ EPILOGUE = {'status': str, 'dialogue': ({'speaker': str, 'text': str},),
             'continue': ({'text': str, 'enabled': bool},), 'proceed': ({'text': str, 'enabled': bool},)}
 PHASES = {'outcome', 'summary', 'history', 'leaderboard', 'timeline', 'epoch', 'unlock', 'tutorial'}
 EPILOGUE_TOOLS = {'advance_dialogue', 'proceed', 'inspect_map', 'inspect_potions', 'inspect_targets',
-                  'use_potion', 'discard_potion', 'inspect_ui', 'inspect_combatants', 'inspect_relics', 'inspect_deck'}
+                  'use_potion', 'discard_potion', 'inspect_ui', 'inspect_combatants', 'inspect_relics', 'inspect_relic_detail', 'inspect_deck'}

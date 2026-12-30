@@ -26,7 +26,7 @@ internal sealed class ObservationSnapshot
     }
 
     public static ObservationSnapshot Create(string body, bool maskDivinationDialogue,
-        object? combat, object? player, object? selection, int? cardDetailIndex = null)
+        object? combat, object? player, object? selection, int? detailIndex = null)
     {
         string permissionState = body;
         if (maskDivinationDialogue)
@@ -35,8 +35,8 @@ internal sealed class ObservationSnapshot
             if (logical["divination"] is JsonObject sphere) sphere["dialogue"] = null;
             permissionState = logical.ToJsonString();
         }
-        // Adjacent cards can have identical faces and controls but still represent different pages.
-        if (cardDetailIndex.HasValue) permissionState += "\n" + cardDetailIndex.Value;
+        // Adjacent cards or concealed relics can have identical content and controls but still represent different pages.
+        if (detailIndex.HasValue) permissionState += "\n" + detailIndex.Value;
         string token = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(permissionState)));
         return new("{\"snapshot_id\":\"" + token + "\"," + body[1..], token, combat, player, selection);
     }

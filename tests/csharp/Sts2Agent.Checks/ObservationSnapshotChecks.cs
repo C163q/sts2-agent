@@ -19,8 +19,8 @@ internal static class ObservationSnapshotChecks
             "dialogue animation does not stale permissions but reveals do");
         check(masked.State.GetProperty("divination").GetProperty("dialogue").GetString() == "hello",
             "token normalization never rewrites the visible observation");
-        var detail = ObservationSnapshot.Create(body, false, null, null, null, cardDetailIndex: 1);
-        check(detail.Token != ObservationSnapshot.Create(body, false, null, null, null, cardDetailIndex: 2).Token
+        var detail = ObservationSnapshot.Create(body, false, null, null, null, detailIndex: 1);
+        check(detail.Token != ObservationSnapshot.Create(body, false, null, null, null, detailIndex: 2).Token
             && !detail.State.TryGetProperty("card_detail_index", out _),
             "identical cards on different detail pages have different tokens without exposing the list index");
     }

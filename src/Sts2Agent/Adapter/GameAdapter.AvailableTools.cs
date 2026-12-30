@@ -112,6 +112,8 @@ internal sealed partial class GameAdapter
     {
         if (CharacterSelectView.Current is { } characterSelect) return CharacterSelectView.Actions(characterSelect);
         List<string> actions = [];
+        if (RelicDetailView.IsOpen)
+            return RelicDetailView.Current is { } relic && RelicDetailView.Ready(relic) ? [RelicDetailView.Inspect] : [];
         if (CardDetailView.IsOpen)
             return CardDetailView.Current is { } detail && CardDetailView.Ready(detail)
                 ? ["inspect_card_detail", "close_card_view"] : [];
@@ -206,6 +208,7 @@ internal sealed partial class GameAdapter
             if (CanOpenCardDetail(selection, ending)) actions.Add("inspect_card_detail");
         }
 
+        if (CanOpenRelicDetail(ending)) actions.Add(RelicDetailView.Inspect);
         if (ProceedUnavailableReason(out _) == null) actions.Add("proceed");
 
         if (ending != null)

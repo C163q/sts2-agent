@@ -1,7 +1,5 @@
 using Godot;
 using MegaCrit.Sts2.Core.Entities.UI;
-using MegaCrit.Sts2.Core.HoverTips;
-using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Potions;
 using MegaCrit.Sts2.Core.Nodes.Screens.PotionLab;
@@ -70,22 +68,7 @@ internal static class PotionLabInspection
                 value["hover_tips"] = text.hover_tips;
             }
         }
-        else
-        {
-            string status = visibility switch
-            {
-                ModelVisibility.NotSeen => "unknown",
-                ModelVisibility.Locked => "locked",
-                _ => throw new InvalidOperationException("Invalid Potion Lab visibility.")
-            };
-            value["status"] = status;
-            if (hover)
-            {
-                string key = "POTION_LAB_COLLECTION." + status;
-                value["hover_tips"] = new[] { HoverTipText.From(new HoverTip(
-                    new LocString("main_menu_ui", key + ".title"), new LocString("main_menu_ui", key + ".description"))) };
-            }
-        }
+        else CompendiumView.Concealed(value, visibility, hover, "POTION_LAB_COLLECTION");
         return value;
     }
 

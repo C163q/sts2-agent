@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 from copy import deepcopy
 from importlib import import_module
+from sts2_mcp.output.relic_detail import INPUTS as RELIC_DETAIL_INPUTS, SCHEMA as RELIC_DETAIL_SCHEMA
 from sts2_mcp.output.card_detail import INPUTS as CARD_DETAIL_INPUTS, SCHEMA as CARD_DETAIL_SCHEMA
 
 from sts2_mcp.output.ui_presets import UI_SCHEMA
@@ -168,7 +169,7 @@ SPECS = (
     ToolSpec(
         name='compendium_option',
         schema=COMPENDIUM_SCHEMA,
-        description="Open the Potion Lab or go back one Compendium page.",
+        description="Open the Relic Collection or Potion Lab, or go back one Compendium page.",
         annotations=view,
         category='action',
         effect='action',
@@ -180,7 +181,7 @@ SPECS = (
     ToolSpec(
         name='inspect_compendium',
         schema=COMPENDIUM_INSPECTION_SCHEMA,
-        description="Read the open Potion Lab by category or ID. Get category counts with get_observation(summary).",
+        description="Read the open Relic Collection or Potion Lab by category or ID. Get category counts with get_observation(summary).",
         annotations=read_only,
         category='inspection',
         effect='read',
@@ -714,6 +715,24 @@ SPECS = (
         projector='pile_presets:pile_preset',
         native_keys=('pile',),
         reader_argument='pile',
+        unchanged_view_rejections=True),
+    ToolSpec(
+        name='inspect_relic_detail',
+        schema=RELIC_DETAIL_SCHEMA,
+        description="Read the relic popup or pass one control to open, page or close it.",
+        annotations=view,
+        category='inspection',
+        effect='read',
+        requires_permission=False,
+        changes_view_with_arguments=True,
+        permission_with_arguments=True,
+        returns_transition=False,
+        records_events=False,
+        parser='relic_detail:detail_arguments',
+        reader='observation_details:inspect_relic_detail',
+        reader_argument='request',
+        projector='observation_presets:relic_detail_preset',
+        native_keys=tuple(RELIC_DETAIL_INPUTS),
         unchanged_view_rejections=True),
     ToolSpec(
         name='inspect_card_detail',

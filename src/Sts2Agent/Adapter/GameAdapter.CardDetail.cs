@@ -25,7 +25,7 @@ internal sealed partial class GameAdapter
         && selection.Grid?.IsAnimatingOut != true
         && !RewardInspection.Animating(selection.Owner, "_cardTween");
 
-    private static bool DetailShopItem(NMerchantCard? slot) => slot != null && ShopInspection.DisplayedSlot(slot)
+    private static bool DetailShopItem(NMerchantSlot? slot) => slot != null && ShopInspection.DisplayedSlot(slot)
         && CardDetailView.Enabled(slot.Hitbox) && slot.Hitbox.GetMouseFilterWithOverride() != Control.MouseFilterEnum.Ignore;
 
     private bool DetailHistory(RunResultInspection.Context? ending) => ending is { Phase: "history" }

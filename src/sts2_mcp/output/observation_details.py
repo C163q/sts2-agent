@@ -23,11 +23,13 @@ def observation_details(state):
     result['available_actions'] = public_tools(result['available_actions'])
     from sts2_mcp.output.card_detail import card_detail_page
     result.update(card_detail_page(state))
-    if 'card_detail' in result:
+    from sts2_mcp.output.relic_detail import relic_detail_page
+    result.update(relic_detail_page(state))
+    if 'card_detail' in result or 'relic_detail' in result:
         if any(result.get(key) is not None for key in (
             'turn', 'player', 'enemies', 'allies', 'top_bar', 'buttons', 'confirmation', 'map', 'deck', 'cards'
         )) or (result.get('selection') or {}).get('status') not in (None, 'covered'):
-            raise ValueError('Card detail covers the underlying screen.')
+            raise ValueError('Detail popup covers the underlying screen.')
     for unit in [result['player'], *(result['enemies'] or []), *(result.get('allies') or [])]:
         if unit is not None:
             unit.update(preview_fields(unit, required=state.get('schema_version', 0) >= 49))
@@ -47,7 +49,7 @@ def observation_details(state):
         from sts2_mcp.output.map_details import map_observation
         result['map'] = map_observation(state['map'], scene_context(state),
             require_graph=state.get('schema_version', 0) >= 41)
-        map_tools = {'travel_to_node', 'inspect_map', 'close_map', 'inspect_deck', 'inspect_relics', 'inspect_potions', 'inspect_ui', 'open_pause_menu'}
+        map_tools = {'travel_to_node', 'inspect_map', 'close_map', 'inspect_deck', 'inspect_relics', 'inspect_relic_detail', 'inspect_potions', 'inspect_ui', 'open_pause_menu'}
         if result['scene'] != 'combat':
             map_tools |= {'inspect_targets', 'use_potion', 'discard_potion'}
         if (result['screen'] != {'status': 'covered', 'view': 'map'}
@@ -141,3 +143,16 @@ def observation_details(state):
     validate_compendium(state, result)
     return format_game_cards(validate_presentations(validate_ending(result)), shop_mode="face_full", deck_mode='face_full',
                              pile_mode='face_full', selection_mode='face_full', result_mode='face_full')
+
+
+def inspect_relic_detail(state, arguments):
+    if (arguments or {}).get('close'):
+        result = observation_details(state)
+        if 'relic_detail' in result:
+            raise ValueError('Relic detail is still open.')
+        return result
+    from sts2_mcp.output.relic_detail import relic_detail_page
+    page = relic_detail_page(state, full=True)
+    if not page:
+        raise ValueError('Missing relic detail.')
+    return {**scene_context(state), 'available_actions': state['available_actions'], **page}

@@ -43,14 +43,15 @@ def share_potion_tips(slots):
 
 def assemble_details(details, *, operation=None):
     result = deepcopy(details)
-    if operation == 'inspect_compendium':
+    if operation == 'inspect_compendium' and 'potions' in result:
         result['potions'], result['hover_tips'] = share_indexed_tips(result['potions'], 'ids')
     if "hand" in result and result["hand"] is not None:
         result["hand"], result["hover_tips"] = share_hand_tips(result["hand"])
     if "potion_slots" in result and result["potion_slots"] is not None:
         result["potion_slots"], result["hover_tips"] = share_potion_tips(result["potion_slots"])
     if "relics" in result and result["relics"] is not None:
-        result["relics"], result["hover_tips"] = share_indexed_tips(result["relics"], "relic_indices")
+        result["relics"], result["hover_tips"] = share_indexed_tips(
+            result["relics"], "ids" if operation == "inspect_compendium" else "relic_indices")
     if "deck" in result and operation in (None, 'inspect_deck'):
         result["deck"], result["hover_tips"] = share_hand_tips(result["deck"])
     if "pile" in result and result.get("cards") is not None and operation in (None, 'inspect_pile'):
@@ -59,7 +60,7 @@ def assemble_details(details, *, operation=None):
         result["selection"]["cards"], result["hover_tips"] = share_hand_tips(result["selection"]["cards"])
     notes = {}
     from sts2_mcp.output.presentation_status import PAGE_CONTEXTS
-    pending = [key for key in (*PAGE_CONTEXTS, 'card_detail', 'pause_menu', 'compendium', 'potion_lab', 'character_select', 'main_menu') if (result.get(key) or {}).get('status') == 'not_ready']
+    pending = [key for key in (*PAGE_CONTEXTS, 'card_detail', 'pause_menu', 'compendium', 'potion_lab', 'relic_collection', 'relic_detail', 'character_select', 'main_menu') if (result.get(key) or {}).get('status') == 'not_ready']
     if pending:
         notes['presentation'] = {'message': 'Page updating; displayed content and available actions may be incomplete. Read again after it settles.',
                                  'sources': pending}
@@ -87,7 +88,7 @@ def assemble_details(details, *, operation=None):
         notes["selection"] = 'Use set_selection_view(view="battlefield") (eye icon) to view combat.'
     elif selection_view == "battlefield":
         notes["selection"] = 'Selection pending; return with set_selection_view(view="selection") before choosing.'
-    elif selection_view == "covered" and result.get('screen', {}).get('view') not in {'card_detail', 'pause_menu', 'compendium', 'potion_lab', 'confirmation'}:
+    elif selection_view == "covered" and result.get('screen', {}).get('view') not in {'card_detail', 'pause_menu', 'compendium', 'potion_lab', 'relic_collection', 'relic_detail', 'confirmation'}:
         notes["selection"] = 'Selection pending; close this view to return.'
     elif selection_view == "unsupported":
         notes["selection"] = 'This selection requires manual input; automatic selection is unavailable.'

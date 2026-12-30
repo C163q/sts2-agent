@@ -77,6 +77,18 @@ async def verify(args):
                 assert len(rare['potions']) == counts['rare'] and all(p['category'] == 'rare' for p in rare['potions'])
                 directory_again = await call('compendium_option', {'option_id': 'back'})
                 assert directory_again['compendium'] == directory['compendium']
+                collection = await call('compendium_option', {'option_id': 'relic_collection'})
+                counts = collection['relic_collection']['categories']
+                assert set(counts) == {'starter', 'common', 'uncommon', 'rare', 'shop', 'ancient', 'event'}
+                last = sum(counts.values()) - 1
+                items = (await call('inspect_compendium', {'ids': [last]}))['relics']
+                assert len(items) == 1 and items[0]['category'] == 'event'
+                opened = await call('inspect_relic_detail', {'relic_id': last})
+                assert opened['relic_detail']['can_previous'] and not opened['relic_detail']['can_next']
+                await call('inspect_relic_detail', {'direction': 'previous'})
+                await call('inspect_relic_detail', {'close': True})
+                assert (await call('get_observation', {'preset': 'summary'}))['relic_collection'] == collection['relic_collection']
+                await call('compendium_option', {'option_id': 'back'})
                 back = await call('compendium_option', {'option_id': 'back'})
                 assert back['screen'] == paused['screen'] and back['available_actions'] == ['pause_menu_option'], back
             else:

@@ -59,7 +59,7 @@
 | `score_lines` | 当前可见计分行：`[{label, value}]` |
 | `badges` | 当前可见徽章名称与等级（`bronze`/`silver`/`gold`） |
 | `discoveries` | 本局发现计数（`cards`/`relics`/`potions`/`enemies`/`epochs`）；悬停列表沿用原生最多列 10 项后省略的截断 |
-| `cards` / `relics` / `potions` | 已揭示的解锁物品或历史页物品。`inspect_run_result` 的 `full`／`default` 提供解锁物品的正文和悬停解释。历史牌组的可点击条目以 `card:N` 打开[卡牌详情](inspections.md#卡牌详情inspect_card_detail) |
+| `cards` / `relics` / `potions` | 已揭示的解锁物品或历史页物品。`inspect_run_result` 的 `full`／`default` 提供解锁物品的正文和悬停解释。历史牌组的可点击条目以 `card:N` 打开[卡牌详情](inspections.md#卡牌详情inspect_card_detail)，历史遗物按下标打开[遗物详情](inspections.md#遗物详情窗口inspect_relic_detail) |
 | `options` | 当前可操作按钮或时间线章节条目：`[{id, text, enabled}]`，调用 `run_result_option` 时原样传 `id` |
 
 第三幕的 `Victory...?` 结局会先将玩家生命降到零。胜负以游戏显示的结算横幅为准。当前游戏禁用了结算页的 `View Run` 入口。

@@ -189,6 +189,9 @@ internal sealed class RunResultInspection
     public static IEnumerable<NDeckHistoryEntry> HistoryCards(Node root) => VisibleUi.Descendants<NDeckHistoryEntry>(root)
         .Where(entry => VisibleUi.Browsable(entry) && VisibleUi.Browsable(entry.GetNode<Label>("%Label")));
 
+    public static IEnumerable<NRelicBasicHolder> Relics(Node root) => VisibleUi.Descendants<NRelicBasicHolder>(root)
+        .Where(holder => VisibleUi.Browsable(holder) && VisibleUi.Browsable(holder.Relic.Icon));
+
     private static object[] HistoryCardFaces(Node root) => EnglishCardText.Read(() => HistoryCards(root).Select((entry, index) =>
     {
         var card = entry.Card;
@@ -270,8 +273,7 @@ internal sealed class RunResultInspection
                 text = ButtonText(option.button), enabled = ready && Clickable(option.button) }).ToArray() };
         result["cards"] = !exposed ? Array.Empty<object>() : context.Phase == "history"
             ? HistoryCardFaces(root) : Cards(root, hover, unavailable);
-        result["relics"] = exposed ? VisibleUi.Descendants<NRelicBasicHolder>(root)
-            .Where(holder => VisibleUi.Browsable(holder) && VisibleUi.Browsable(holder.Relic.Icon)).Select((holder, index) => {
+        result["relics"] = exposed ? Relics(root).Select((holder, index) => {
                 if (!full) return EnglishEventText.Read(() => (object)new { name = EnglishCardText.Plain(holder.Relic.Model.Title.GetFormattedText()) });
                 if (hover && HoverAccess.CanFocus(holder)) return (object)RelicInspection.Details(holder.Relic.Model, null);
                 unavailable.Add("run_result.relics." + index);
