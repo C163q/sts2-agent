@@ -1,7 +1,7 @@
 """Public options from the in-run pause menu."""
 from sts2_mcp.output.value_shapes import project
 
-OPTION_IDS = ('resume', 'abandon', 'save_and_quit')
+OPTION_IDS = ('resume', 'compendium', 'abandon', 'save_and_quit')
 OPTION_SCHEMA = {
     'type': 'object',
     'properties': {'option_id': {'type': 'string', 'enum': list(OPTION_IDS)}},

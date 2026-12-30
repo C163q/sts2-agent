@@ -33,6 +33,7 @@ internal sealed partial class GameAdapter
                     ? null : "interrupted";
             }
             if (!ReferenceEquals(NGame.Instance?.MainMenu, source.Menu)) return "interrupted";
+            if (id == CompendiumView.View) return CompendiumView.OpenBoundary();
             if (id == "timeline" && runResultInspection.Current is { FromMainMenu: true } timeline)
                 return runResultInspection.Ready(timeline) ? "action_completed" : null;
             if (id is "singleplayer" or "standard" && CharacterSelectView.Current is { } characters)

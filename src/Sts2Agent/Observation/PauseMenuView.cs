@@ -4,6 +4,7 @@ using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
 using MegaCrit.Sts2.Core.Nodes.Screens;
+using MegaCrit.Sts2.Core.Nodes.Screens.MainMenu;
 using MegaCrit.Sts2.Core.Nodes.Screens.PauseMenu;
 using MegaCrit.Sts2.Core.Runs;
 
@@ -12,7 +13,8 @@ namespace Sts2Agent;
 internal static class PauseMenuView
 {
     private static readonly (string Id, string Node, string Text)[] Options = [
-        ("resume", "Resume", "RESUME"), ("abandon", "GiveUp", "GIVE_UP"),
+        ("resume", "Resume", "RESUME"), (CompendiumView.View, "Compendium", "COMPENDIUM"),
+        ("abandon", "GiveUp", "GIVE_UP"),
         ("save_and_quit", "SaveAndQuit", "SAVE_AND_QUIT")
     ];
 
@@ -21,8 +23,9 @@ internal static class PauseMenuView
             && stack.Type == CapstoneSubmenuType.PauseMenu && GodotObject.IsInstanceValid(stack) ? stack : null;
 
     public static bool IsOpen => Stack != null;
-    public static NPauseMenu? Current => RunContext.Singleplayer && !RunManager.Instance.IsGameOver
-        && Stack?.Stack.Peek() is NPauseMenu menu && menu.IsNodeReady()
+    public static NSubmenu? CurrentPage => RunContext.Singleplayer && !RunManager.Instance.IsGameOver
+        ? Stack?.Stack.Peek() : null;
+    public static NPauseMenu? Current => CurrentPage is NPauseMenu menu && menu.IsNodeReady()
         && !menu.IsQueuedForDeletion() && menu.IsVisibleInTree() ? menu : null;
 
     public static string? OpenUnavailableReason()
@@ -50,8 +53,10 @@ internal static class PauseMenuView
         && !RewardInspection.Animating(NRun.Instance.GlobalUi.TopBar, "_hideTween")
         && VisibleUi.Shown(menu);
 
-    public static bool CanChoose(NPauseMenu menu) => Ready(menu)
-        && Options.Any(option => Clickable(Button(menu, option.Node)));
+    private static bool Displayed(NPauseMenuButton button) =>
+        VisibleUi.OnScreen(button) && VisibleUi.Text(button, "Label") is { Length: > 0 };
+
+    public static bool CanChoose(NPauseMenu menu) => Options.Any(option => InteractiveButton(menu, option.Id) != null);
 
     public static bool ValidOption(string? id) => Options.Any(option => option.Id == id);
 
@@ -59,7 +64,7 @@ internal static class PauseMenuView
     {
         if (!Ready(menu)) return null;
         var button = Button(menu, Options.Single(option => option.Id == id).Node);
-        return Clickable(button) ? button : null;
+        return Displayed(button) && Clickable(button) ? button : null;
     }
 
     public static object? Read() => Current is { } menu && NModalContainer.Instance?.OpenModal == null
@@ -67,7 +72,7 @@ internal static class PauseMenuView
         {
             bool ready = Ready(menu);
             var options = Options
-                .Where(option => ready && VisibleUi.Text(Button(menu, option.Node), "Label") is { Length: > 0 })
+                .Where(option => ready && Displayed(Button(menu, option.Node)))
                 .Select(option => new
                 {
                     id = option.Id,

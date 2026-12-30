@@ -3,7 +3,7 @@ from sts2_mcp.output.contracts.endings import OPTION
 from sts2_mcp.output.value_shapes import project
 
 VIEW_OPTIONS = {
-    'main_menu': ('continue', 'singleplayer', 'timeline'),
+    'main_menu': ('continue', 'singleplayer', 'timeline', 'compendium'),
     'singleplayer': ('standard', 'back'),
 }
 OPTION_SCHEMA = {

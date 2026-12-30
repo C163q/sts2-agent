@@ -9,10 +9,23 @@
 | `main_menu` | `singleplayer` | 打开单人模式菜单。首次游玩的档案直接进入选角页；待揭晓的章节可能使入口暂时禁用 |
 | `main_menu` | `continue` | 有单人存档时取代单人模式入口，读取该存档并等待进入游戏画面 |
 | `main_menu` | `timeline` | 打开[时间线](run-ending.md#时间线) |
+| `main_menu` | `compendium` | 打开[百科大全](#百科大全) |
 | `singleplayer` | `standard` | 进入标准模式的选角页 |
 | `singleplayer` | `back` | 返回主菜单 |
 
 菜单的 `status` 为 `not_ready` 时，等过渡结束再读取观察。为 `covered` 时，先手动关闭遮挡菜单的界面。选角页也使用这两个状态。
+
+## 百科大全
+
+从主菜单调用 `main_menu_option`，从[暂停菜单](run-ending.md#暂停菜单)调用 `pause_menu_option`，两处都传 `{"option_id":"compendium"}`。先检查对应菜单的 `options`。游戏隐藏入口时列表中没有这一项，入口可见但暂时禁用时为 `enabled: false`。
+
+进入目录后，`screen.view` 为 `compendium`。局内的 `scene` 仍为原房间，`screen.status` 为 `covered`。从进入时的回执或 `get_observation` 读取 `compendium`。
+
+| 字段 | 内容 |
+| --- | --- |
+| `status` | 目录的显示状态，含义与主菜单相同 |
+| `sections` | 画面上的栏目，含 `id`、英文标题 `text`、原生按钮状态 `enabled` 和可见的 `description`。怪物图鉴和历史记录随档案进度显示 |
+| `options` | Agent 可操作的按钮。目前支持 `compendium_option({"option_id":"back"})`，返回打开目录的菜单 |
 
 ## 角色选择
 
@@ -36,6 +49,7 @@
 ## 验证入口
 
 - 主菜单的观察与动作共用 [MainMenuView.cs](../../src/Sts2Agent/Observation/MainMenuView.cs) 的按钮判定，动作入口见 [GameAdapter.MainMenu.cs](../../src/Sts2Agent/Adapter/GameAdapter.MainMenu.cs)。
+- 百科目录的显示与返回见 [CompendiumView.cs](../../src/Sts2Agent/Observation/CompendiumView.cs) 和 [GameAdapter.Compendium.cs](../../src/Sts2Agent/Adapter/GameAdapter.Compendium.cs)。验证时分别使用无胜负记录、必须先揭晓时间线和已有进度的档案，核对隐藏、禁用及两个入口的返回路径。
 - 选角的观察与动作共用 [CharacterSelectView.cs](../../src/Sts2Agent/Observation/CharacterSelectView.cs) 的控件判定，动作入口见 [GameAdapter.CharacterSelect.cs](../../src/Sts2Agent/Adapter/GameAdapter.CharacterSelect.cs)。
-- MCP 输出与许可测试见 [test_main_menu.py](../../tests/python/test_main_menu.py) 和 [test_character_select.py](../../tests/python/test_character_select.py)。
+- MCP 输出与许可测试见 [test_main_menu.py](../../tests/python/test_main_menu.py)、[test_compendium.py](../../tests/python/test_compendium.py) 和 [test_character_select.py](../../tests/python/test_character_select.py)。
 - 在[隔离实例](roundtrip.md#启动与验证)中，用新档案验证直接选角和首次教程弹窗。用有进度的档案验证标准模式入口、随机角色、进阶上下限和时间线解锁。分别用仅含单人和仅含多人存档的档案核对继续按钮。

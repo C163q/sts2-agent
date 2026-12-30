@@ -32,14 +32,15 @@ internal static class MainMenuView
         }
     }
 
-    public static bool ValidOption(string id) => id is "singleplayer" or "continue" or "timeline" or "standard" or "back";
+    public static bool ValidOption(string id) => id is "singleplayer" or "continue" or "timeline" or CompendiumView.View or "standard" or "back";
 
     private static IEnumerable<(string id, NButton button, string? textKey)> Buttons(Page page)
     {
         (string id, string path, string? textKey)[] entries = page.View == RootView
             ? [("continue", "MainMenuTextButtons/ContinueButton", "CONTINUE"),
                 ("singleplayer", "MainMenuTextButtons/SingleplayerButton", "SINGLE_PLAYER"),
-                ("timeline", "MainMenuTextButtons/TimelineButton", "TIMELINE")]
+                ("timeline", "MainMenuTextButtons/TimelineButton", "TIMELINE"),
+                (CompendiumView.View, "MainMenuTextButtons/CompendiumButton", "COMPENDIUM")]
             : [("standard", "StandardButton", "STANDARD.title"), ("back", "BackButton", null)];
         foreach (var (id, path, textKey) in entries)
         {

@@ -35,6 +35,7 @@ from sts2_mcp.output.event_presets import EVENT_SCHEMA
 from sts2_mcp.output.confirmation_details import CONFIRMATION_SCHEMA
 from sts2_mcp.output.divination_details import TOOL_SCHEMA, DIVINE_SCHEMA
 
+from sts2_mcp.output.compendium import OPTION_SCHEMA as COMPENDIUM_SCHEMA
 from sts2_mcp.output.main_menu import OPTION_SCHEMA as MAIN_MENU_SCHEMA
 from sts2_mcp.output.character_select import CHARACTER_SCHEMA, ASCENSION_SCHEMA, OPTION_SCHEMA as CHARACTER_SELECT_OPTION_SCHEMA
 from sts2_mcp.output.pause_menu import OPTION_SCHEMA as PAUSE_MENU_OPTION_SCHEMA
@@ -155,8 +156,20 @@ SPECS = (
     ToolSpec(
         name='main_menu_option',
         schema=MAIN_MENU_SCHEMA,
-        description="Continue a solo save or navigate the title menu, Singleplayer, Standard and Timeline.",
+        description="Continue a solo save or navigate the title menu, Singleplayer, Standard, Timeline and Compendium.",
         annotations=action,
+        category='action',
+        effect='action',
+        requires_permission=True,
+        returns_transition=True,
+        records_events=False,
+        reader='transition_details:end_turn_details',
+        unsubmitted_rejection_unchanged=True),
+    ToolSpec(
+        name='compendium_option',
+        schema=COMPENDIUM_SCHEMA,
+        description="Return from the Compendium directory to the title or pause menu.",
+        annotations=view,
         category='action',
         effect='action',
         requires_permission=True,
@@ -216,7 +229,7 @@ SPECS = (
     ToolSpec(
         name='pause_menu_option',
         schema=PAUSE_MENU_OPTION_SCHEMA,
-        description="Resume, open the abandon confirmation, or save and quit to the title menu.",
+        description="Resume, open the Compendium or abandon confirmation, or save and quit.",
         annotations=action,
         category='action',
         effect='action',

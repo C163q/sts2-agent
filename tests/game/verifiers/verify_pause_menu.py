@@ -58,9 +58,19 @@ async def verify(args):
 
             paused = await call('get_observation')
             assert paused['scene'] == initial['scene'] and paused['screen'] == {'status': 'covered', 'view': 'pause_menu'}, paused
-            assert {o['id'] for o in paused['pause_menu']['options'] if o['enabled']} == {
-                'resume', 'abandon', 'save_and_quit'}, paused
+            enabled = {o['id'] for o in paused['pause_menu']['options'] if o['enabled']}
+            assert enabled - {'compendium'} == {'resume', 'abandon', 'save_and_quit'}, paused
             assert not {'player', 'enemies', 'top_bar', 'buttons', 'map'} & paused.keys(), paused
+            if 'compendium' in enabled:
+                directory = await choose('compendium')
+                assert directory['screen'] == {'status': 'covered', 'view': 'compendium'}, directory
+                assert directory['scene'] == initial['scene'] and directory['available_actions'] == ['compendium_option']
+                assert {'card_library', 'relic_collection', 'potion_lab', 'statistics'} <= {
+                    section['id'] for section in directory['compendium']['sections']}, directory
+                back = await call('compendium_option', {'option_id': 'back'})
+                assert back['screen'] == paused['screen'] and back['available_actions'] == ['pause_menu_option'], back
+            else:
+                await call('pause_menu_option', {'option_id': 'compendium'}, error='illegal_action')
             if initial['scene'] == 'combat':
                 await call('end_turn', error='illegal_action')
             receipt = await choose('resume')

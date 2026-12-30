@@ -18,7 +18,7 @@ internal sealed partial class GameAdapter
             || args.EnumerateObject().Count() != 1 || !args.TryGetProperty("option_id", out var value)
             || value.ValueKind != JsonValueKind.String || !PauseMenuView.ValidOption(option = value.GetString())))
             return FileMailbox.RejectedBeforeSubmission(request.Id, "invalid_request",
-                "Expected resume, abandon or save_and_quit.");
+                "Invalid pause menu option_id.");
         if (request.ExpectedState != before.GetProperty("snapshot_id").GetString())
             return FileMailbox.Error(request.Id, "stale_state", "Read the current screen before using the pause menu.");
 
@@ -56,6 +56,7 @@ internal sealed partial class GameAdapter
                 if (openedMenu == null || !ReferenceEquals(PauseMenuView.Current, openedMenu)) return "interrupted";
                 return PauseMenuView.Ready(openedMenu) ? "action_completed" : null;
             }
+            if (option == CompendiumView.View) return CompendiumView.OpenBoundary();
             if (option == "abandon") return "interrupted";
             if (option == "resume" && !PauseMenuView.IsOpen && !RunUi.Transitioning()
                 && NRun.Instance?.GlobalUi is { } global

@@ -19,6 +19,7 @@ ADDED_TOOL_ARGUMENTS = {'play_cards': {'cards': [{'card_id': 7, 'target_id': 3}]
                        'run_sequence': {'calls': [{'name': 'end_turn'}]},
                        'open_pause_menu': {'preset': 'full'},
                        'pause_menu_option': {'option_id': 'resume', 'preset': 'full'},
+                       'compendium_option': {'option_id': 'back', 'preset': 'full'},
                        'main_menu_option': {'option_id': 'singleplayer', 'preset': 'full'},
                        'select_character': {'character_id': 'ironclad', 'preset': 'full'},
                        'adjust_ascension': {'direction': 'increase', 'preset': 'full'},
@@ -124,7 +125,7 @@ class ToolContractTests(unittest.IsolatedAsyncioTestCase):
                 # New tools have independent contracts; the pre-refactor fixtures stay frozen.
                 module = {
                     'open_pause_menu': 'pause_menu', 'pause_menu_option': 'pause_menu',
-                    'main_menu_option': 'main_menu',
+                    'main_menu_option': 'main_menu', 'compendium_option': 'compendium',
                     'select_character': 'character_select', 'adjust_ascension': 'character_select',
                     'character_select_option': 'character_select',
                 }.get(tool.name, tool.name)

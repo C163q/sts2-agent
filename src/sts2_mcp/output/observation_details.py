@@ -137,5 +137,7 @@ def observation_details(state):
                 require_complete=state.get('schema_version', 0) >= 47), card_mode='face_full')
     from sts2_mcp.output.main_menu import validate_main_menu
     validate_main_menu(state, result)
+    from sts2_mcp.output.compendium import validate_compendium
+    validate_compendium(state, result)
     return format_game_cards(validate_presentations(validate_ending(result)), shop_mode="face_full", deck_mode='face_full',
                              pile_mode='face_full', selection_mode='face_full', result_mode='face_full')

@@ -7,8 +7,9 @@ def action_result(payload):
         return payload
     result = observation_preset(payload, 'actions_only')
     result['transition'] = payload['transition']
-    if 'main_menu' in payload:
-        result['main_menu'] = payload['main_menu']
+    for key in ('main_menu', 'compendium'):
+        if key in payload:
+            result[key] = payload[key]
     if (page := payload.get('character_select')) is not None:
         result['character_select'] = {key: page[key] for key in ('status', 'selected_id', 'ascension', 'options')}
     for key in ('purchase_result', 'reward_result', 'card_plays', 'potion_discard'):

@@ -9,6 +9,7 @@
 | `option_id` | 行为 |
 | --- | --- |
 | `resume` | 点击「继续」，关闭菜单并恢复游玩 |
+| `compendium` | 打开[百科大全](character-selection.md#百科大全)，返回时仍处于暂停状态 |
 | `abandon` | 点击「放弃」，打开确认框，停止原因为 `choice_required` |
 | `save_and_quit` | 点击「保存并退出」，返回主菜单。稍后可从[继续游戏](character-selection.md#主菜单与单人模式)读取单人存档 |
 
