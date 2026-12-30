@@ -23,6 +23,7 @@ using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.Nodes.Screens;
 using MegaCrit.Sts2.Core.Nodes.Screens.Capstones;
 using MegaCrit.Sts2.Core.Nodes.Screens.CardLibrary;
+using MegaCrit.Sts2.Core.Nodes.Screens.RunHistoryScreen;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.Saves;
@@ -89,10 +90,20 @@ internal sealed partial class GameAdapter
                     publicMessage: true);
             return Success(request, after);
         }
-        if (request.Operation == "inspect_card_detail" && (CardDetailView.IsOpen || CompendiumView.Current is NCardLibrary))
+        if (request.Operation == "inspect_card_detail" && (CardDetailView.IsOpen || CompendiumView.Current is NCardLibrary or NRunHistory))
             return await InspectCardDetail(request, beforeState);
         if (CardDetailView.IsOpen)
             return FileMailbox.RejectedBeforeSubmission(request.Id, "illegal_action", "Close the card detail first.");
+        if (request.Operation == "inspect_run_result" && CompendiumView.Current is NRunHistory history)
+        {
+            if (!RunHistoryView.Readable(history))
+                return ResponseBuilder.Error(request.Id, "illegal_action", "No readable run is displayed on this page.",
+                    publicMessage: true, uiUnchanged: true);
+            return InspectionSuccess(request, beforeState, new
+            {
+                run_history = RunHistoryView.Read(history, "visible", beforeState.GetProperty(RunHistoryView.View).GetProperty("options"), full: true)
+            });
+        }
         if (request.Operation == CardLibraryView.Inspect)
             return await InspectCardLibrary(request, beforeState);
         if (request.Operation == CompendiumView.Inspect)

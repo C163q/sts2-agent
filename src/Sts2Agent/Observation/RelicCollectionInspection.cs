@@ -59,7 +59,7 @@ internal static class RelicCollectionInspection
         && Groups.All(name => VisibleUi.Shown(page.GetNode<NRelicCollectionCategory>("%" + name)))
         && VisibleUi.OnScreen(page.GetNode<Control>("%ScreenContents"));
 
-    public static bool CanInspect(NRelicCollection page) => Entries(page).Any(entry => RelicDetailView.Clickable(entry.Button));
+    public static bool CanInspect(NRelicCollection page) => Entries(page).Any(entry => ScrollableButton.Clickable(entry.Button));
 
     public static NRelicCollectionEntry? Button(NRelicCollection page, int id) =>
         Entries(page).ElementAtOrDefault(id)?.Button;

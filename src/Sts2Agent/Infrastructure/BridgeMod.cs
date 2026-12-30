@@ -26,6 +26,7 @@ public static class BridgeMod
         EnglishCardText.Initialize();
         EnglishEventText.Initialize();
         EnglishRunResultText.Initialize();
+        RunHistoryView.Initialize();
         TurnCapture.Initialize();
         CardPlayFailureCapture.Initialize();
         HealthBarPreview.Initialize();

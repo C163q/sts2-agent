@@ -117,7 +117,7 @@ SPECS = (
     ToolSpec(
         name='inspect_run_result',
         schema=RESULT_INSPECTION_SCHEMA,
-        description="Read the current run result, Timeline chapter or unlock details.",
+        description="Read a run result, Timeline unlocks or Run History including floor tooltips.",
         annotations=read_only,
         category='inspection',
         effect='read',
@@ -170,7 +170,7 @@ SPECS = (
     ToolSpec(
         name='compendium_option',
         schema=COMPENDIUM_SCHEMA,
-        description="Open a Compendium section, go back, or select a Bestiary entry, mode or stats filter.",
+        description="Navigate the Compendium, Bestiary or Run History.",
         annotations=view,
         category='action',
         effect='action',

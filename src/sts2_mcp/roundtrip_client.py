@@ -90,6 +90,8 @@ def main():
     direction.add_argument("--ascending", dest="descending", action="store_const", const=False)
     parser.add_argument("--expected-state")
     parser.add_argument("--card-id", help="卡牌 ID，详情工具也接受 deck:N 或 card:N")
+    parser.add_argument("--floors", type=int, nargs="*", help="历史记录中要查看的楼层")
+    parser.add_argument("--player-index", type=int, help="历史记录中的玩家头像下标")
     parser.add_argument("--entry-id", type=int, help="怪物图鉴的条目 ID")
     parser.add_argument("--relic-id", type=int, help="遗物收集页的条目 ID")
     parser.add_argument("--relic-index", type=int, help="遗物栏或历史页遗物的下标")
@@ -113,7 +115,7 @@ def main():
     parser.add_argument("--y", type=int)
     parser.add_argument("--raw", action="store_true", help="输出保留状态令牌等控制信息的原始响应")
     args = parser.parse_args()
-    detail = args.operation in {'inspect_card_detail', 'inspect_relic_detail'}
+    detail = args.operation in {'inspect_card_detail', 'inspect_relic_detail', 'inspect_run_result'}
     if args.operation != 'inspect_relic_detail' and any(v is not None for v in (args.relic_id, args.relic_index, args.close)):
         parser.error('--relic-id, --relic-index and --close require inspect_relic_detail.')
     if args.card_id is not None and not (args.operation == 'inspect_card_detail' and args.card_id.startswith(('deck:', 'card:'))):
@@ -130,9 +132,13 @@ def main():
         parser.error('--character-id requires select_character or compendium_option.')
     if args.entry_id is not None and args.operation != 'compendium_option':
         parser.error('--entry-id requires compendium_option.')
+    if args.player_index is not None and args.operation != 'compendium_option':
+        parser.error('--player-index requires compendium_option.')
+    if args.floors is not None and args.operation != 'inspect_run_result':
+        parser.error('--floors requires inspect_run_result.')
     request_sent = False
     try:
-        arguments = {key: getattr(args, key) for key in ("pile", "view_upgrades", "sort_by", "descending", "card_id", "potion_slot", "target_id", "option_id", "view", "reward_id", "open_only", "item_id", "tool", "x", "y", "option", "node_id", "character_id", "entry_id", "relic_id", "relic_index", "close")
+        arguments = {key: getattr(args, key) for key in ("pile", "view_upgrades", "sort_by", "descending", "card_id", "potion_slot", "target_id", "option_id", "view", "reward_id", "open_only", "item_id", "tool", "x", "y", "option", "node_id", "character_id", "entry_id", "floors", "player_index", "relic_id", "relic_index", "close")
                      if getattr(args, key) is not None}
         if args.operation in {'choose_ancient_option', 'choose_event_option'} and args.option_id is not None:
             arguments['option_id'] = int(args.option_id)
@@ -161,7 +167,7 @@ def main():
         combatants = args.operation == 'inspect_combatants'
         potions = args.operation == 'inspect_potions'
         if args.preset is not None and not (browsing or closing or combatants or potions or batch or detail):
-            raise ValueError('--preset is supported for inspect_card_library, inspect_deck, inspect_pile, inspect_card_detail, inspect_relic_detail, close_card_view, inspect_combatants, inspect_potions and play_cards.')
+            raise ValueError('--preset is supported for inspect_run_result, inspect_card_library, inspect_deck, inspect_pile, inspect_card_detail, inspect_relic_detail, close_card_view, inspect_combatants, inspect_potions and play_cards.')
         if args.card_ids is not None:
             if not browsing:
                 raise ValueError('--card-ids is supported for inspect_card_library, inspect_deck and inspect_pile.')
@@ -184,7 +190,8 @@ def main():
             settings = normalized.output_arguments
             arguments = normalized.native_arguments
         if browsing or closing or batch or detail:
-            normalized = normalize_request(NATIVE_TOOLS[args.operation], {**arguments, 'preset': args.preset or 'default'})
+            default = 'full' if args.operation == 'inspect_run_result' else 'default'
+            normalized = normalize_request(NATIVE_TOOLS[args.operation], {**arguments, 'preset': args.preset or default})
             arguments = normalized.native_arguments
         request_sent = True
         request_options = {'response_options': {'include_divination_image': False}} if closing and not args.raw else {}
@@ -206,7 +213,7 @@ def main():
                 decode_success(args.operation, result['state'], arguments, include_observation=True)
                 if result['ok'] else player_result(result, operation=args.operation, arguments=arguments))
     except (OSError, RuntimeError, ValueError, KeyError, TypeError) as error:
-        local_argument_error = (args.operation in {'inspect_card_library', 'inspect_deck', 'inspect_pile', 'inspect_card_detail', 'inspect_relic_detail', 'close_card_view', 'inspect_combatants', 'inspect_potions', 'play_cards'} or args.cards is not None) and not request_sent and isinstance(error, ValueError)
+        local_argument_error = (args.operation in {'inspect_run_result', 'inspect_card_library', 'inspect_deck', 'inspect_pile', 'inspect_card_detail', 'inspect_relic_detail', 'close_card_view', 'inspect_combatants', 'inspect_potions', 'play_cards'} or args.cards is not None) and not request_sent and isinstance(error, ValueError)
         code = 'invalid_request' if local_argument_error else 'timeout' if isinstance(error, TimeoutError) else 'transport_error'
         result = {"ok": False, "error": {"code": code, "message": str(error)}}
         if local_argument_error: result['error']['public_message'] = str(error)

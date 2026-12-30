@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using Godot;
 using HarmonyLib;
+using MegaCrit.Sts2.Core.Entities.Potions;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
@@ -247,6 +248,16 @@ internal static class EnglishEventText
                 result[key] = new StringVar(variable.Name, Render(source));
             else if (value is string && literals?.GetValueOrDefault(key) is { } literalSource)
                 result[key] = Render(literalSource);
+        // The Future of Potions stores the translated rarity as a literal in run history.
+        if (text.LocTable == "events" && text.LocEntryKey == "THE_FUTURE_OF_POTIONS.pages.INITIAL.options.POTION.title"
+            && result.GetValueOrDefault("Rarity") is string displayed)
+        {
+            foreach (var rarity in Enum.GetValues<PotionRarity>().Where(value => value != PotionRarity.None))
+            {
+                var name = rarity.ToLocString();
+                if (EnglishCardText.LocalizedText(name) == displayed) result["Rarity"] = name.GetFormattedText();
+            }
+        }
         return result;
     }
 

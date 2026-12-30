@@ -8,10 +8,11 @@ from sts2_mcp.output.value_shapes import NUMBER, TEXT, TIP, project
 
 
 COLLECTIONS = {'potion_lab': 'potions', 'relic_collection': 'relics', 'bestiary': 'entries'}
-SECTIONS = ('card_library', *COLLECTIONS, 'statistics')
+SECTIONS = ('card_library', *COLLECTIONS, 'statistics', 'run_history')
 PAGES = ('compendium', *SECTIONS)
 CONTROLS = {
-    'option_id': {'type': 'string', 'enum': [*SECTIONS, 'view_actions', 'view_stats', 'back']},
+    'option_id': {'type': 'string', 'enum': [*SECTIONS, 'view_actions', 'view_stats', 'older', 'newer', 'back']},
+    'player_index': {'type': 'integer', 'minimum': 0, 'maximum': 2147483647, 'description': 'Run History portrait index.'},
     'entry_id': {'type': 'integer', 'minimum': 0, 'maximum': 2147483647, 'description': 'Enabled Bestiary entry ID.'},
     'character_id': {'type': 'string', 'minLength': 1, 'description': 'Bestiary stats filter ID, including all.'},
 }
@@ -33,7 +34,7 @@ INSPECT_SCHEMA = {
                 'description': 'Page-wide IDs, intersected with categories.'},
     },
 }
-SECTION_IDS = {*SECTIONS, 'run_history'}
+SECTION_IDS = set(SECTIONS)
 SECTION = {**OPTION, 'description': TEXT}
 PAGE = {'status': str, 'options': [OPTION]}
 CATEGORIES = {
@@ -148,6 +149,10 @@ def validate_compendium(state, observation):
             expected.update(expected_actions(page, actions, options))
         elif ('cards' in value or PANEL.keys() & value.keys()):
             raise ValueError('Concealed Card Library.')
+    elif view == 'run_history':
+        from sts2_mcp.output.run_history import read_panel as read_history
+        allowed.update(('older', 'newer'))
+        expected.update(read_history(value, page, visible))
     elif view == 'statistics':
         _statistics(value, page, visible)
         if visible and 'inspect_ui' in actions:
@@ -171,6 +176,10 @@ def validate_compendium(state, observation):
 
 def collection_summary(payload, result):
     view = payload['screen'].get('view')
+    if view == 'run_history' and view in payload:
+        from sts2_mcp.output.run_history import summary
+        result[view] = summary(payload[view])
+        return
     if view == 'card_library' and view in payload:
         result[view] = {k: v for k, v in payload[view].items() if k != 'cards'}
         return

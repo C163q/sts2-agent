@@ -114,6 +114,22 @@
 
 用 [`inspect_ui`](inspections.md#界面悬停帮助inspect_ui) 查看总体游玩时间和进阶的悬停说明，用 `compendium_option({"option_id":"back"})` 返回目录。
 
+### 历史记录
+
+从百科目录调用 `compendium_option({"option_id":"run_history"})`，游戏打开最近一局。目录中有历史记录入口时才可进入。后续操作仍用 `compendium_option`。
+
+| 参数 | 操作 |
+| --- | --- |
+| `{"option_id":"older"}`、`{"option_id":"newer"}` | 依次对应左、右箭头。当前可用方向见 `run_history.options` |
+| `{"player_index":1}` | 在多人记录中切换到第二个头像。使用 `players` 中已启用的 `index`，`selected` 标出当前玩家 |
+| `{"option_id":"back"}` | 返回百科目录 |
+
+进入、翻页和切换玩家的回执与 `get_observation({"preset":"summary"})` 都在 `run_history` 中给出对局摘要、牌组张数、遗物数量和各幕楼层号。结局文字的绿色和红色分别对应 `outcome` 的 `run_won` 和 `run_lost`。游戏显示记录读取失败时，返回 `out_of_date: true` 和导航按钮。
+
+`get_observation()` 还列出路线图标、徽章、药水槽、遗物和牌组。相同卡牌按原生列表合并，`count` 为该行张数。点击牌组或遗物可打开[卡牌详情](inspections.md#卡牌详情inspect_card_detail)或[遗物详情](inspections.md#遗物详情窗口inspect_relic_detail)，关闭后回到当前记录。
+
+`inspect_run_result()` 提供选中玩家的楼层详情和物品说明。卡牌与遗物的 `obtained_on` 列出悬停时高亮的楼层。按[公共筛选规则](mcp.md#公共筛选参数与部分缺失)传入 `floors` 可缩小路线范围，例如 `inspect_run_result({"floors":[1,8]})`。楼层号从 1 开始，跨幕连续。每层的 `details` 包括房间、当时的生命和金币、行动记录、奖励与跳过项。`preset: "summary"` 在楼层详情中只保留房间和资源。
+
 ## 角色选择
 
 选角页的 `screen.view` 为 `character_select`。在 `get_observation` 的 `character_select` 中读取当前选择和可用控件。
@@ -141,6 +157,8 @@
 - 2026-12-30 核对正式版 v0.111.1（`cc1f9462`，Linux，RitsuLib 0.6.28）。游戏目录下 `data_sts2_linuxbsd_x86_64/sts2.dll` 的 `NRelicCollectionCategory.LoadRelics` 决定分组和排序，`NInspectRelicScreen.UpdateRelicDisplay` 决定详情与占位内容。图鉴的条目、面板与筛选分别见同一程序集的 `NBestiary.CreateEntries`、`ToggleMode` 和 `DisplayCharacterData`。角色数据取自 `NGeneralStatsGrid.LoadStats` 和 `NCharacterStats.LoadStats` 填入的标签。
 - 同一版本中，`NCardLibrary.UpdateFilter` 和 `ShowCardDetail` 决定筛选与详情范围，`NCardLibraryGrid.GetCardVisibility` 决定占位，`NCardLibraryStats.UpdateStats` 显示胜场。[CardLibraryView.cs](../../src/Sts2Agent/Observation/CardLibraryView.cs) 读取整页，[CardLibraryControls.cs](../../src/Sts2Agent/Actions/CardLibraryControls.cs) 操作控件。输出测试见 [test_inspect_card_library.py](../../tests/python/test_inspect_card_library.py)。
 - 用已发现 `Stardust` 的储君档案验证 X 星费。`NCard.UpdateStarCostVisuals` 直接显示 `X`。总览中的卡牌没有持有者，调用 `CardModel.GetStarCostWithModifiers` 解析 X 星费会导致游戏崩溃。
+- [RunHistoryView.cs](../../src/Sts2Agent/Observation/RunHistoryView.cs) 读取历史页，楼层悬停使用原生 `NMapPointHistoryHoverTip`。测试见 [test_run_history.py](../../tests/python/test_run_history.py)。用有多局历史的档案运行 [暂停菜单验证](../../tests/game/verifiers/verify_pause_menu.py)，覆盖翻页、玩家切换和详情返回。
+- 2026-12-31 核对 Linux 和 Windows 正式版 v0.111.1（`cc1f9462`）及 RitsuLib 0.6.28。游戏程序集 `sts2.dll` 的 `NRunHistory.RefreshAndSelectRun` 在显示读取失败提示后可能重新抛出异常。创意工坊目录 `compat/0.111.0/STS2-RitsuLib.Runtime.dll` 中的 `NRunHistoryRefreshAndSelectRunSuppressRethrowPatch` 会抑制异常，留下空任务。`RunHistoryView.CompleteFailedLoad` 在提示已显示且返回任务为空时补上已完成的任务，避免 `TaskHelper.RunSafely` 等待空任务导致游戏崩溃。
 - 遗物分类与分组见 [RelicCollectionInspection.cs](../../src/Sts2Agent/Observation/RelicCollectionInspection.cs)，筛选与详情测试见 [test_inspect_relic_detail.py](../../tests/python/test_inspect_relic_detail.py)。
 - 怪物图鉴的条目与当前面板见 [BestiaryView.cs](../../src/Sts2Agent/Observation/BestiaryView.cs)，筛选、占位和面板切换测试见 [test_bestiary.py](../../tests/python/test_bestiary.py)。
 - 角色数据见 [StatisticsView.cs](../../src/Sts2Agent/Observation/StatisticsView.cs) 和 [test_statistics.py](../../tests/python/test_statistics.py)。用已有进度的档案运行 [verify_pause_menu.py](../../tests/game/verifiers/verify_pause_menu.py)，核对百科子页和返回路径。

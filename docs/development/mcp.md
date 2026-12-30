@@ -83,7 +83,7 @@ tool_timeout_sec = 60
 | 常规房间 | `inspect_rewards`、`claim_reward`、`proceed`、`inspect_rest_site`、`choose_rest_option`、`inspect_treasure`、`loot_treasure`、`open_shop`、`inspect_shop`、`buy_item`、`close_shop` | [常规房间](rooms.md)、[前进与跳过](#前进与跳过) |
 | 先古、事件与占卜 | `inspect_ancient`、`choose_ancient_option`、`advance_dialogue`、`inspect_event`、`choose_event_option`、`respond_to_confirmation`、`set_divination_tool`、`divine` | [先古、事件与占卜](events.md) |
 | 主菜单与单人模式 | `main_menu_option` | [主菜单与单人模式](character-selection.md#主菜单与单人模式) |
-| 百科大全 | `compendium_option`、`inspect_card_library`、`inspect_compendium` | [百科目录](character-selection.md#百科大全)、[卡牌总览](character-selection.md#卡牌总览)、[遗物收集](character-selection.md#遗物收集)、[药水研究所](character-selection.md#药水研究所)、[怪物图鉴](character-selection.md#怪物图鉴)、[角色数据](character-selection.md#角色数据) |
+| 百科大全 | `compendium_option`、`inspect_card_library`、`inspect_compendium`、`inspect_run_result` | [百科目录](character-selection.md#百科大全)、[卡牌总览](character-selection.md#卡牌总览)、[遗物收集](character-selection.md#遗物收集)、[药水研究所](character-selection.md#药水研究所)、[怪物图鉴](character-selection.md#怪物图鉴)、[角色数据](character-selection.md#角色数据)、[历史记录](character-selection.md#历史记录) |
 | 单人选角 | `select_character`、`adjust_ascension`、`character_select_option` | [单人角色选择](character-selection.md) |
 | 暂停菜单 | `open_pause_menu`、`pause_menu_option`、`respond_to_confirmation` | [暂停菜单](run-ending.md#暂停菜单) |
 | 终章、结算与时间线 | `advance_dialogue`、`proceed`、`inspect_run_result`、`run_result_option` | [终章与结算流程](run-ending.md#终章与结算流程)、[时间线](run-ending.md#时间线) |
@@ -172,6 +172,7 @@ tool_timeout_sec = 60
 | `relic_collection` | [遗物收集](character-selection.md#遗物收集)的分类、各类数量、先古之民分组标题和返回按钮 |
 | `bestiary` | [怪物图鉴](character-selection.md#怪物图鉴)的分组数量、选中条目、当前面板与可用控件 |
 | `card_library` | [卡牌总览](character-selection.md#卡牌总览)的可见卡池、当前筛选、排序、显示开关和结果数量 |
+| `run_history` | [历史记录](character-selection.md#历史记录)的选中玩家、对局摘要、分幕楼层号和翻页按钮 |
 | `statistics` | [角色数据](character-selection.md#角色数据)的总体统计和各角色战绩 |
 | `potion_lab` | 打开[药水研究所](character-selection.md#药水研究所)后的分类、各类数量和返回按钮 |
 | `character_select` | 动作结束时仍在选角页的[当前选择与控件状态](character-selection.md#角色选择) |

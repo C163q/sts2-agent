@@ -6,6 +6,9 @@ namespace Sts2Agent;
 
 internal static class ScrollableButton
 {
+    public static bool Clickable(NButton button) => button.IsEnabled && VisibleUi.Browsable(button)
+        && button.GetMouseFilterWithOverride() != Control.MouseFilterEnum.Ignore;
+
     public static async Task<bool> Reveal(NButton button, Func<Task> frame)
     {
         if (VisibleUi.OnScreen(button)) return true;

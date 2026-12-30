@@ -82,7 +82,7 @@ class CompendiumTests(unittest.IsolatedAsyncioTestCase):
             opened = await choose({'option_id': 'compendium'})
             self.assertEqual(opened['available_actions'], ['compendium_option'])
             self.assertNotIn('description', opened['compendium']['sections'][1])
-            refused = await tools.compendium_option({'option_id': 'run_history'})
+            refused = await tools.compendium_option({'option_id': 'leaderboard'})
             self.assertEqual(refused['error']['code'], 'invalid_request')
             closed = await tools.compendium_option({'option_id': 'back'})
             self.assertEqual(calls[-1], ('compendium_option', 'book'))

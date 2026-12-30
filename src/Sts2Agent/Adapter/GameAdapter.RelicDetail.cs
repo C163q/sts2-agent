@@ -4,6 +4,7 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
 using MegaCrit.Sts2.Core.Nodes.Relics;
 using MegaCrit.Sts2.Core.Nodes.Screens.RelicCollection;
+using MegaCrit.Sts2.Core.Nodes.Screens.RunHistoryScreen;
 using MegaCrit.Sts2.Core.Nodes.Screens.Shops;
 using MegaCrit.Sts2.Core.Runs;
 
@@ -16,14 +17,17 @@ internal sealed partial class GameAdapter
         if (!RunManager.Instance.IsSingleplayerOrFakeMultiplayer || CardDetailView.IsOpen || RelicDetailView.IsOpen)
             return false;
         if (ending?.Phase == "history")
-            return DetailHistory(ending) && RunResultInspection.Relics(ending.Root).Any(RelicDetailView.Clickable);
-        return RelicInspection.VisibleHolders()?.Any(RelicDetailView.Clickable) == true
+            return DetailHistory(ending) && RunResultInspection.Relics(ending.Root).Any(ScrollableButton.Clickable);
+        return RelicInspection.VisibleHolders()?.Any(ScrollableButton.Clickable) == true
             || ShopInspection.Current is { } shop && shop.Inventory.IsOpen && ShopInspection.Ready(shop)
                 && shop.Inventory.GetAllSlots().OfType<NMerchantRelic>().Any(DetailShopItem);
     }
 
     private NButton? RelicEntry(string key, int id)
     {
+        if (CompendiumView.Current is NRunHistory history)
+            return key == "relic_index" && RunHistoryView.Readable(history)
+                ? RunResultInspection.Relics(history).ElementAtOrDefault(id) : null;
         if (CompendiumView.Current is { } book)
             return key == "relic_id" && book is NRelicCollection page && CompendiumView.Status(page) == "visible"
                 ? RelicCollectionInspection.Button(page, id) : null;
@@ -45,9 +49,9 @@ internal sealed partial class GameAdapter
             slot.Call(NMerchantRelic.MethodName.OnPreview);
             return model;
         }
-        if (RelicEntry(key, id) is not { } button || !RelicDetailView.Clickable(button)) return null;
+        if (RelicEntry(key, id) is not { } button || !ScrollableButton.Clickable(button)) return null;
         interact();
-        if (!await ScrollableButton.Reveal(button, ObservationFrame) || !ReferenceEquals(RelicEntry(key, id), button) || !RelicDetailView.Clickable(button)) return null;
+        if (!await ScrollableButton.Reveal(button, ObservationFrame) || !ReferenceEquals(RelicEntry(key, id), button) || !ScrollableButton.Clickable(button)) return null;
         var expected = button switch
         {
             NRelicCollectionEntry entry => entry.relic,

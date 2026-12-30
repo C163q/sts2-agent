@@ -22,7 +22,7 @@
 | `get_observation` | 读取当前完整气泡或当前结算页的静态内容 | `preset` |
 | `advance_dialogue` | 推进建筑师对话一句（与先古之民共用） | `preset` |
 | `proceed` | 点击建筑师对话最后的前进按钮，进入胜利结算 | `preset` |
-| `inspect_run_result` | 读取当前结算页或时间线的详情 | `preset`（`default`/`full`/`summary`） |
+| `inspect_run_result` | 读取结算页、时间线或百科[历史记录](character-selection.md#历史记录)的详情 | `preset`（`default`/`full`/`summary`），历史记录可按 `floors` 筛选楼层 |
 | `run_result_option` | 点击 `run_result.options` 或 `timeline.options` 中启用的条目 | `option_id`（必填，字符串）、`preset` |
 
 1. 第三幕最终 Boss 奖励页调用 `proceed`，进入建筑师对话。对话期间仍可查看画面上可用的顶栏和战斗信息。

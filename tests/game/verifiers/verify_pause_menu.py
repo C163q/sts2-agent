@@ -48,6 +48,42 @@ async def check_library(call):
     return await call('compendium_option', {'option_id': 'back'})
 
 
+async def check_run_history(call):
+    opened = await call('compendium_option', {'option_id': 'run_history'})
+    assert opened['screen'] == {'status': 'covered', 'view': 'run_history'}
+    page = opened['run_history']
+    assert page == (await call('get_observation', {'preset': 'summary'}))['run_history']
+    if page.get('out_of_date'):
+        assert opened['available_actions'] == ['compendium_option']
+    else:
+        visible = (await call('get_observation'))['run_history']
+        assert page['card_count'] == sum(row['count'] for row in visible['cards'])
+        floors = [point for act in visible['acts'] for point in act['floors']]
+        assert all('details' not in point for point in floors)
+        if floors:
+            last = floors[-1]['floor']
+            query = await call('inspect_run_result', {'floors': [last]})
+            points = [p for act in query['run_history']['acts'] for p in act['floors']]
+            assert len(points) == 1 and points[0]['floor'] == last and points[0]['details']['room']
+        if 'inspect_card_detail' in opened['available_actions']:
+            card = next(row for row in reversed(visible['cards']) if row['enabled'])
+            detail = await call('inspect_card_detail', {'card_id': card['id']})
+            assert detail['card_detail']['card']['name'] == card['name']
+            assert (await call('close_card_view'))['screen'] == opened['screen']
+        if 'inspect_relic_detail' in opened['available_actions']:
+            index = next(i for i, item in enumerate(visible['relics']) if item['enabled'])
+            await call('inspect_relic_detail', {'relic_index': index})
+            assert (await call('inspect_relic_detail', {'close': True}))['screen'] == opened['screen']
+    if any(o['id'] == 'older' and o['enabled'] for o in page['options']):
+        previous = (await call('compendium_option', {'option_id': 'older'}))['run_history']
+        if len(previous.get('players', [])) > 1:
+            other = next(p for p in previous['players'] if not p['selected'] and p['enabled'])
+            switched = await call('compendium_option', {'player_index': other['index']})
+            assert switched['run_history']['players'][other['index']]['selected']
+        assert (await call('compendium_option', {'option_id': 'newer'}))['run_history'] == page
+    return await call('compendium_option', {'option_id': 'back'})
+
+
 async def verify(args):
     raw = Client(ipc_directory(), timeout=140)
     await asyncio.to_thread(ensure_run, raw)
@@ -103,6 +139,8 @@ async def verify(args):
                 assert directory['scene'] == initial['scene'] and directory['available_actions'] == ['compendium_option']
                 assert {'card_library', 'relic_collection', 'potion_lab', 'statistics'} <= {
                     section['id'] for section in directory['compendium']['sections']}, directory
+                if any(o['id'] == 'run_history' and o['enabled'] for o in directory['compendium']['options']):
+                    assert (await check_run_history(call))['compendium'] == directory['compendium']
                 assert (await check_library(call))['compendium'] == directory['compendium']
                 opened = await call('compendium_option', {'option_id': 'statistics'})
                 assert opened['screen'] == {'status': 'covered', 'view': 'statistics'}, opened

@@ -20,9 +20,6 @@ internal static class RelicDetailView
     public static NInspectRelicScreen? Current => OpenScreen is { } screen && !RunUi.Transitioning()
         && ActiveScreenContext.Instance.IsCurrent(screen) ? screen : null;
 
-    public static bool Clickable(NButton button) => button.IsEnabled && VisibleUi.Browsable(button)
-        && button.GetMouseFilterWithOverride() != Control.MouseFilterEnum.Ignore;
-
     public static IReadOnlyList<RelicModel> Relics(NInspectRelicScreen screen) =>
         (IReadOnlyList<RelicModel>)PrivateFields.Read(screen, "_relics")!;
     public static int Index(NInspectRelicScreen screen) => (int)PrivateFields.Read(screen, "_index")!;

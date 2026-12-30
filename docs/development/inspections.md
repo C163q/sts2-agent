@@ -127,7 +127,7 @@
 | --- | --- | --- |
 | 遗物收集 | `relic_id`，当前页条目的 `id` | 整个收集页，跨分类，含占位条目 |
 | 局内遗物栏 | `relic_index`，未筛选的 `inspect_relics` 列表下标 | 当前持有的遗物 |
-| 对局历史 | `relic_index`，`run_result.relics` 下标 | 该局历史中的遗物 |
+| 对局历史 | `relic_index`，百科[历史记录](character-selection.md#历史记录)用 `run_history.relics` 下标，结算页用 `run_result.relics` 下标 | 当前玩家的遗物 |
 | 商店 | `item_id`，商品的 `id` | 仅当前商品 |
 
 下标从 0 开始。每次传一个打开或控制参数，省略时读取当前窗口。`screen.view` 为 `relic_detail`，`get_observation` 和工具均返回 `relic_detail.relic`。已发现的遗物显示 `name`、`rarity`、`description` 和 `flavor`，工具另附 `hover_tips`。`summary` 只保留名称与稀有度。窗口显示占位时返回 `status`（`unknown` 或 `locked`），`default` 和 `full` 附通用说明。

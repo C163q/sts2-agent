@@ -17,7 +17,8 @@ OPTION_SCHEMA = {'type': 'object', 'properties': {'option_id': {
 INSPECTION_SCHEMA = {'type': 'object', 'properties': {'preset': {
     'type': 'string', 'enum': ['full', 'summary'], 'default': 'full',
     'description': 'summary keeps text, item names and hover titles.',
-}}, 'additionalProperties': False}
+}, 'floors': {'type': ['array', 'null'], 'items': {'type': 'integer', 'minimum': 1, 'maximum': 2147483647},
+              'description': 'Run History only. Filter floor tooltips by floor number.'}}, 'additionalProperties': False}
 
 
 def option_arguments(arguments):
@@ -137,8 +138,14 @@ def result_summary(value, *, card_mode='summary'):
     return result
 
 
-def result_preset(payload, preset):
-    if 'error' in payload or preset != 'summary': return payload
+def result_preset(payload, preset, floors=None):
+    if 'error' in payload: return payload
+    if 'run_history' in payload:
+        from sts2_mcp.output.run_history import inspection_preset
+        return inspection_preset(payload, preset, floors)
+    if floors:
+        payload = {**payload, 'errors': [{'code': 'unknown_floors', 'floors': list(dict.fromkeys(floors))}]}
+    if preset != 'summary': return payload
     from sts2_mcp.output.null_fields import apply_preset
     result = dict(payload)
     key = 'timeline' if 'timeline' in payload else 'run_result'
@@ -218,6 +225,9 @@ def inspect_result_details(state):
     from sts2_mcp.output.scene_context import scene_context
     context = scene_context(state)
     key = context['screen'].get('view')
+    if key == 'run_history':
+        from sts2_mcp.output.run_history import inspect_history
+        return inspect_history(state, context)
     scenes = {'run_result': 'run_result', 'timeline': 'main_menu'}
     if key not in scenes or context != {'scene': scenes[key], 'screen': {'status': 'visible', 'view': key}}:
         raise ValueError('Invalid run result inspection context.')

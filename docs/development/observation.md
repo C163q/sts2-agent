@@ -35,7 +35,7 @@
   - 只有当前房间本身就是原生地图入口（如换幕后尚未选择先古节点）时，`scene` 才是 `"map"`；
   - `unrecognized` 表示当前画面未匹配已支持场景，也可能正在加载过渡，需结合 `screen` 和 `available_actions` 判断。
 - **`screen.status`**：当前场景的可见状态，取值为 `visible`、`covered`、`hidden`、`not_ready` 或 `not_applicable`。
-- **`screen.view`**：仅在识别到覆盖页或专门视图时出现，取值为 `map`、`deck`、`draw_pile`、`discard_pile`、`exhaust_pile`、`card_detail`、`pause_menu`、`compendium`、`potion_lab`、`main_menu`、`singleplayer`、`character_select`、`timeline`、`divination`、`confirmation`、`epilogue`、`run_result`。
+- **`screen.view`** 标识当前覆盖页或专门视图。各页面的观察字段见[各场景主体与专门查看分工](#各场景主体与专门查看分工)。
 
 例如在事件房打开全牌组，无论调 `get_observation` 还是 `inspect_deck`，返回的上下文都是 `scene: "event"`、`screen: {"status": "covered", "view": "deck"}`。
 
@@ -88,6 +88,7 @@
 | `card_library` | 卡牌总览 | 当前条件、数量和完整牌面列表。`summary` 省略列表 | [卡牌总览](character-selection.md#卡牌总览) |
 | `relic_collection` | 遗物收集 | 分类、先古之民分组与遗物条目，`summary` 保留分类数量与分组标题 | [遗物收集](character-selection.md#遗物收集) |
 | `bestiary` | 怪物图鉴 | 侧栏条目、当前选择与行动或统计面板。`summary` 用分组数量和选中条目替代完整侧栏 | [怪物图鉴](character-selection.md#怪物图鉴) |
+| `run_history` | 历史记录 | 当前对局、玩家头像、选中玩家的物品与各幕路线 | [历史记录](character-selection.md#历史记录) |
 | `statistics` | 角色数据 | 总体统计和整页角色战绩 | [角色数据](character-selection.md#角色数据) |
 | `potion_lab` | 药水研究所 | 按分类排列的药水与占位，`summary` 只列分类和数量 | [药水研究所](character-selection.md#药水研究所) |
 | `character_select` | 标准模式选角 | 可见角色、当前选择、进阶控件和按钮 | [角色选择](character-selection.md#角色选择) |

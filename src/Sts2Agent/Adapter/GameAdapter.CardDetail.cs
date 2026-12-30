@@ -9,6 +9,7 @@ using MegaCrit.Sts2.Core.Nodes.Cards.Holders;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Nodes.Screens;
 using MegaCrit.Sts2.Core.Nodes.Screens.CardLibrary;
+using MegaCrit.Sts2.Core.Nodes.Screens.RunHistoryScreen;
 using MegaCrit.Sts2.Core.Nodes.Screens.Shops;
 using MegaCrit.Sts2.Core.Runs;
 
@@ -35,6 +36,9 @@ internal sealed partial class GameAdapter
     private bool CanOpenCardDetail(CardSelection? selection, RunResultInspection.Context? ending)
     {
         if (CardDetailView.IsOpen) return false;
+        if (CompendiumView.Current is NRunHistory history)
+            return RunHistoryView.Readable(history)
+                && RunResultInspection.HistoryCards(history).Any(ScrollableButton.Clickable);
         if (CompendiumView.Current is NCardLibrary library)
             return CompendiumView.Status(library) == "visible" && CardLibraryView.HasDetails(library);
         if (!RunManager.Instance.IsSingleplayerOrFakeMultiplayer) return false;
@@ -57,6 +61,20 @@ internal sealed partial class GameAdapter
             return await OpenGridDetail(libraryGrid, cards[index], index,
                 () => ReferenceEquals(CompendiumView.Current, library) && CompendiumView.Status(library) == "visible"
                     && libraryGrid.VisibleCards.SequenceEqual(cards), interact, holder => PressDetail(holder, alt: true));
+        }
+        if (CompendiumView.Current is NRunHistory history)
+        {
+            if (options.CardId?.StartsWith("card:", StringComparison.Ordinal) != true
+                || !int.TryParse(options.CardId.AsSpan(5), out int index)
+                || RunResultInspection.HistoryCards(history).ElementAtOrDefault(index) is not { } entry
+                || !ScrollableButton.Clickable(entry)) return null;
+            interact();
+            if (!await ScrollableButton.Reveal(entry, ObservationFrame) || !ReferenceEquals(CompendiumView.Current, history)
+                || !RunHistoryView.Readable(history)
+                || !ReferenceEquals(RunResultInspection.HistoryCards(history).ElementAtOrDefault(index), entry)
+                || !ScrollableButton.Clickable(entry)) return null;
+            entry.ForceClick();
+            return entry.Card;
         }
         if (options.ItemId is int itemId)
         {

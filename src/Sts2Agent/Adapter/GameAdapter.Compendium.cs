@@ -5,6 +5,7 @@ using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
 using MegaCrit.Sts2.Core.Nodes.Screens.Bestiary;
 using MegaCrit.Sts2.Core.Nodes.Screens.PotionLab;
 using MegaCrit.Sts2.Core.Nodes.Screens.RelicCollection;
+using MegaCrit.Sts2.Core.Nodes.Screens.RunHistoryScreen;
 using MegaCrit.Sts2.Core.Runs;
 
 namespace Sts2Agent;
@@ -36,35 +37,41 @@ internal sealed partial class GameAdapter
     {
         var args = request.Arguments?.EnumerateObject().ToArray() ?? [];
         string? id = null, character = null;
-        int? entry = null;
+        int? entry = null, player = null;
         if (args.Length == 1)
         {
             var value = args[0].Value;
             if (args[0].Name == "entry_id" && value.ValueKind == JsonValueKind.Number
                 && value.TryGetInt32(out int index) && index >= 0) entry = index;
+            else if (args[0].Name == "player_index" && value.ValueKind == JsonValueKind.Number
+                && value.TryGetInt32(out int portrait) && portrait >= 0) player = portrait;
             else if (args[0].Name == "character_id" && value.ValueKind == JsonValueKind.String) character = value.GetString();
             else if (args[0].Name == "option_id" && value.ValueKind == JsonValueKind.String) id = value.GetString();
         }
-        if (entry == null && string.IsNullOrEmpty(character) && !CompendiumView.SupportedSection(id)
-            && id is not ("back" or BestiaryView.ShowActions or BestiaryView.ShowStats))
-            return FileMailbox.RejectedBeforeSubmission(request.Id, "invalid_request", "Supply one Compendium option, entry or character.");
+        if (entry == null && player == null && string.IsNullOrEmpty(character) && !CompendiumView.SupportedSection(id)
+            && id is not ("back" or RunHistoryView.Older or RunHistoryView.Newer or BestiaryView.ShowActions or BestiaryView.ShowStats))
+            return FileMailbox.RejectedBeforeSubmission(request.Id, "invalid_request", "Supply one Compendium control.");
         if (request.ExpectedState != before.GetProperty("snapshot_id").GetString())
             return FileMailbox.Error(request.Id, "stale_state", "Observe the current Compendium page before choosing an option.");
         NButton? Target() => CompendiumView.Current switch
         {
             { } current when id != null => CompendiumView.InteractiveButton(current, id),
-            NBestiary book when CompendiumView.Status(book) == "visible" => BestiaryView.Target(book, entry, character),
+            NRunHistory history when player.HasValue && CompendiumView.Status(history) == "visible" =>
+                RunHistoryView.Player(history, player.Value),
+            NBestiary book when player == null && CompendiumView.Status(book) == "visible" => BestiaryView.Target(book, entry, character),
             _ => null
         };
         if (CompendiumView.Current is not { } page || Target() is not { } button)
             return FileMailbox.RejectedBeforeSubmission(request.Id, "illegal_action", "That Compendium control is unavailable.");
-        if (entry != null && (!await ScrollableButton.Reveal(button, ObservationFrame)
+        if ((entry != null || player != null) && (!await ScrollableButton.Reveal(button, ObservationFrame)
             || !ReferenceEquals(page, CompendiumView.Current) || !ReferenceEquals(Target(), button)
             || Capture().Token != request.ExpectedState))
-            return FileMailbox.Error(request.Id, "stale_state", "The Bestiary changed while locating the entry.");
+            return FileMailbox.Error(request.Id, "stale_state", "The Compendium changed while locating the entry.");
 
         var menu = NGame.Instance?.MainMenu;
         var run = RunManager.Instance.DebugOnlyGetState();
+        int? expectedIndex = page is NRunHistory record ? RunHistoryView.Index(record)
+            + (id == RunHistoryView.Older ? 1 : id == RunHistoryView.Newer ? -1 : 0) : null;
         UiChanged();
         button.ForceClick();
 
@@ -73,6 +80,12 @@ internal sealed partial class GameAdapter
             if (NModalContainer.Instance?.OpenModal != null) return "manual_input_required";
             if (!ReferenceEquals(NGame.Instance?.MainMenu, menu) || !ReferenceEquals(run, RunManager.Instance.DebugOnlyGetState()))
                 return "interrupted";
+            if (page is NRunHistory history && id != "back")
+            {
+                if (!ReferenceEquals(CompendiumView.Current, history) || RunHistoryView.Index(history) != expectedIndex
+                    || player != null && !ReferenceEquals(RunHistoryView.Selected(history), button)) return "interrupted";
+                return CompendiumView.OpenBoundary(RunHistoryView.View);
+            }
             if (page is NBestiary bestiary && id != "back")
             {
                 if (!ReferenceEquals(CompendiumView.Current, page)) return "interrupted";
