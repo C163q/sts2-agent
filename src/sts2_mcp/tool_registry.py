@@ -15,6 +15,7 @@ from sts2_mcp.output.combatant_presets import COMBATANT_SCHEMA
 from sts2_mcp.output.run_ending_details import OPTION_SCHEMA as RESULT_OPTION_SCHEMA, INSPECTION_SCHEMA as RESULT_INSPECTION_SCHEMA
 from sts2_mcp.output.map_details import MAP_SCHEMA, TRAVEL_SCHEMA
 from sts2_mcp.output.deck_presets import DECK_SCHEMA
+from sts2_mcp.output.card_library import SCHEMA as LIBRARY_SCHEMA, CONTROLS as LIBRARY_CONTROLS
 from sts2_mcp.output.pile_presets import PILE_SCHEMA
 from sts2_mcp.output.selection_details import CARD_SCHEMA, OPTION_SCHEMA, VIEW_SCHEMA
 from sts2_mcp.output.card_play_details import PLAY_SCHEMA, TARGET_SCHEMA
@@ -178,6 +179,23 @@ SPECS = (
         records_events=False,
         reader='transition_details:end_turn_details',
         unsubmitted_rejection_unchanged=True),
+    ToolSpec(
+        name='inspect_card_library',
+        schema=LIBRARY_SCHEMA,
+        description="Read or filter the open Card Library. Omitted controls persist. Arrays replace a group, [] clears. Sort defaults to ascending.",
+        annotations=view,
+        category='inspection',
+        effect='read',
+        requires_permission=False,
+        changes_view_with_arguments=True,
+        permission_with_arguments=True,
+        returns_transition=False,
+        records_events=False,
+        reader='card_library:details',
+        parser='card_library:arguments',
+        projector='card_library:preset',
+        native_keys=tuple(LIBRARY_CONTROLS),
+        unchanged_view_rejections=True),
     ToolSpec(
         name='inspect_compendium',
         schema=COMPENDIUM_INSPECTION_SCHEMA,
@@ -596,7 +614,7 @@ SPECS = (
     ToolSpec(
         name='inspect_ui',
         schema=UI_SCHEMA,
-        description="Read hover help for the top bar, combat controls and Character Stats.",
+        description="Read hover help for the top bar, combat controls, Card Library and Character Stats.",
         annotations=read_only,
         category='inspection',
         effect='read',

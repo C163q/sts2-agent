@@ -18,7 +18,7 @@ internal static class BrowsedCard
         return false;
     }
 
-    public static Dictionary<string, object?> Read(CardModel original, string id, PileType pile, bool upgrades, bool full,
+    public static Dictionary<string, object?> Read(CardModel original, object id, PileType pile, bool upgrades, bool full,
         bool preservePile = false, bool appearance = false)
     {
         // Native grid previews also upgrade a clone; never recalculate or upgrade the owned card.
@@ -35,7 +35,7 @@ internal static class BrowsedCard
         finally { contextualClone = previousClone; contextualPile = previousPile; }
     }
 
-    private static Dictionary<string, object?> ReadClone(CardModel model, string id, PileType pile, bool upgrades, bool full,
+    private static Dictionary<string, object?> ReadClone(CardModel model, object id, PileType pile, bool upgrades, bool full,
         MegaCrit.Sts2.Core.Entities.Creatures.Creature? target, bool appearance)
     {
         bool preview = upgrades && model.IsUpgradable;
@@ -48,7 +48,8 @@ internal static class BrowsedCard
             model.UpdateDynamicVarPreview(preview ? CardPreviewMode.Upgrade : CardPreviewMode.Normal, target, model.Enchantment.DynamicVars);
         }
         int energy = model.EnergyCost.GetWithModifiers(CostModifiers.All);
-        int stars = model.GetStarCostWithModifiers();
+        // As in NCard.UpdateStarCostVisuals, X is literal. Resolving it needs an owner that library cards lack.
+        int stars = model.HasStarCostX ? -1 : model.GetStarCostWithModifiers();
         var result = new Dictionary<string, object?>
         {
             ["id"] = id, ["name"] = EnglishCardText.Plain(model.Title),
@@ -63,7 +64,7 @@ internal static class BrowsedCard
             CardAppearance.Preview(model, result);
             if (energy >= 0 && !model.EnergyCost.CostsX && model.EnergyCost.WasJustUpgraded)
                 result["energy_cost_color"] = "green";
-            if (stars >= 0 && !model.HasStarCostX && model.WasStarCostJustUpgraded)
+            if (stars >= 0 && model.WasStarCostJustUpgraded)
                 result["star_cost_color"] = "green";
         }
         if (full)

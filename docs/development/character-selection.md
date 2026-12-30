@@ -27,6 +27,29 @@
 | `sections` | 画面上的栏目，含 `id`、英文标题 `text`、原生按钮状态 `enabled` 和可见的 `description`。怪物图鉴和历史记录随档案进度显示 |
 | `options` | Agent 可操作的按钮。将已启用的 ID 传给 `compendium_option`，其中 `back` 返回上一级 |
 
+### 卡牌总览
+
+从百科目录调用 `compendium_option({"option_id":"card_library"})`。进入回执和 `get_observation({"preset":"summary"})` 的 `card_library` 给出可见卡池 `pools`、当前条件和匹配数量 `count`。`get_observation()` 另列整页牌面 `cards`。
+
+用 `inspect_card_library` 读取卡牌，也可以在一次调用中调整多个条件。省略的条件保持原值。例如，下面的调用在当前卡池查看 1 费攻击牌的升级版和胜场，按名称排序。
+
+```json
+{"types":["attack"],"costs":["1"],"sort_by":"name","view_upgrades":true,"view_stats":true}
+```
+
+| 参数 | 游戏内行为 |
+| --- | --- |
+| `pool` | 从 `pools` 选择一个卡池。传 `null` 取消选择，结果为空 |
+| `types`、`rarities`、`costs` | 分别替换牌型、稀有度和费用的勾选项。同组取并集，组间取交集，`[]` 清空该组。`rarities_enabled` 为 `false` 时稀有度筛选停用 |
+| `search` | 用 `search_language` 对应的游戏语言搜索已发现卡牌的名称和正文，如简体中文用 `"痛击"`。升级预览会影响正文匹配。传空字符串清空搜索框 |
+| `sort_by`、`descending` | 按牌型、稀有度、费用或名称排序，指定排序时默认升序。游戏将锁定卡牌排在最后 |
+| `multiplayer_cards` | 控制是否包含多人专属卡牌 |
+| `view_stats`、`view_upgrades` | 分别控制每张牌的胜场 `victories` 和升级预览，可同时开启 |
+
+结果中的 `cards` 按当前顺序从 0 编号。改动筛选或排序后使用新结果的 `id`。`card_ids` 只裁剪返回的卡牌和共享悬停说明，`count` 仍是整页数量。`preset: "summary"` 返回[卡牌摘要](inspections.md#共用卡牌格式)，保留可见的胜场与占位状态。
+
+未知和锁定卡牌的 `status` 分别为 `unknown` 和 `locked`，费用显示 `"?"`，正文显示 `"???"`。已发现的牌可将 `id` 传给 [`inspect_card_detail`](inspections.md#卡牌详情inspect_card_detail) 的 `card_id`。详情打开时沿用总览的升级开关，在详情中切换只影响当前窗口。`close_card_view` 回到总览，`compendium_option({"option_id":"back"})` 回到目录。
+
 ### 浏览物品
 
 遗物收集和药水研究所共用 `inspect_compendium`。打开子页后，进入回执和 `get_observation({"preset":"summary"})` 提供 `categories`，数量含未发现和锁定的条目。`get_observation()` 按分类列出整页可浏览的图标。
@@ -116,9 +139,11 @@
 - 百科目录的显示与返回见 [CompendiumView.cs](../../src/Sts2Agent/Observation/CompendiumView.cs) 和 [GameAdapter.Compendium.cs](../../src/Sts2Agent/Adapter/GameAdapter.Compendium.cs)。验证时分别使用无胜负记录、必须先揭晓时间线和已有进度的档案，核对隐藏、禁用及两个入口的返回路径。
 - 选角的观察与动作共用 [CharacterSelectView.cs](../../src/Sts2Agent/Observation/CharacterSelectView.cs) 的控件判定，动作入口见 [GameAdapter.CharacterSelect.cs](../../src/Sts2Agent/Adapter/GameAdapter.CharacterSelect.cs)。
 - 2026-12-30 核对正式版 v0.111.1（`cc1f9462`，Linux，RitsuLib 0.6.28）。游戏目录下 `data_sts2_linuxbsd_x86_64/sts2.dll` 的 `NRelicCollectionCategory.LoadRelics` 决定分组和排序，`NInspectRelicScreen.UpdateRelicDisplay` 决定详情与占位内容。图鉴的条目、面板与筛选分别见同一程序集的 `NBestiary.CreateEntries`、`ToggleMode` 和 `DisplayCharacterData`。角色数据取自 `NGeneralStatsGrid.LoadStats` 和 `NCharacterStats.LoadStats` 填入的标签。
+- 同一版本中，`NCardLibrary.UpdateFilter` 和 `ShowCardDetail` 决定筛选与详情范围，`NCardLibraryGrid.GetCardVisibility` 决定占位，`NCardLibraryStats.UpdateStats` 显示胜场。[CardLibraryView.cs](../../src/Sts2Agent/Observation/CardLibraryView.cs) 读取整页，[CardLibraryControls.cs](../../src/Sts2Agent/Actions/CardLibraryControls.cs) 操作控件。输出测试见 [test_inspect_card_library.py](../../tests/python/test_inspect_card_library.py)。
+- 用已发现 `Stardust` 的储君档案验证 X 星费。`NCard.UpdateStarCostVisuals` 直接显示 `X`。总览中的卡牌没有持有者，调用 `CardModel.GetStarCostWithModifiers` 解析 X 星费会导致游戏崩溃。
 - 遗物分类与分组见 [RelicCollectionInspection.cs](../../src/Sts2Agent/Observation/RelicCollectionInspection.cs)，筛选与详情测试见 [test_inspect_relic_detail.py](../../tests/python/test_inspect_relic_detail.py)。
 - 怪物图鉴的条目与当前面板见 [BestiaryView.cs](../../src/Sts2Agent/Observation/BestiaryView.cs)，筛选、占位和面板切换测试见 [test_bestiary.py](../../tests/python/test_bestiary.py)。
-- 角色数据见 [StatisticsView.cs](../../src/Sts2Agent/Observation/StatisticsView.cs) 和 [test_statistics.py](../../tests/python/test_statistics.py)。用已有进度的档案运行 [verify_pause_menu.py](../../tests/game/verifiers/verify_pause_menu.py)，核对统计、悬停说明及返回路径。
+- 角色数据见 [StatisticsView.cs](../../src/Sts2Agent/Observation/StatisticsView.cs) 和 [test_statistics.py](../../tests/python/test_statistics.py)。用已有进度的档案运行 [verify_pause_menu.py](../../tests/game/verifiers/verify_pause_menu.py)，核对百科子页和返回路径。
 - 药水研究所的图标与悬停读取见 [PotionLabInspection.cs](../../src/Sts2Agent/Observation/PotionLabInspection.cs)，分类、筛选与信息边界测试见 [test_inspect_compendium.py](../../tests/python/test_inspect_compendium.py)。
 - MCP 输出与许可测试见 [test_main_menu.py](../../tests/python/test_main_menu.py)、[test_compendium.py](../../tests/python/test_compendium.py) 和 [test_character_select.py](../../tests/python/test_character_select.py)。
 - 在[隔离实例](roundtrip.md#启动与验证)中，用新档案验证直接选角和首次教程弹窗。用有进度的档案验证标准模式入口、随机角色、进阶上下限和时间线解锁。分别用仅含单人和仅含多人存档的档案核对继续按钮。

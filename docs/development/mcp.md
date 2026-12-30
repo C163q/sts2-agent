@@ -83,7 +83,7 @@ tool_timeout_sec = 60
 | 常规房间 | `inspect_rewards`、`claim_reward`、`proceed`、`inspect_rest_site`、`choose_rest_option`、`inspect_treasure`、`loot_treasure`、`open_shop`、`inspect_shop`、`buy_item`、`close_shop` | [常规房间](rooms.md)、[前进与跳过](#前进与跳过) |
 | 先古、事件与占卜 | `inspect_ancient`、`choose_ancient_option`、`advance_dialogue`、`inspect_event`、`choose_event_option`、`respond_to_confirmation`、`set_divination_tool`、`divine` | [先古、事件与占卜](events.md) |
 | 主菜单与单人模式 | `main_menu_option` | [主菜单与单人模式](character-selection.md#主菜单与单人模式) |
-| 百科大全 | `compendium_option`、`inspect_compendium` | [百科目录](character-selection.md#百科大全)、[遗物收集](character-selection.md#遗物收集)、[药水研究所](character-selection.md#药水研究所)、[怪物图鉴](character-selection.md#怪物图鉴)、[角色数据](character-selection.md#角色数据) |
+| 百科大全 | `compendium_option`、`inspect_card_library`、`inspect_compendium` | [百科目录](character-selection.md#百科大全)、[卡牌总览](character-selection.md#卡牌总览)、[遗物收集](character-selection.md#遗物收集)、[药水研究所](character-selection.md#药水研究所)、[怪物图鉴](character-selection.md#怪物图鉴)、[角色数据](character-selection.md#角色数据) |
 | 单人选角 | `select_character`、`adjust_ascension`、`character_select_option` | [单人角色选择](character-selection.md) |
 | 暂停菜单 | `open_pause_menu`、`pause_menu_option`、`respond_to_confirmation` | [暂停菜单](run-ending.md#暂停菜单) |
 | 终章、结算与时间线 | `advance_dialogue`、`proceed`、`inspect_run_result`、`run_result_option` | [终章与结算流程](run-ending.md#终章与结算流程)、[时间线](run-ending.md#时间线) |
@@ -143,11 +143,11 @@ tool_timeout_sec = 60
 
 ### 公共筛选参数与部分缺失
 
-支持筛选参数的查看工具（如 `card_ids`、`slot_indices`、`relic_indices`、`sources`、`reward_ids`、`option_ids`、`item_ids`、`kinds`）遵循同一约定：
+用于裁剪工具输出的参数（如 `card_ids`、`slot_indices`、`relic_indices`、`sources`、`reward_ids`、`option_ids`、`item_ids`、`kinds`）遵循同一约定：
 
 - 省略或传 `null` 表示返回全部；传 `[]` 表示不返回对应条目（仍会完成整页校验并刷新操作许可）。
 - 重复项自动去重，输出顺序保持游戏原生顺序。
-- 筛选只裁剪 Python 返回结果，不改变游戏界面。
+- [卡牌总览](character-selection.md#卡牌总览)的 `types`、`rarities`、`costs` 操作游戏复选框，`[]` 清除该组限制。总览的 `card_ids` 遵循上述输出规则。
 - 若请求中包含不存在的项（无论是部分未命中还是全部未命中），有效内容正常返回（全未命中时对应列表为空），缺失项统一合并到顶层 `errors` 数组；此时仍属于成功读取（MCP `isError` 为 `false`）并会刷新操作许可，调用方需要主动检查 `errors`。
 - 下标类筛选（如药水槽、遗物、战斗对象）始终按**未筛选列表的原始位置**定位，压缩数组时通过 `slot_indices`、`relic_indices` 或 `source_indices` 给出原下标映射。
 
@@ -171,6 +171,7 @@ tool_timeout_sec = 60
 | `compendium` | 进入[百科大全](character-selection.md#百科大全)后的目录和可操作按钮 |
 | `relic_collection` | [遗物收集](character-selection.md#遗物收集)的分类、各类数量、先古之民分组标题和返回按钮 |
 | `bestiary` | [怪物图鉴](character-selection.md#怪物图鉴)的分组数量、选中条目、当前面板与可用控件 |
+| `card_library` | [卡牌总览](character-selection.md#卡牌总览)的可见卡池、当前筛选、排序、显示开关和结果数量 |
 | `statistics` | [角色数据](character-selection.md#角色数据)的总体统计和各角色战绩 |
 | `potion_lab` | 打开[药水研究所](character-selection.md#药水研究所)后的分类、各类数量和返回按钮 |
 | `character_select` | 动作结束时仍在选角页的[当前选择与控件状态](character-selection.md#角色选择) |
@@ -204,7 +205,7 @@ tool_timeout_sec = 60
 3. **不延续许可的情况**：首次进入胜负结算（`run_won` / `run_lost`）、`complete: false`、需要人工输入、遇到 `unsupported` 选牌、无可执行动作，或者请求超时/取消/异常时，会撤销当前许可。此时需先调用观察或对应详情工具读取当前画面，再决定下一步（结算页后续翻页或解锁返回 `action_completed` 且满足上述条件时，可继续延续许可）。
 4. **截图不影响许可**：`capture_screenshot` 不会生成新许可；如果截图前后画面令牌没变，会保留原有的操作许可。
 
-带控制参数的 `inspect_card_detail` 和 `inspect_relic_detail` 使用最新许可定位来源条目或当前窗口控件。详情读取、切换和关闭成功后会刷新许可。
+用 `inspect_card_library` 调整总览条件，或用 `inspect_card_detail`、`inspect_relic_detail` 操作详情窗口时，需要最新许可。读取、切换和关闭成功后会刷新许可。
 
 单个连接内的所有工具调用严格串行执行。排队等待的请求只能使用它发起时已有的许可，不能借用前面请求在排队期间刚产生的新许可。
 
@@ -215,7 +216,7 @@ tool_timeout_sec = 60
 | 请求类型 | 保留原有许可的条件 |
 | --- | --- |
 | 纯读取（`get_observation`、只读 `inspect_*`） | 返回 `invalid_request` / `illegal_action` / `expired_request`，且没有触发任何 UI 交互或动作提交 |
-| 页面查看/切换（`inspect_map`、`inspect_deck`、`inspect_pile`、显式带 `view_upgrades` 的 `inspect_selection`、`close_*`、`set_*`） | 游戏明确保证本次请求尚未点击或改变界面（`ui_unchanged: true`），且执行记录一致 |
+| 页面查看/切换（`inspect_map`、`inspect_deck`、`inspect_pile`、调整总览的 `inspect_card_library`、显式带 `view_upgrades` 的 `inspect_selection`、`close_*`、`set_*`） | 游戏明确保证本次请求尚未点击或改变界面（`ui_unchanged: true`），且执行记录一致 |
 | 游戏动作 | 游戏明确保证尚未提交动作也未改变界面（`action_submitted: false`），例如能量不足、目标不在范围、当前页已覆盖 |
 | 截图保存 | 已在只读状态下成功截得图像、令牌与旧许可相同，且失败属于已知的本地落盘拒绝（如文件已存在、目录无权限） |
 

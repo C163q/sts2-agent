@@ -8,6 +8,7 @@ using MegaCrit.Sts2.Core.Nodes.Cards;
 using MegaCrit.Sts2.Core.Nodes.Cards.Holders;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Nodes.Screens;
+using MegaCrit.Sts2.Core.Nodes.Screens.CardLibrary;
 using MegaCrit.Sts2.Core.Nodes.Screens.Shops;
 using MegaCrit.Sts2.Core.Runs;
 
@@ -33,7 +34,10 @@ internal sealed partial class GameAdapter
 
     private bool CanOpenCardDetail(CardSelection? selection, RunResultInspection.Context? ending)
     {
-        if (CardDetailView.IsOpen || !RunManager.Instance.IsSingleplayerOrFakeMultiplayer) return false;
+        if (CardDetailView.IsOpen) return false;
+        if (CompendiumView.Current is NCardLibrary library)
+            return CompendiumView.Status(library) == "visible" && CardLibraryView.HasDetails(library);
+        if (!RunManager.Instance.IsSingleplayerOrFakeMultiplayer) return false;
         if (ending != null) return DetailHistory(ending)
             && RunResultInspection.HistoryCards(ending.Root).Any(CardDetailView.Enabled);
         if (DeckView.Current is { } deck && CardView.Ready(deck))
@@ -45,6 +49,15 @@ internal sealed partial class GameAdapter
 
     private async Task<CardModel?> OpenCardDetail(CardDetailOptions options, Action interact)
     {
+        if (CompendiumView.Current is NCardLibrary library)
+        {
+            var libraryGrid = library.GetNode<NCardLibraryGrid>("%CardGrid");
+            var cards = libraryGrid.VisibleCards.ToArray();
+            if (!int.TryParse(options.CardId, out int index) || index < 0 || index >= cards.Length) return null;
+            return await OpenGridDetail(libraryGrid, cards[index], index,
+                () => ReferenceEquals(CompendiumView.Current, library) && CompendiumView.Status(library) == "visible"
+                    && libraryGrid.VisibleCards.SequenceEqual(cards), interact, holder => PressDetail(holder, alt: true));
+        }
         if (options.ItemId is int itemId)
         {
             if (ShopInspection.Current is not { } shop || !shop.Inventory.IsOpen || !ShopInspection.Ready(shop)

@@ -85,7 +85,10 @@ class RegistryTests(unittest.TestCase):
                     values = [True, 1.0, None, shape.get('minimum', 0)-1]
                     if 'maximum' in shape: values.append(shape['maximum']+1)
                 elif kinds == 'boolean': values = [0, 1, None, 'true']
-                elif kinds == 'string': values = [None, False, [], '']
+                elif kinds == 'string':
+                    values = [None, False, []]
+                    if (name, field) != ('inspect_card_library', 'search'):
+                        values.append('')
                 elif 'array' in (kinds or []): values = [False, {}, '1', [None], [True]]
                 else: continue
                 bad += [{**copy.deepcopy(base), field: value} for value in values]

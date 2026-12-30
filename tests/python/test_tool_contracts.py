@@ -20,6 +20,7 @@ ADDED_TOOL_ARGUMENTS = {'play_cards': {'cards': [{'card_id': 7, 'target_id': 3}]
                        'run_sequence': {'calls': [{'name': 'end_turn'}]},
                        'open_pause_menu': {'preset': 'full'},
                        'pause_menu_option': {'option_id': 'resume', 'preset': 'full'},
+                       'inspect_card_library': {'preset': 'full'},
                        'inspect_compendium': {'preset': 'full'},
                        'compendium_option': {'option_id': 'back', 'preset': 'full'},
                        'main_menu_option': {'option_id': 'singleplayer', 'preset': 'full'},

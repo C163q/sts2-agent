@@ -9,7 +9,7 @@ INPUTS = {
     'card_id': {'anyOf': [
         {'type': 'integer', 'minimum': 0, 'maximum': 2147483647},
         {'type': 'string', 'pattern': r'^(deck|card):(0|[1-9][0-9]{0,9})$'},
-    ], 'description': 'deck:N, selection card ID or history card:N.'},
+    ], 'description': 'Library or selection ID, deck:N or history card:N.'},
     'item_id': {'type': 'integer', 'minimum': 0, 'maximum': 2147483647,
                 'description': 'Shop product ID for a card.'},
     'view_upgrades': {'type': 'boolean', 'description': 'Set the upgrade checkbox.'},

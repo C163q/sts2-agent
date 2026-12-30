@@ -24,7 +24,7 @@
 | 选牌与浏览 | [选牌、确认、跳过与查看战场](docs/development/card-selection.md)、[卡牌详情和升级预览](docs/development/inspections.md#卡牌详情inspect_card_detail)、[全牌组与战斗牌堆浏览](docs/development/inspections.md#牌组与战斗牌堆浏览) |
 | 地图与房间 | [查看地图与选路](docs/development/map.md)，操作[战后奖励、休息处、宝箱房与商店](docs/development/rooms.md) |
 | 先古与事件 | [先古之民对话与馈赠、通用事件、确认弹窗及占卜小游戏](docs/development/events.md)（占卜支持文字棋盘与按需附图） |
-| 百科大全 | [从主菜单或局内暂停菜单进入](docs/development/character-selection.md#百科大全)，浏览[遗物收集](docs/development/character-selection.md#遗物收集)、[遗物详情](docs/development/inspections.md#遗物详情窗口inspect_relic_detail)、[药水研究所](docs/development/character-selection.md#药水研究所)、[怪物图鉴](docs/development/character-selection.md#怪物图鉴)和[角色数据](docs/development/character-selection.md#角色数据) |
+| 百科大全 | [从主菜单或局内暂停菜单进入](docs/development/character-selection.md#百科大全)，在[卡牌总览](docs/development/character-selection.md#卡牌总览)筛选卡牌、查看升级和胜场，浏览[遗物收集](docs/development/character-selection.md#遗物收集)、[遗物详情](docs/development/inspections.md#遗物详情窗口inspect_relic_detail)、[药水研究所](docs/development/character-selection.md#药水研究所)、[怪物图鉴](docs/development/character-selection.md#怪物图鉴)和[角色数据](docs/development/character-selection.md#角色数据) |
 | 暂停与存档 | [继续、放弃本局或保存并退出](docs/development/run-ending.md#暂停菜单) |
 | 一局结算 | [建筑师对话、胜负结算、解锁及返回主菜单](docs/development/run-ending.md) |
 

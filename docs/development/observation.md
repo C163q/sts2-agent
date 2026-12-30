@@ -85,6 +85,7 @@
 | --- | --- | --- | --- |
 | `main_menu` | 主菜单 / 单人模式菜单 | 可见按钮、英文文字与可用状态 | [主菜单与单人模式](character-selection.md#主菜单与单人模式) |
 | `compendium` | 百科大全 | 可见栏目、说明与可操作按钮 | [百科大全](character-selection.md#百科大全) |
+| `card_library` | 卡牌总览 | 当前条件、数量和完整牌面列表。`summary` 省略列表 | [卡牌总览](character-selection.md#卡牌总览) |
 | `relic_collection` | 遗物收集 | 分类、先古之民分组与遗物条目，`summary` 保留分类数量与分组标题 | [遗物收集](character-selection.md#遗物收集) |
 | `bestiary` | 怪物图鉴 | 侧栏条目、当前选择与行动或统计面板。`summary` 用分组数量和选中条目替代完整侧栏 | [怪物图鉴](character-selection.md#怪物图鉴) |
 | `statistics` | 角色数据 | 总体统计和整页角色战绩 | [角色数据](character-selection.md#角色数据) |

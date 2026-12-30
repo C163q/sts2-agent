@@ -24,13 +24,16 @@ internal static class DeckView
     public static CardModel[] Cards(NDeckViewScreen screen) => CardView.Cards(screen);
 
     public static Sort Sorting(NDeckViewScreen screen) =>
-        ((List<SortingOrders>)SortingPriority.GetValue(screen)!)[0] switch
+        Sorting(((List<SortingOrders>)SortingPriority.GetValue(screen)!)[0]);
+
+    public static Sort Sorting(SortingOrders order) => order switch
         {
             SortingOrders.Ascending => new("obtained", false), SortingOrders.Descending => new("obtained", true),
+            SortingOrders.RarityAscending => new("rarity", false), SortingOrders.RarityDescending => new("rarity", true),
             SortingOrders.TypeAscending => new("type", false), SortingOrders.TypeDescending => new("type", true),
             SortingOrders.CostAscending => new("cost", false), SortingOrders.CostDescending => new("cost", true),
             SortingOrders.AlphabetAscending => new("name", false), SortingOrders.AlphabetDescending => new("name", true),
-            _ => throw new InvalidOperationException("Unknown deck sorting.")
+            _ => throw new InvalidOperationException("Unknown card sorting.")
         };
 
     public static bool Ready(NDeckViewScreen screen) => ReferenceEquals(Current, screen)

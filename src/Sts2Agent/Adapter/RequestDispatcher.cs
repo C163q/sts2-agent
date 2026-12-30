@@ -22,7 +22,7 @@ using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.Nodes.Screens;
 using MegaCrit.Sts2.Core.Nodes.Screens.Capstones;
-using MegaCrit.Sts2.Core.Nodes.Screens.StatsScreen;
+using MegaCrit.Sts2.Core.Nodes.Screens.CardLibrary;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.Saves;
@@ -38,7 +38,7 @@ internal sealed partial class GameAdapter
         string before = snapshot.Json;
         JsonElement beforeState = snapshot.State;
         if (request.Operation is not ("set_test_capture_failure" or "inspect_potions" or "inspect_relics" or "inspect_combatants" or "inspect_card_detail" or "inspect_deck" or "inspect_pile" or "inspect_selection" or "select_card" or "selection_option" or "set_selection_view" or "inspect_targets" or "play_card" or "play_cards" or "use_potion" or "discard_potion" or "claim_reward" or "choose_rest_option" or "loot_treasure" or "buy_item" or "choose_ancient_option" or "choose_event_option" or "set_divination_tool" or "divine" or "respond_to_confirmation" or "travel_to_node" or "run_result_option" or "pause_menu_option"
-            or CharacterSelectView.SelectAction or CharacterSelectView.AscensionAction or CharacterSelectView.PageAction or MainMenuView.Action or CompendiumView.Action or CompendiumView.Inspect or RelicDetailView.Inspect)
+            or CharacterSelectView.SelectAction or CharacterSelectView.AscensionAction or CharacterSelectView.PageAction or MainMenuView.Action or CompendiumView.Action or CompendiumView.Inspect or CardLibraryView.Inspect or RelicDetailView.Inspect)
             && request.Arguments is { } arguments && arguments.EnumerateObject().Any())
             return request.Operation is "proceed" or "open_shop" or "close_shop" or "advance_dialogue" or "open_pause_menu"
                 ? FileMailbox.RejectedBeforeSubmission(request.Id, "invalid_request",
@@ -76,12 +76,31 @@ internal sealed partial class GameAdapter
             return await InspectRelicDetail(request, beforeState);
         if (RelicDetailView.IsOpen)
             return FileMailbox.RejectedBeforeSubmission(request.Id, "illegal_action", "Close the relic detail first.");
+        if (request.Operation == "close_card_view" && CardDetailView.IsOpen)
+        {
+            if (CardDetailView.Current is not { } detail || !CardDetailView.Ready(detail))
+                return ResponseBuilder.Error(request.Id, "illegal_action", "The card detail page is covered or still updating.",
+                    publicMessage: true, uiUnchanged: true);
+            UiChanged();
+            detail.Close();
+            string after = await SettledObservation();
+            if (CardDetailView.IsOpen && GodotObject.IsInstanceValid(detail) && detail.IsProcessingInput())
+                return ResponseBuilder.Error(request.Id, "illegal_action", "A card detail opened while returning. Read the current page before continuing.",
+                    publicMessage: true);
+            return Success(request, after);
+        }
+        if (request.Operation == "inspect_card_detail" && (CardDetailView.IsOpen || CompendiumView.Current is NCardLibrary))
+            return await InspectCardDetail(request, beforeState);
+        if (CardDetailView.IsOpen)
+            return FileMailbox.RejectedBeforeSubmission(request.Id, "illegal_action", "Close the card detail first.");
+        if (request.Operation == CardLibraryView.Inspect)
+            return await InspectCardLibrary(request, beforeState);
         if (request.Operation == CompendiumView.Inspect)
             return InspectCompendium(request, beforeState);
         if (request.Operation == CompendiumView.Action)
             return await CompendiumRequest(request, beforeState);
-        if (request.Operation == "inspect_ui" && CompendiumView.Current is NStatsScreen stats
-            && CompendiumView.Status(stats) == "visible" && StatisticsView.Tips(stats) is { Length: > 0 } tips)
+        if (request.Operation == "inspect_ui" && CompendiumView.Current is { } book
+            && CompendiumView.Status(book) == "visible" && CompendiumView.Tips(book) is { Length: > 0 } tips)
             return InspectionSuccess(request, beforeState, new { hover_tips = tips });
         if (CompendiumView.Current != null)
             return FileMailbox.RejectedBeforeSubmission(request.Id, "illegal_action", "Return from the Compendium first.");
@@ -155,19 +174,6 @@ internal sealed partial class GameAdapter
             return await CloseMap(request);
         if (request.Operation == "close_card_view")
         {
-            if (CardDetailView.IsOpen)
-            {
-                if (CardDetailView.Current is not { } detail || !CardDetailView.Ready(detail))
-                    return ResponseBuilder.Error(request.Id, "illegal_action", "The card detail page is covered or still updating.",
-                        publicMessage: true, uiUnchanged: true);
-                UiChanged();
-                detail.Close();
-                string after = await SettledObservation();
-                if (CardDetailView.IsOpen && GodotObject.IsInstanceValid(detail) && detail.IsProcessingInput())
-                    return ResponseBuilder.Error(request.Id, "illegal_action", "A card detail opened while returning. Read the current page before continuing.",
-                        publicMessage: true);
-                return Success(request, after);
-            }
             var screen = CardView.Current;
             if (CardView.CloseUnavailableReason(screen) is { } reason)
                 return ResponseBuilder.Error(request.Id, "illegal_action", reason, publicMessage: true, uiUnchanged: true);

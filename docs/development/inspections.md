@@ -11,7 +11,7 @@
 跨工具的卡牌数据由 [card_format.py](../../src/sts2_mcp/output/card_format.py) 统一处理，分三种形态：
 
 - **牌面格式**（`get_observation` 的 `full`／`default`）：包括当前可见的名称、牌型、稀有度、外观卡池、费用与颜色、不可打出标记、描边、附魔和 Affliction。列表条目附带页面使用的卡牌 ID。
-- **完整格式**（卡牌查看工具的 `full`／`default`）：增加英文正文 `description` 和悬停解释。正文保留换行与动态数值，图标转为 `<Energy>`、`<Star>` 或 `<Icon:文件名>`。手牌、牌组、牌堆和常规选牌列表的共享解释放在根级 `hover_tips[]`。单张详情、卡包和前后对照的解释随牌面返回。
+- **完整格式**（卡牌查看工具的 `full`／`default`）：增加英文正文 `description` 和悬停解释。正文保留换行与动态数值，图标转为 `<Energy>`、`<Star>` 或 `<Icon:文件名>`。手牌、牌组、牌堆、卡牌总览和常规选牌列表的共享解释放在根级 `hover_tips[]`。单张详情、卡包和前后对照的解释随牌面返回。
 - **摘要格式**（用于各工具 `summary`）：只保留 `id`、`name`、`type`、`energy_cost`、非空 `star_cost`、特殊费用颜色、非空 `unplayable_markers`、非 `none` 的 `outline`、可见 `enchantment` 和 `affliction`。
 
 ### 悬停解释去重与不可悬停提示
@@ -81,7 +81,7 @@
 
 ## 界面悬停帮助（`inspect_ui`）
 
-读取当前可见的顶栏（头像/进阶、生命、金币、房间、楼层、首领、地图/牌组/设置入口）和战斗通用区域（能量、星星、牌堆入口、结束回合、空充能球槽）的英文悬停说明。在[角色数据](character-selection.md#角色数据)页，来源为 `statistics.overall.playtime` 和已显示进阶时的 `statistics.overall.ascensions`。
+读取当前可见的顶栏（头像/进阶、生命、金币、房间、楼层、首领、地图/牌组/设置入口）和战斗通用区域（能量、星星、牌堆入口、结束回合、空充能球槽）的英文悬停说明。在[卡牌总览](character-selection.md#卡牌总览)页可查看筛选控件的说明，如 `card_library.costs.0`。在[角色数据](character-selection.md#角色数据)页，来源为 `statistics.overall.playtime` 和已显示进阶时的 `statistics.overall.ascensions`。
 
 - **参数**：`preset`（`default`/`full`/`summary`，其中 `summary` 省略 `description`，只留 `title` 与 `sources`，适合先查有哪些可看来源）、`sources`（精确来源路径数组，如 `["top_bar.hp", "player.energy"]`）。
 - **返回**：`scene`、`screen`、`hover_tips[]`（每项含 `title`、`description`、`sources`）。未匹配路径合并到 `errors: [{"code": "ui_sources_unavailable", "sources": [...]}]`。
@@ -142,6 +142,7 @@
 
 | 来源 | 打开参数 | 可浏览的卡牌 |
 | --- | --- | --- |
+| [卡牌总览](character-selection.md#卡牌总览) | `card_id`，使用当前结果的整数 ID | 按筛选后的顺序浏览已发现的牌 |
 | 全牌组 | `card_id`，使用 `deck:N` | 按当前牌组列表翻页 |
 | 网格选牌、事件卡牌列表（`view_cards`） | `card_id`，使用候选的整数 ID | 按当前列表翻页 |
 | 奖励候选、选一张、卡牌包确认页 | `card_id`，使用候选的整数 ID | 指定的一张候选卡 |

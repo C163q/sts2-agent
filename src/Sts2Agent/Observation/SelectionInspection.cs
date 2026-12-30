@@ -28,8 +28,11 @@ internal sealed class SelectionInspection(CombatObservation observation)
     private static readonly System.Reflection.MethodInfo CardVisibility = HarmonyLib.AccessTools.Method(
         typeof(NCardGrid), "GetCardVisibility");
 
+    public static ModelVisibility Visibility(NCardGrid grid, CardModel model) =>
+        (ModelVisibility)CardVisibility.Invoke(grid, [model])!;
+
     public static bool Identified(NCardGrid grid, CardModel model, NCard? node) =>
-        CardVisibility.Invoke(grid, [model]) is ModelVisibility.Visible
+        Visibility(grid, model) == ModelVisibility.Visible
         && (node == null || node.Visibility == ModelVisibility.Visible);
 
     public object? Read(CardSelection? selection, bool full = false)

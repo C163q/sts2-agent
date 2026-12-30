@@ -12,6 +12,42 @@ from sts2_mcp.roundtrip_client import Client
 from tests.game.support.verification_runtime import ensure_run, ipc_directory
 
 
+async def check_library(call):
+    opened = await call('compendium_option', {'option_id': 'card_library'})
+    assert opened['screen'] == {'status': 'covered', 'view': 'card_library'}, opened
+    page = opened['card_library']
+    assert 'cards' not in page and page == (await call('get_observation', {'preset': 'summary'}))['card_library']
+    assert len((await call('get_observation'))['card_library']['cards']) == page['count']
+    assert (await call('inspect_ui'))['hover_tips']
+    visible = await call('inspect_card_library', {'view_stats': True, 'view_upgrades': True, 'sort_by': 'cost'})
+    assert visible['sort'] == {'by': 'cost', 'descending': False}
+    assert all('victories' in row and 'description' in row for row in visible['cards'])
+    unknown = next((row for row in visible['cards'] if 'status' in row), None)
+    if unknown:
+        assert unknown['energy_cost'] == '?' and unknown['description'] == '???'
+        await call('inspect_card_detail', {'card_id': unknown['id']}, error='illegal_action')
+    target = next((row for row in reversed(visible['cards']) if row['name'].endswith('+')), None)
+    if target:
+        detail = (await call('inspect_card_detail', {'card_id': target['id']}))['card_detail']
+        assert detail['view_upgrades'] and detail['card']['name'] == target['name']
+        assert 'card_library' not in await call('get_observation')
+        await call('inspect_card_detail', {'view_upgrades': False})
+        closed = await call('close_card_view')
+        assert closed['screen'] == opened['screen']
+        again = await call('inspect_card_library', {'card_ids': [target['id']]})
+        assert again['view_upgrades'] and again['cards'] == [target]
+    empty = await call('inspect_card_library', {'search': 'zzzzzzzzzz'})
+    assert empty['count'] == 0 and not empty['cards']
+    if 'regent' in page['pools']:
+        x_costs = await call('inspect_card_library', {'pool': 'regent', 'search': '', 'costs': ['x']})
+        for card in x_costs['cards']:
+            assert 'status' in card or 'X' in (card.get('energy_cost'), card.get('star_cost'))
+    misc = await call('inspect_card_library', {'pool': 'misc', 'search': '', 'costs': []})
+    assert not misc['rarities_enabled']
+    await call('inspect_card_library', {'rarities': ['rare']}, error='illegal_action')
+    return await call('compendium_option', {'option_id': 'back'})
+
+
 async def verify(args):
     raw = Client(ipc_directory(), timeout=140)
     await asyncio.to_thread(ensure_run, raw)
@@ -67,6 +103,7 @@ async def verify(args):
                 assert directory['scene'] == initial['scene'] and directory['available_actions'] == ['compendium_option']
                 assert {'card_library', 'relic_collection', 'potion_lab', 'statistics'} <= {
                     section['id'] for section in directory['compendium']['sections']}, directory
+                assert (await check_library(call))['compendium'] == directory['compendium']
                 opened = await call('compendium_option', {'option_id': 'statistics'})
                 assert opened['screen'] == {'status': 'covered', 'view': 'statistics'}, opened
                 stats = opened['statistics']

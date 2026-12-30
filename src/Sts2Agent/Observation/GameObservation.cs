@@ -156,7 +156,7 @@ internal sealed class GameObservation
             ? observation.Combatants(player) : null;
         JsonObject body = JsonSerializer.SerializeToNode(new
         {
-            schema_version = 59, language = "en", session, combat_generation = combatGeneration, ui_generation = uiGeneration, potion_generation = potionGeneration,
+            schema_version = 60, language = "en", session, combat_generation = combatGeneration, ui_generation = uiGeneration, potion_generation = potionGeneration,
             rest_site_generation = restSiteGeneration, treasure_generation = treasureGeneration,
             reward_generation = rewardInspection.Generation, shop_generation = shopInspection.Generation, ancient_generation = ancientInspection.Generation,
             event_generation = eventInspection.Generation,
@@ -188,7 +188,7 @@ internal sealed class GameObservation
             body[ending.Field] = JsonSerializer.SerializeToNode(runResultInspection.Read());
         if (characterSelect != null)
             body[CharacterSelectView.View] = JsonSerializer.SerializeToNode(CharacterSelectView.Read(characterSelect));
-        if (!RelicDetailView.IsOpen && CompendiumView.Current is { } book)
+        if (!CardDetailView.IsOpen && !RelicDetailView.IsOpen && CompendiumView.Current is { } book)
             body[CompendiumView.ViewOf(book)] = JsonSerializer.SerializeToNode(CompendiumView.Read(book));
         if (PauseMenuView.Read() is { } pauseMenu)
             body["pause_menu"] = JsonSerializer.SerializeToNode(pauseMenu);

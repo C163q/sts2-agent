@@ -55,7 +55,8 @@ def assemble_details(details, *, operation=None):
             result["relics"], "ids" if operation == "inspect_compendium" else "relic_indices")
     if "deck" in result and operation in (None, 'inspect_deck'):
         result["deck"], result["hover_tips"] = share_hand_tips(result["deck"])
-    if "pile" in result and result.get("cards") is not None and operation in (None, 'inspect_pile'):
+    if operation == 'inspect_card_library' or (
+            'pile' in result and result.get('cards') is not None and operation in (None, 'inspect_pile')):
         result["cards"], result["hover_tips"] = share_hand_tips(result["cards"])
     if operation == "inspect_selection":
         result["selection"]["cards"], result["hover_tips"] = share_hand_tips(result["selection"]["cards"])

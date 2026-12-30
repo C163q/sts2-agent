@@ -75,10 +75,16 @@ def main():
     parser.add_argument("--pile", choices=("draw", "discard", "exhaust"))
     parser.add_argument("--preset", choices=("default", "full", "summary"), help="牌组／牌堆默认 default；战斗对象／药水默认 full")
     parser.add_argument("--slot-indices", nargs="*", type=int, help="药水的原始槽位；省略取全部，空列表不取槽位")
-    parser.add_argument('--card-ids', nargs='*', help='牌组 deck:N 或战斗牌堆 pile:N 实例 ID；省略取全部，空列表不取卡牌')
+    parser.add_argument('--card-ids', nargs='*', help='卡牌总览整数 ID、牌组 deck:N 或战斗牌堆 pile:N 实例 ID；省略取全部，空列表不取卡牌')
     parser.add_argument("--sources", nargs="*", help="战斗对象来源路径；省略取全部，空列表不取对象")
     parser.add_argument("--view-upgrades", action=argparse.BooleanOptionalAction, default=None)
-    parser.add_argument("--sort-by", choices=("obtained", "type", "cost", "name"))
+    parser.add_argument("--sort-by", choices=("obtained", "type", "rarity", "cost", "name"))
+    parser.add_argument("--pool", help="卡牌总览卡池，none 取消选择")
+    parser.add_argument("--search")
+    for option in ("types", "rarities", "costs"):
+        parser.add_argument("--" + option, nargs="*")
+    parser.add_argument("--view-stats", action=argparse.BooleanOptionalAction, default=None)
+    parser.add_argument("--multiplayer-cards", action=argparse.BooleanOptionalAction, default=None)
     direction = parser.add_mutually_exclusive_group()
     direction.add_argument("--descending", dest="descending", action="store_const", const=True, default=None)
     direction.add_argument("--ascending", dest="descending", action="store_const", const=False)
@@ -132,7 +138,13 @@ def main():
             arguments['option_id'] = int(args.option_id)
         if args.target_id is not None and args.target_id.isascii() and args.target_id.isdecimal():
             arguments["target_id"] = int(args.target_id)
-        browsing = args.operation in {'inspect_deck', 'inspect_pile'}
+        library = args.operation == 'inspect_card_library'
+        browsing = library or args.operation in {'inspect_deck', 'inspect_pile'}
+        for key in ('pool', 'search', 'types', 'rarities', 'costs', 'view_stats', 'multiplayer_cards'):
+            if (value := getattr(args, key)) is not None:
+                if not library:
+                    raise ValueError(f'{key} requires inspect_card_library.')
+                arguments[key] = None if key == 'pool' and value == 'none' else value
         if args.direction is not None:
             arguments['direction'] = args.direction
         if args.repeat is not None:
@@ -149,11 +161,11 @@ def main():
         combatants = args.operation == 'inspect_combatants'
         potions = args.operation == 'inspect_potions'
         if args.preset is not None and not (browsing or closing or combatants or potions or batch or detail):
-            raise ValueError('--preset is supported for inspect_deck, inspect_pile, inspect_card_detail, inspect_relic_detail, close_card_view, inspect_combatants, inspect_potions and play_cards.')
+            raise ValueError('--preset is supported for inspect_card_library, inspect_deck, inspect_pile, inspect_card_detail, inspect_relic_detail, close_card_view, inspect_combatants, inspect_potions and play_cards.')
         if args.card_ids is not None:
             if not browsing:
-                raise ValueError('--card-ids is supported for inspect_deck and inspect_pile.')
-            arguments['card_ids'] = args.card_ids
+                raise ValueError('--card-ids is supported for inspect_card_library, inspect_deck and inspect_pile.')
+            arguments['card_ids'] = list(map(int, args.card_ids)) if library else args.card_ids
         if args.sources is not None and not combatants:
             raise ValueError('--sources is supported for inspect_combatants.')
         if args.slot_indices is not None and not potions:
@@ -194,7 +206,7 @@ def main():
                 decode_success(args.operation, result['state'], arguments, include_observation=True)
                 if result['ok'] else player_result(result, operation=args.operation, arguments=arguments))
     except (OSError, RuntimeError, ValueError, KeyError, TypeError) as error:
-        local_argument_error = (args.operation in {'inspect_deck', 'inspect_pile', 'inspect_card_detail', 'inspect_relic_detail', 'close_card_view', 'inspect_combatants', 'inspect_potions', 'play_cards'} or args.cards is not None) and not request_sent and isinstance(error, ValueError)
+        local_argument_error = (args.operation in {'inspect_card_library', 'inspect_deck', 'inspect_pile', 'inspect_card_detail', 'inspect_relic_detail', 'close_card_view', 'inspect_combatants', 'inspect_potions', 'play_cards'} or args.cards is not None) and not request_sent and isinstance(error, ValueError)
         code = 'invalid_request' if local_argument_error else 'timeout' if isinstance(error, TimeoutError) else 'transport_error'
         result = {"ok": False, "error": {"code": code, "message": str(error)}}
         if local_argument_error: result['error']['public_message'] = str(error)

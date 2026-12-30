@@ -8,7 +8,7 @@ from sts2_mcp.output.value_shapes import NUMBER, TEXT, TIP, project
 
 
 COLLECTIONS = {'potion_lab': 'potions', 'relic_collection': 'relics', 'bestiary': 'entries'}
-SECTIONS = (*COLLECTIONS, 'statistics')
+SECTIONS = ('card_library', *COLLECTIONS, 'statistics')
 PAGES = ('compendium', *SECTIONS)
 CONTROLS = {
     'option_id': {'type': 'string', 'enum': [*SECTIONS, 'view_actions', 'view_stats', 'back']},
@@ -33,7 +33,7 @@ INSPECT_SCHEMA = {
                 'description': 'Page-wide IDs, intersected with categories.'},
     },
 }
-SECTION_IDS = {'card_library', *SECTIONS, 'run_history'}
+SECTION_IDS = {*SECTIONS, 'run_history'}
 SECTION = {**OPTION, 'description': TEXT}
 PAGE = {'status': str, 'options': [OPTION]}
 CATEGORIES = {
@@ -141,6 +141,13 @@ def validate_compendium(state, observation):
             button = next((o for o in options if o.get('id') == key), None)
             if button and (not section or any(button.get(k) != section[k] for k in OPTION)):
                 raise ValueError('Compendium button does not match its section.')
+    elif view == 'card_library':
+        from sts2_mcp.output.card_library import PANEL, expected_actions, read_panel as read_library
+        if visible:
+            page.update(read_library(value))
+            expected.update(expected_actions(page, actions, options))
+        elif ('cards' in value or PANEL.keys() & value.keys()):
+            raise ValueError('Concealed Card Library.')
     elif view == 'statistics':
         _statistics(value, page, visible)
         if visible and 'inspect_ui' in actions:
@@ -164,6 +171,9 @@ def validate_compendium(state, observation):
 
 def collection_summary(payload, result):
     view = payload['screen'].get('view')
+    if view == 'card_library' and view in payload:
+        result[view] = {k: v for k, v in payload[view].items() if k != 'cards'}
+        return
     if view not in COLLECTIONS or view not in payload:
         return
     page = payload[view]
